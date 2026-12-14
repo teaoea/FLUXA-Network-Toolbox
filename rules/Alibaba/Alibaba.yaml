@@ -22,7 +22,7 @@ rules:
   - "domain-keyword,cainiao"
   - "domain-keyword,fliggy"
   - "domain-keyword,elemecdn"
-  - "domain-keyword,quark"
+  - "domain-suffix,quark.cn"
   - "domain-keyword,aliyundrive"
   - "domain-keyword,alipan"
   - "domain-keyword,1688"

@@ -60,7 +60,6 @@ rules:
   - "domain-keyword,zhipuai"
   - "domain-keyword,bigmodel"
   - "domain-keyword,baichuan-ai"
-  - "domain-keyword,minimax"
   - "domain-keyword,minimaxi"
   - "domain-keyword,stepfun"
   - "domain-keyword,xfyun"

@@ -6,7 +6,7 @@ rules:
   - "domain-keyword,jdcloud"
   - "domain-keyword,360buyimg"
   - "domain-keyword,360buy"
-  - "domain-keyword,jdl"
+  - "domain-suffix,jdl.com"
 
   # 拼多多
   - "domain-keyword,pinduoduo"
@@ -34,8 +34,8 @@ rules:
   - "domain-keyword,udache"
   - "domain-keyword,12306"
   - "domain-keyword,sf-express"
-  - "domain-keyword,zto"
-  - "domain-keyword,yto"
+  - "domain-suffix,zto.com"
+  - "domain-suffix,yto.net.cn"
   - "domain-keyword,yundaex"
   - "domain-keyword,kuaidi100"
 

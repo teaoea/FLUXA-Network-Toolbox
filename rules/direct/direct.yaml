@@ -1,6 +1,6 @@
 # FLUXA 常用直连规则集（direct）
 # 适用策略：direct
-# 规则编写原则：优先使用 domain-keyword 与 domain，仅在后缀不在 Core 白名单或短标签存在跨后缀歧义时使用 domain-suffix。
+# 规则编写原则：按预期覆盖范围选择规则（跨后缀用 domain-keyword，单主机用 domain，指定域名及子域用 domain-suffix）。
 rules:
   # 本地与局域网域名
   - "domain-suffix,localhost"

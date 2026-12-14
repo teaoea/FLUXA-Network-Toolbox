@@ -17,4 +17,6 @@ should_not_match:
   - "bilibili.other.com"
   - "bilibili.ai"
   - "bilibili.invalid"
+  - "b23.com"
+  - "sub.b23.tv"
   - "youtube.com"

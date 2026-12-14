@@ -9,10 +9,10 @@
 
 ## 来源与编写原则
 
-- **优先 `domain-keyword` 与 `domain`**：
-  - 同一品牌或服务在受支持后缀下归属一致时，优先使用 `domain-keyword` 覆盖其注册域及各级子域。
-  - 仅需匹配单个主机时（如 `doh.pub`、`captive.apple.com`、`time.apple.com`），使用 `domain`。
-  - 仅在必要场景使用 `domain-suffix`：局域网保留后缀（`localhost`、`local`、`lan`、`home.arpa`、`internal`）、全量 `.cn`（`cn`），以及跨后缀存在不同归属的短标签（`jd.com`、`163.com`、`126.com`、`126.net`）。
+- **按预期覆盖范围选择规则**：
+  - 跨受支持后缀广覆盖时，使用 `domain-keyword` 覆盖同名注册域及各级子域。
+  - 仅匹配单个完整域名时（如 `doh.pub`、`captive.apple.com`、`time.apple.com`），使用 `domain`。
+  - 仅限指定域名及其全部子域、不扩展到其他后缀时（如局域网保留后缀、`cn`、`jd.com`、`163.com`、`126.com`、`126.net`），使用 `domain-suffix`。
 - **GeoIP 兼容说明**：末尾包含 `geoip,CN`。当用户未在主配置中启用 GeoIP 时，Core 会自动忽略该条目，不影响其余规则加载。
 
 ## 主配置接入示例

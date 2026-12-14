@@ -10,7 +10,7 @@
 ## 来源与编写原则
 
 - **来源**：本项目自维护，基于 FLUXA Core 远程规则集规范与 304 项受支持后缀白名单整理。
-- **规则选择**：全部使用 `domain-keyword`，不使用 `domain-suffix`。
+- **规则选择**：按预期覆盖范围选择规则；短链使用精确主机 `domain,b23.tv`，`im9.com` 使用 `domain-suffix`，其余跨后缀品牌域使用 `domain-keyword`。
 
 ## 主配置接入示例
 

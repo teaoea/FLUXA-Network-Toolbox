@@ -23,6 +23,7 @@ should_not_match:
   - "myhuawei.com"
   - "deepseek.other.com"
   - "deepseek.invalid"
+  - "minimax.com"
   - "github.com"
   - "openai.com"
   - "claude.ai"

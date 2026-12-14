@@ -23,8 +23,8 @@ rules:
   - "domain-keyword,xmcdn"
   - "domain-keyword,kugou"
   - "domain-keyword,kuwo"
-  - "domain-keyword,qingting"
-  - "domain-keyword,lizhi"
+  - "domain-suffix,qingting.fm"
+  - "domain-suffix,lizhi.fm"
 
   # 微博、知乎、豆瓣与资讯社区
   - "domain-keyword,weibo"

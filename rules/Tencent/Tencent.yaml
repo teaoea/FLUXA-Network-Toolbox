@@ -12,7 +12,7 @@ rules:
   - "domain-keyword,idqqimg"
   - "domain-keyword,qpic"
   - "domain-keyword,qlogo"
-  - "domain-keyword,myapp"
+  - "domain-suffix,myapp.com"
   - "domain-keyword,tenpay"
   - "domain-keyword,weiyun"
   - "domain-keyword,foxmail"

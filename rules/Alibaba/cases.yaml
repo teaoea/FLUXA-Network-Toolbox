@@ -13,6 +13,7 @@ should_match:
   - "restapi.amap.com"
   - "v.youku.com"
   - "www.alipan.com"
+  - "pan.quark.cn"
   - "h5.ele.me"
 
 should_not_match:
@@ -20,4 +21,5 @@ should_not_match:
   - "taobao.other.com"
   - "aliyun.invalid"
   - "ele.com"
+  - "quark.com"
   - "google.com"

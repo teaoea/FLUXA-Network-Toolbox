@@ -10,7 +10,7 @@
 ## 来源与编写原则
 
 - **来源**：本项目自维护，基于 FLUXA Core 远程规则集规范与 304 项受支持后缀白名单整理。
-- **规则选择**：优先使用 `domain-keyword`；仅 2 字符短标签（`qy.net`、`xd.com`）使用 `domain-suffix` 防止跨后缀误伤。
+- **规则选择**：按预期覆盖范围选择规则；非白名单后缀（`qingting.fm`、`lizhi.fm`）与 2 字符短标签（`qy.net`、`xd.com`）使用 `domain-suffix`。
 
 ## 主配置接入示例
 

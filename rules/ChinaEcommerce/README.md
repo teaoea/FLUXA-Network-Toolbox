@@ -10,7 +10,7 @@
 ## 来源与编写原则
 
 - **来源**：本项目自维护，基于 FLUXA Core 远程规则集规范与 304 项受支持后缀白名单整理。
-- **规则选择**：优先使用 `domain-keyword`；仅 `jd.com`、`ke.com` 因短标签存在海外同名域风险，使用 `domain-suffix`。
+- **规则选择**：按预期覆盖范围选择规则；短标签或缩写（`jd.com`、`ke.com`、`jdl.com`、`zto.com`、`yto.net.cn`）使用 `domain-suffix` 防止跨后缀误伤。
 
 ## 主配置接入示例
 

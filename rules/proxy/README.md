@@ -10,13 +10,10 @@
 ## 来源与编写原则
 
 - **来源**：本项目自维护，基于 FLUXA Core 远程规则集格式（`Core/src/resources/providers/document.rs`）与受支持后缀白名单（304 项，绑定 `psl = "=2.1.238"`）人工整理。
-- **优先 `domain-keyword` 与 `domain`**：
-  - 同一品牌或服务在受支持后缀下归属一致时，优先使用 `domain-keyword`（如 `google` 可同时覆盖 `google.com`、`google.co.jp`、`google.com.hk` 等及其子域）。
-  - 仅需匹配单个主机时（如 `youtu.be`、`t.me`、`t.co`、`discord.gg`、`dns.google`、`one.one.one.one`、`brew.sh`），使用 `domain`。
-  - 仅在以下三类必要场景使用 `domain-suffix`：
-    1. 后缀不在 Core 304 项受支持白名单内：`claude.ai`、`perplexity.ai`、`x.ai`、`notion.so`、`redd.it`；
-    2. 域名本身属于 Core 白名单中的私有托管后缀（`domain-keyword` 会把其左侧子域视为可注册标签而无法命中）：`appspot.com`、`github.io`、`gitlab.io`、`vercel.app`、`netlify.app`、`notion.site`；
-    3. 单字符短标签不能安全用于跨后缀关键词：`x.com`。
+- **按预期覆盖范围选择规则**：
+  - 跨受支持后缀广覆盖时，使用 `domain-keyword`（如 `google` 可同时覆盖 `google.com`、`google.co.jp`、`google.com.hk` 等及其子域）。
+  - 仅匹配单个完整域名时（如 `youtu.be`、`t.me`、`t.co`、`discord.gg`、`dns.google`、`one.one.one.one`、`brew.sh`），使用 `domain`。
+  - 仅限指定域名及其全部子域时，使用 `domain-suffix`，涵盖非 Core 白名单后缀（`claude.ai`、`perplexity.ai`、`x.ai`、`notion.so`、`redd.it`）、受支持私有托管后缀（`appspot.com`、`github.io`、`gitlab.io`、`vercel.app`、`netlify.app`、`notion.site`），以及短标签/通用英文词（`x.com`、`medium.com`、`crates.io`、`threads.net`、`threads.com`、`slack.com`）。
 
 ## 主配置接入示例
 

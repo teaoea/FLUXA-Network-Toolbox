@@ -20,4 +20,5 @@ should_not_match:
   - "tencent.invalid"
   - "notqq.com"
   - "sub.doh.pub"
+  - "myapp.dev"
   - "google.com"

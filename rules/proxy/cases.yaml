@@ -75,9 +75,13 @@ should_not_match:
   - "sub.poe.com"
   - "other.brew.sh"
 
-  # 避免短标签误伤无关域名
+  # 避免短标签与通用词误伤无关域名
   - "x.org"
   - "t.com"
+  - "medium.org"
+  - "crates.com"
+  - "threads.org"
+  - "slack.org"
 
   # 常见中国大陆服务与私网 IP 不应命中代理
   - "baidu.com"

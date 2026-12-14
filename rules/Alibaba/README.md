@@ -10,7 +10,7 @@
 ## 来源与编写原则
 
 - **来源**：本项目自维护，基于 FLUXA Core 远程规则集规范与 304 项受支持后缀白名单整理。
-- **规则选择**：优先使用 `domain-keyword`；仅 `ele.me` 因短标签 `ele` 在其他后缀下存在不同归属，使用 `domain-suffix,ele.me`。
+- **规则选择**：按预期覆盖范围选择规则；`ele.me` 与 `quark.cn` 因存在海外同名域（如 `quark.com`），限定使用 `domain-suffix`。
 
 ## 主配置接入示例
 

@@ -10,6 +10,8 @@ should_match:
   - "www.kuaishou.com"
   - "www.ximalaya.com"
   - "www.kugou.com"
+  - "www.qingting.fm"
+  - "www.lizhi.fm"
   - "weibo.com"
   - "www.zhihu.com"
   - "movie.douban.com"
