@@ -1,0 +1,75 @@
+# direct 规则集测试样例
+policy: direct
+rules_file: direct.yaml
+
+should_match:
+  # 关键词跨后缀与子域命中
+  - "baidu.com"
+  - "www.baidu.com"
+  - "api.baidu.com.cn"
+  - "bilibili.com"
+  - "api.bilibili.tv"
+  - "taobao.com"
+  - "detail.tmall.hk"
+  - "qq.com"
+  - "res.wx.qq.com"
+  - "deepseek.com"
+  - "api.deepseek.com"
+
+  # 精确域名命中
+  - "dns.alidns.com"
+  - "doh.pub"
+  - "captive.apple.com"
+  - "time.apple.com"
+
+  # 必要后缀命中
+  - "localhost"
+  - "dev.localhost"
+  - "printer.local"
+  - "router.home.arpa"
+  - "gov.cn"
+  - "mirrors.tuna.tsinghua.edu.cn"
+  - "item.jd.com"
+  - "mail.163.com"
+
+  # 私网 IP 命中
+  - "127.0.0.1"
+  - "10.0.0.1"
+  - "172.16.10.2"
+  - "192.168.1.1"
+  - "100.64.0.5"
+  - "::1"
+  - "fe80::1"
+
+should_not_match:
+  # 相似标签不应命中（禁止子串匹配）
+  - "mybaidu.com"
+  - "baidu-proxy.com"
+  - "notqq.com"
+  - "mybilibili.com"
+
+  # 非紧邻后缀位置不应命中
+  - "baidu.other.com"
+  - "qq.example.com"
+  - "alipay.evil.net"
+
+  # 不在 Core 受支持后缀白名单中的后缀不应命中关键词
+  - "baidu.invalid"
+  - "taobao.example"
+  - "bilibili.ai"
+
+  # 精确域名不应误匹配子域或同根域其他主机
+  - "sub.doh.pub"
+  - "evil.apple.com"
+  - "www.apple.com"
+
+  # 避免短标签误伤海外同名域
+  - "jd.co.uk"
+  - "163.org"
+
+  # 常见海外服务与公网 IP 不应命中直连
+  - "google.com"
+  - "github.com"
+  - "openai.com"
+  - "1.1.1.1"
+  - "8.8.8.8"
