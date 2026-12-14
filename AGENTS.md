@@ -20,7 +20,13 @@
 
 ## 规则集
 
-规则集优先使用 `domain-keyword`。同一可注册标签需要跨多个受支持后缀覆盖时，优先维护一条关键词规则。先确认这些后缀下的同名域名都应适用该策略。仅限某个域名及其子域时使用 `domain-suffix`，仅限指定主机时使用 `domain`。不得把不同归属的同名域名自动合并。这里规定编写选择，不改变 Core 运行时的匹配顺序。
+按预期覆盖范围选择域名规则。以下约定不改变 Core 运行时的匹配顺序。
+
+| 目标 | 规则示例 | 匹配范围 |
+| --- | --- | --- |
+| 跨后缀广覆盖 | `domain-keyword,example` | 优先用一条关键词规则覆盖 `example.com`、`example.net` 等受支持后缀下的同名注册域及其子域 |
+| 仅匹配单个完整域名 | `domain,example.com` | 只匹配 `example.com`，不匹配 `api.example.com` 或 `example.net` |
+| 指定域名及其全部子域 | `domain-suffix,example.com` | 匹配 `example.com` 和 `api.example.com` 等子域，不扩展到 `example.net` |
 
 关键词取受支持公共或私有后缀左侧紧邻的完整标签，覆盖该注册域及其子域，不做子串匹配。统一写为 1 至 63 个小写 ASCII 字母、数字或连字符，首尾不能是连字符，不带点、通配符或协议头。以目标 Core 支持的后缀清单为准。
 
