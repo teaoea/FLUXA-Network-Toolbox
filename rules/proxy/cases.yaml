@@ -1,0 +1,87 @@
+# proxy 规则集测试样例
+policy: proxy
+rules_file: proxy.yaml
+
+should_match:
+  # 关键词跨后缀与子域命中
+  - "google.com"
+  - "www.google.co.jp"
+  - "mail.google.com.hk"
+  - "youtube.com"
+  - "m.youtube.co.uk"
+  - "github.com"
+  - "api.github.com"
+  - "openai.com"
+  - "api.openai.com"
+  - "chatgpt.com"
+  - "telegram.org"
+  - "web.telegram.org"
+  - "bbc.co.uk"
+  - "www.bbc.com"
+  - "en.wikipedia.org"
+  - "www.netflix.com"
+
+  # 精确域名命中
+  - "youtu.be"
+  - "goo.gl"
+  - "g.co"
+  - "dns.google"
+  - "one.one.one.one"
+  - "brew.sh"
+  - "t.me"
+  - "telegra.ph"
+  - "discord.gg"
+  - "t.co"
+  - "poe.com"
+
+  # 必要后缀命中（非白名单后缀、私有后缀、短标签）
+  - "claude.ai"
+  - "api.claude.ai"
+  - "perplexity.ai"
+  - "api.x.ai"
+  - "demo.github.io"
+  - "app.vercel.app"
+  - "docs.notion.so"
+  - "team.notion.site"
+  - "api.x.com"
+  - "i.redd.it"
+
+  # Telegram IP 段命中
+  - "91.108.4.1"
+  - "149.154.167.50"
+  - "2001:b28:f23d::1"
+
+should_not_match:
+  # 相似标签不应命中（禁止子串匹配）
+  - "mygoogle.com"
+  - "google-cn.com"
+  - "notgithub.com"
+  - "myopenai.com"
+
+  # 非紧邻后缀位置不应命中
+  - "google.other.com"
+  - "github.example.com"
+  - "openai.evil.net"
+
+  # 不在 Core 受支持后缀白名单中的后缀不应命中关键词
+  - "google.invalid"
+  - "github.example"
+  - "openai.ai"
+
+  # 精确域名不应误匹配子域或同根域其他主机
+  - "sub.youtu.be"
+  - "sub.t.me"
+  - "sub.discord.gg"
+  - "sub.poe.com"
+  - "other.brew.sh"
+
+  # 避免短标签误伤无关域名
+  - "x.org"
+  - "t.com"
+
+  # 常见中国大陆服务与私网 IP 不应命中代理
+  - "baidu.com"
+  - "taobao.com"
+  - "bilibili.com"
+  - "192.168.1.1"
+  - "10.0.0.1"
