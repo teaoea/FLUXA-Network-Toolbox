@@ -1,0 +1,27 @@
+# ChinaMedia 规则集测试样例
+policy: direct
+rules_file: ChinaMedia.yaml
+
+should_match:
+  - "www.iqiyi.com"
+  - "www.mgtv.com"
+  - "www.douyu.com"
+  - "www.huya.com"
+  - "www.kuaishou.com"
+  - "www.ximalaya.com"
+  - "www.kugou.com"
+  - "weibo.com"
+  - "www.zhihu.com"
+  - "movie.douban.com"
+  - "www.ithome.com"
+  - "sspai.com"
+  - "www.mihoyo.com"
+  - "www.taptap.cn"
+
+should_not_match:
+  - "myiqiyi.com"
+  - "zhihu.other.com"
+  - "weibo.invalid"
+  - "youtube.com"
+  - "netflix.com"
+  - "spotify.com"

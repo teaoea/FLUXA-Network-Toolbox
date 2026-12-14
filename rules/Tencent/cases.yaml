@@ -1,0 +1,23 @@
+# Tencent 规则集测试样例
+policy: direct
+rules_file: Tencent.yaml
+
+should_match:
+  - "tencent.com"
+  - "cloud.tencent.com"
+  - "qq.com"
+  - "v.qq.com"
+  - "y.qq.com"
+  - "meeting.tencent.com"
+  - "docs.qq.com"
+  - "cdn.myqcloud.com"
+  - "img.gtimg.cn"
+  - "doh.pub"
+
+should_not_match:
+  - "mytencent.com"
+  - "tencent.other.com"
+  - "tencent.invalid"
+  - "notqq.com"
+  - "sub.doh.pub"
+  - "google.com"

@@ -1,0 +1,67 @@
+# FLUXA 专属直连规则集：ChinaTech（国内终端厂商、云服务、办公、开发与 AI）
+# 适用策略：direct
+rules:
+  # 终端厂商与系统服务
+  - "domain-keyword,huawei"
+  - "domain-keyword,huaweicloud"
+  - "domain-keyword,hicloud"
+  - "domain-keyword,vmall"
+  - "domain-keyword,hihonor"
+  - "domain-suffix,honor.com"
+  - "domain-keyword,xiaomi"
+  - "domain-keyword,miui"
+  - "domain-keyword,mi-img"
+  - "domain-keyword,xiaomiyoupin"
+  - "domain-keyword,oppo"
+  - "domain-keyword,heytap"
+  - "domain-keyword,heytapimage"
+  - "domain-keyword,oneplus"
+  - "domain-keyword,vivo"
+  - "domain-keyword,meizu"
+  - "domain-keyword,lenovo"
+  - "domain-keyword,dji"
+
+  # 办公、网盘与工具软件
+  - "domain-keyword,wps"
+  - "domain-keyword,kdocs"
+  - "domain-keyword,kingsoft"
+  - "domain-keyword,jinshuju"
+  - "domain-keyword,shimo"
+  - "domain-keyword,yuque"
+  - "domain-keyword,processon"
+  - "domain-keyword,lanhuapp"
+  - "domain-suffix,115.com"
+  - "domain-keyword,lanzou"
+  - "domain-keyword,todesk"
+  - "domain-keyword,oray"
+
+  # 云服务与 CDN
+  - "domain-keyword,qiniu"
+  - "domain-keyword,qiniucdn"
+  - "domain-keyword,clouddn"
+  - "domain-keyword,upyun"
+  - "domain-keyword,ucloud"
+  - "domain-keyword,ksyun"
+  - "domain-keyword,chinanetcenter"
+  - "domain-keyword,wangsu"
+
+  # 开发社区与镜像源
+  - "domain-keyword,gitee"
+  - "domain-keyword,csdn"
+  - "domain-keyword,cnblogs"
+  - "domain-keyword,juejin"
+  - "domain-keyword,oschina"
+  - "domain-keyword,segmentfault"
+  - "domain-keyword,npmmirror"
+
+  # 国内主流 AI 服务
+  - "domain-keyword,deepseek"
+  - "domain-keyword,moonshot"
+  - "domain-keyword,zhipuai"
+  - "domain-keyword,bigmodel"
+  - "domain-keyword,baichuan-ai"
+  - "domain-keyword,minimax"
+  - "domain-keyword,minimaxi"
+  - "domain-keyword,stepfun"
+  - "domain-keyword,xfyun"
+  - "domain-keyword,iflytek"

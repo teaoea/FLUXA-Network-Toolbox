@@ -1,0 +1,37 @@
+# FLUXA 专属直连规则集：ChinaGov（中国政务、教育科研与公共服务）
+# 适用策略：direct
+rules:
+  # 政务、高校与科研院所专用后缀（不在 Core 关键词白名单内，用 suffix 一次完整覆盖）
+  - "domain-suffix,gov.cn"
+  - "domain-suffix,edu.cn"
+  - "domain-suffix,ac.cn"
+
+  # 铁路、教育考试与学籍公共服务（非 .gov.cn 域名）
+  - "domain-keyword,12306"
+  - "domain-keyword,chsi"
+  - "domain-keyword,neea"
+
+  # 电网、邮政与民生基础设施
+  - "domain-keyword,sgcc"
+  - "domain-keyword,95598"
+  - "domain-suffix,csg.cn"
+  - "domain-keyword,chinapost"
+  - "domain-suffix,ems.com.cn"
+  - "domain-suffix,weather.com.cn"
+
+  # 三大运营商与基础互联网机构
+  - "domain-keyword,10086"
+  - "domain-keyword,chinamobile"
+  - "domain-keyword,10010"
+  - "domain-keyword,chinaunicom"
+  - "domain-suffix,189.cn"
+  - "domain-keyword,chinatelecom"
+  - "domain-keyword,cnnic"
+
+  # 学术文献与主流公共媒体
+  - "domain-keyword,cnki"
+  - "domain-keyword,wanfangdata"
+  - "domain-keyword,xinhuanet"
+  - "domain-suffix,people.com.cn"
+  - "domain-keyword,cctv"
+  - "domain-keyword,cntv"

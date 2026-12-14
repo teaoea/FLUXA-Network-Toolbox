@@ -1,0 +1,45 @@
+# ChinaGov 规则集测试样例
+policy: direct
+rules_file: ChinaGov.yaml
+
+should_match:
+  # 政务、税务、公安、医保与高校后缀
+  - "www.gov.cn"
+  - "gjzwfw.www.gov.cn"
+  - "etax.chinatax.gov.cn"
+  - "gab.122.gov.cn"
+  - "fuwu.nhsa.gov.cn"
+  - "www.tsinghua.edu.cn"
+  - "www.cas.ac.cn"
+
+  # 非 .gov.cn 公共服务与运营商
+  - "www.12306.cn"
+  - "www.chsi.com.cn"
+  - "www.sgcc.com.cn"
+  - "www.95598.cn"
+  - "www.csg.cn"
+  - "www.chinapost.com.cn"
+  - "www.ems.com.cn"
+  - "www.10086.cn"
+  - "www.10010.com"
+  - "www.189.cn"
+  - "www.cnki.net"
+  - "www.people.com.cn"
+  - "www.cctv.com"
+
+should_not_match:
+  # 相似标签与非白名单后缀不应命中
+  - "mychsi.com"
+  - "10086.other.com"
+  - "cnki.invalid"
+
+  # 避免误伤海外同名域
+  - "people.com"
+  - "weather.com"
+  - "ems.com"
+  - "csg.com"
+
+  # 海外政务与通用站点不应命中
+  - "www.usa.gov"
+  - "www.gov.uk"
+  - "google.com"

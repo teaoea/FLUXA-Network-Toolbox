@@ -1,0 +1,28 @@
+# ChinaTech 规则集测试样例
+policy: direct
+rules_file: ChinaTech.yaml
+
+should_match:
+  - "www.huawei.com"
+  - "console.huaweicloud.com"
+  - "www.xiaomi.com"
+  - "www.oppo.com"
+  - "www.vivo.com"
+  - "www.wps.cn"
+  - "www.kdocs.cn"
+  - "www.yuque.com"
+  - "gitee.com"
+  - "blog.csdn.net"
+  - "juejin.cn"
+  - "registry.npmmirror.com"
+  - "chat.deepseek.com"
+  - "kimi.moonshot.cn"
+  - "open.bigmodel.cn"
+
+should_not_match:
+  - "myhuawei.com"
+  - "deepseek.other.com"
+  - "deepseek.invalid"
+  - "github.com"
+  - "openai.com"
+  - "claude.ai"

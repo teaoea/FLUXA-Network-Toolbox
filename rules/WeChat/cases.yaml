@@ -1,0 +1,22 @@
+# WeChat 规则集测试样例
+policy: direct
+rules_file: WeChat.yaml
+
+should_match:
+  - "wechat.com"
+  - "pay.wechat.com"
+  - "weixin.com"
+  - "servicewechat.com"
+  - "mmbiz.qpic.cn"
+  - "thirdwx.qlogo.cn"
+  - "mp.weixin.qq.com"
+  - "work.weixin.qq.com"
+  - "qyapi.weixin.qq.com"
+
+should_not_match:
+  - "mywechat.com"
+  - "wechat.other.com"
+  - "wechat.invalid"
+  - "sub.mp.weixin.qq.com"
+  - "qq.com"
+  - "google.com"

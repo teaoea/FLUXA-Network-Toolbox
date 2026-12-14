@@ -1,0 +1,14 @@
+# FLUXA 专属直连规则集：NetEase（网易系）
+# 适用策略：direct
+rules:
+  - "domain-keyword,netease"
+  - "domain-keyword,163yun"
+  - "domain-keyword,youdao"
+  - "domain-keyword,ydstatic"
+  - "domain-keyword,lofter"
+  - "domain-keyword,kaola"
+  - "domain-suffix,yeah.net"
+  - "domain-suffix,163.com"
+  - "domain-suffix,126.com"
+  - "domain-suffix,126.net"
+  - "domain-suffix,127.net"

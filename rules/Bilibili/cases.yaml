@@ -1,0 +1,20 @@
+# Bilibili 规则集测试样例
+policy: direct
+rules_file: Bilibili.yaml
+
+should_match:
+  - "bilibili.com"
+  - "www.bilibili.com"
+  - "api.bilibili.com"
+  - "api.bilibili.tv"
+  - "live.bilibili.com"
+  - "i0.hdslb.com"
+  - "upos-sz-mirrorcos.bilivideo.com"
+  - "b23.tv"
+
+should_not_match:
+  - "mybilibili.com"
+  - "bilibili.other.com"
+  - "bilibili.ai"
+  - "bilibili.invalid"
+  - "youtube.com"

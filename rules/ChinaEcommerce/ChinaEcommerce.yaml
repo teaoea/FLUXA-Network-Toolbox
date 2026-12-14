@@ -1,0 +1,52 @@
+# FLUXA 专属直连规则集：ChinaEcommerce（国内电商、本地生活与出行）
+# 适用策略：direct
+rules:
+  # 京东
+  - "domain-suffix,jd.com"
+  - "domain-keyword,jdcloud"
+  - "domain-keyword,360buyimg"
+  - "domain-keyword,360buy"
+  - "domain-keyword,jdl"
+
+  # 拼多多
+  - "domain-keyword,pinduoduo"
+  - "domain-keyword,yangkeduo"
+  - "domain-keyword,pddpic"
+
+  # 美团与点评
+  - "domain-keyword,meituan"
+  - "domain-keyword,dianping"
+  - "domain-keyword,dpfile"
+  - "domain-keyword,sankuai"
+
+  # 小红书与得物
+  - "domain-keyword,xiaohongshu"
+  - "domain-keyword,xhscdn"
+  - "domain-keyword,dewu"
+  - "domain-keyword,poizon"
+
+  # 出行与快递物流
+  - "domain-keyword,ctrip"
+  - "domain-keyword,qunar"
+  - "domain-keyword,qunarzz"
+  - "domain-keyword,didiglobal"
+  - "domain-keyword,didichuxing"
+  - "domain-keyword,udache"
+  - "domain-keyword,12306"
+  - "domain-keyword,sf-express"
+  - "domain-keyword,zto"
+  - "domain-keyword,yto"
+  - "domain-keyword,yundaex"
+  - "domain-keyword,kuaidi100"
+
+  # 其他常用消费与分类信息
+  - "domain-keyword,suning"
+  - "domain-keyword,vipshop"
+  - "domain-keyword,dangdang"
+  - "domain-keyword,smzdm"
+  - "domain-keyword,58cdn"
+  - "domain-keyword,anjuke"
+  - "domain-suffix,ke.com"
+  - "domain-keyword,lianjia"
+  - "domain-keyword,bosszhipin"
+  - "domain-keyword,zhipin"

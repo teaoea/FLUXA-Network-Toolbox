@@ -492,25 +492,32 @@ def main(argv: list[str] | None = None) -> int:
             yaml_path = ruleset_dir / f"{ruleset_dir.name}.yaml"
             print(diff_against_git(repo_root, yaml_path, args.diff_base))
 
-    # 跨集合冲突检查：direct 与 proxy 不得包含完全相同的规则，也不得互命中对方的应命中样例。
-    if "direct" in loaded and "proxy" in loaded:
-        direct_rules, direct_cases = loaded["direct"]
-        proxy_rules, proxy_cases = loaded["proxy"]
-        shared = {r.raw for r in direct_rules} & {r.raw for r in proxy_rules}
-        for item in sorted(shared):
-            all_errors.append(f"跨集合冲突: direct 与 proxy 同时包含规则 {item!r}")
-        for sample in direct_cases.get("should_match", []):
-            hit = matches_any(proxy_rules, str(sample))
-            if hit is not None:
-                all_errors.append(
-                    f"跨集合冲突: direct 应命中样例 {sample!r} 同时命中 proxy 规则 {hit.raw!r}"
-                )
-        for sample in proxy_cases.get("should_match", []):
-            hit = matches_any(direct_rules, str(sample))
-            if hit is not None:
-                all_errors.append(
-                    f"跨集合冲突: proxy 应命中样例 {sample!r} 同时命中 direct 规则 {hit.raw!r}"
-                )
+    # 跨集合冲突检查：所有 direct 策略规则集与所有 proxy 策略规则集之间不得包含相同规则，
+    # 也不得互命中对方的应命中样例。
+    direct_sets = {
+        name: pair for name, pair in loaded.items() if pair[1].get("policy") == "direct"
+    }
+    proxy_sets = {
+        name: pair for name, pair in loaded.items() if pair[1].get("policy") == "proxy"
+    }
+    for d_name, (direct_rules, direct_cases) in sorted(direct_sets.items()):
+        direct_raws = {r.raw for r in direct_rules}
+        for p_name, (proxy_rules, proxy_cases) in sorted(proxy_sets.items()):
+            shared = direct_raws & {r.raw for r in proxy_rules}
+            for item in sorted(shared):
+                all_errors.append(f"跨集合冲突: {d_name} 与 {p_name} 同时包含规则 {item!r}")
+            for sample in direct_cases.get("should_match", []):
+                hit = matches_any(proxy_rules, str(sample))
+                if hit is not None:
+                    all_errors.append(
+                        f"跨集合冲突: {d_name} 应命中样例 {sample!r} 同时命中 {p_name} 规则 {hit.raw!r}"
+                    )
+            for sample in proxy_cases.get("should_match", []):
+                hit = matches_any(direct_rules, str(sample))
+                if hit is not None:
+                    all_errors.append(
+                        f"跨集合冲突: {p_name} 应命中样例 {sample!r} 同时命中 {d_name} 规则 {hit.raw!r}"
+                    )
 
     if all_errors:
         print("\n校验失败:", file=sys.stderr)

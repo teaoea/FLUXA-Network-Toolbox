@@ -1,0 +1,24 @@
+# ChinaEcommerce 规则集测试样例
+policy: direct
+rules_file: ChinaEcommerce.yaml
+
+should_match:
+  - "www.jd.com"
+  - "img10.360buyimg.com"
+  - "mobile.yangkeduo.com"
+  - "www.meituan.com"
+  - "www.dianping.com"
+  - "www.xiaohongshu.com"
+  - "www.ctrip.com"
+  - "www.12306.cn"
+  - "www.sf-express.com"
+  - "www.smzdm.com"
+  - "www.zhipin.com"
+
+should_not_match:
+  - "jd.co.uk"
+  - "mymeituan.com"
+  - "ctrip.other.com"
+  - "pinduoduo.invalid"
+  - "amazon.com"
+  - "ebay.com"

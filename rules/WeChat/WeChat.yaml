@@ -1,0 +1,23 @@
+# FLUXA 专属直连规则集：WeChat（微信与企业微信）
+# 适用策略：direct
+rules:
+  - "domain-keyword,wechat"
+  - "domain-keyword,weixin"
+  - "domain-keyword,weixinbridge"
+  - "domain-keyword,wxpay"
+  - "domain-keyword,wework"
+  - "domain-keyword,servicewechat"
+  - "domain-keyword,qpic"
+  - "domain-keyword,qlogo"
+  - "domain,res.wx.qq.com"
+  - "domain,mp.weixin.qq.com"
+  - "domain,wx.qq.com"
+  - "domain,file.wx.qq.com"
+  - "domain,work.weixin.qq.com"
+  - "domain,qyapi.weixin.qq.com"
+  - "domain,short.weixin.qq.com"
+  - "domain,long.weixin.qq.com"
+  - "domain,szshort.weixin.qq.com"
+  - "domain,szlong.weixin.qq.com"
+  - "domain,hkshort.weixin.qq.com"
+  - "domain,hklong.weixin.qq.com"

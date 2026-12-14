@@ -1,0 +1,54 @@
+# FLUXA 专属直连规则集：ChinaMedia（国内影音、直播、社交与社区）
+# 适用策略：direct
+rules:
+  # 视频与直播
+  - "domain-keyword,iqiyi"
+  - "domain-keyword,qiyipic"
+  - "domain-suffix,qy.net"
+  - "domain-keyword,mgtv"
+  - "domain-keyword,hunantv"
+  - "domain-keyword,douyu"
+  - "domain-keyword,douyucdn"
+  - "domain-keyword,huya"
+  - "domain-keyword,msstatic"
+  - "domain-keyword,kuaishou"
+  - "domain-keyword,kwai"
+  - "domain-keyword,yximgs"
+  - "domain-keyword,acfun"
+  - "domain-keyword,miguvideo"
+  - "domain-keyword,migu"
+
+  # 音乐与音频
+  - "domain-keyword,ximalaya"
+  - "domain-keyword,xmcdn"
+  - "domain-keyword,kugou"
+  - "domain-keyword,kuwo"
+  - "domain-keyword,qingting"
+  - "domain-keyword,lizhi"
+
+  # 微博、知乎、豆瓣与资讯社区
+  - "domain-keyword,weibo"
+  - "domain-keyword,weibocdn"
+  - "domain-keyword,sina"
+  - "domain-keyword,sinaimg"
+  - "domain-keyword,sinajs"
+  - "domain-keyword,zhihu"
+  - "domain-keyword,zhimg"
+  - "domain-keyword,douban"
+  - "domain-keyword,doubanio"
+  - "domain-keyword,sohu"
+  - "domain-keyword,sogou"
+  - "domain-keyword,hupu"
+  - "domain-keyword,ngabbs"
+  - "domain-keyword,ithome"
+  - "domain-keyword,ruanmei"
+  - "domain-keyword,36kr"
+  - "domain-keyword,huxiu"
+  - "domain-keyword,sspai"
+
+  # 游戏社区与国内游戏服务
+  - "domain-keyword,mihoyo"
+  - "domain-keyword,taptap"
+  - "domain-keyword,tapimg"
+  - "domain-suffix,xd.com"
+  - "domain-keyword,wegames"

@@ -1,0 +1,22 @@
+# FLUXA 专属直连规则集：Tencent（腾讯系）
+# 适用策略：direct
+rules:
+  - "domain-keyword,tencent"
+  - "domain-keyword,tencent-cloud"
+  - "domain-keyword,tencentcloud"
+  - "domain-keyword,qcloud"
+  - "domain-keyword,myqcloud"
+  - "domain-keyword,qcloudcdn"
+  - "domain-keyword,qq"
+  - "domain-keyword,gtimg"
+  - "domain-keyword,idqqimg"
+  - "domain-keyword,qpic"
+  - "domain-keyword,qlogo"
+  - "domain-keyword,myapp"
+  - "domain-keyword,tenpay"
+  - "domain-keyword,weiyun"
+  - "domain-keyword,foxmail"
+  - "domain-keyword,dnspod"
+  - "domain,doh.pub"
+  - "domain,dot.pub"
+  - "domain,dns.pub"

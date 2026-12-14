@@ -1,0 +1,20 @@
+# ByteDance 规则集测试样例
+policy: direct
+rules_file: ByteDance.yaml
+
+should_match:
+  - "bytedance.com"
+  - "www.douyin.com"
+  - "v26.douyinvod.com"
+  - "www.toutiao.com"
+  - "open.feishu.cn"
+  - "console.volcengine.com"
+  - "www.doubao.com"
+  - "www.ixigua.com"
+
+should_not_match:
+  - "mybytedance.com"
+  - "douyin.other.com"
+  - "douyin.invalid"
+  - "tiktok.com"
+  - "google.com"

@@ -1,0 +1,21 @@
+# NetEase 规则集测试样例
+policy: direct
+rules_file: NetEase.yaml
+
+should_match:
+  - "www.163.com"
+  - "music.163.com"
+  - "mail.163.com"
+  - "mail.126.com"
+  - "p1.music.126.net"
+  - "nosdn.127.net"
+  - "www.netease.com"
+  - "dict.youdao.com"
+  - "www.lofter.com"
+
+should_not_match:
+  - "mynetease.com"
+  - "netease.other.com"
+  - "netease.invalid"
+  - "163.org"
+  - "spotify.com"

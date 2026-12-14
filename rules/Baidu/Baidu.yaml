@@ -1,0 +1,15 @@
+# FLUXA 专属直连规则集：Baidu（百度系）
+# 适用策略：direct
+rules:
+  - "domain-keyword,baidu"
+  - "domain-keyword,bdstatic"
+  - "domain-keyword,bdimg"
+  - "domain-keyword,baidustatic"
+  - "domain-keyword,baidupcs"
+  - "domain-keyword,bcebos"
+  - "domain-keyword,baidubce"
+  - "domain-keyword,baiducontent"
+  - "domain-keyword,bdurl"
+  - "domain-keyword,hao123"
+  - "domain-keyword,tieba"
+  - "domain-keyword,yiyan"

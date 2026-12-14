@@ -1,0 +1,41 @@
+# ChinaBank 规则集测试样例
+policy: direct
+rules_file: ChinaBank.yaml
+
+should_match:
+  - "www.icbc.com.cn"
+  - "www.abchina.com"
+  - "www.bankofchina.com"
+  - "www.boc.cn"
+  - "www.ccb.com"
+  - "www.bankcomm.com"
+  - "www.psbc.com"
+  - "www.cmbchina.com"
+  - "www.spdb.com.cn"
+  - "www.citicbank.com"
+  - "www.cib.com.cn"
+  - "www.cmbc.com.cn"
+  - "www.cebbank.com"
+  - "bank.pingan.com"
+  - "www.webank.com"
+  - "www.mybank.cn"
+  - "www.unionpay.com"
+  - "www.95516.com"
+  - "www.eastmoney.com"
+
+should_not_match:
+  # 相似标签与非注册位置不应命中
+  - "myicbc.com"
+  - "unionpay.other.com"
+  - "icbc.invalid"
+
+  # 避免短缩写误伤海外机构
+  - "boc.com"
+  - "cib.hu"
+  - "mybank.com"
+  - "nucc.org"
+  - "ccb.org"
+
+  # 海外服务不应命中
+  - "paypal.com"
+  - "stripe.com"

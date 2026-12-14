@@ -1,0 +1,23 @@
+# Alibaba 规则集测试样例
+policy: direct
+rules_file: Alibaba.yaml
+
+should_match:
+  - "alibaba.com"
+  - "www.taobao.com"
+  - "detail.tmall.hk"
+  - "www.alipay.com"
+  - "dns.alidns.com"
+  - "oss-cn-hangzhou.aliyuncs.com"
+  - "www.dingtalk.com"
+  - "restapi.amap.com"
+  - "v.youku.com"
+  - "www.alipan.com"
+  - "h5.ele.me"
+
+should_not_match:
+  - "myalibaba.com"
+  - "taobao.other.com"
+  - "aliyun.invalid"
+  - "ele.com"
+  - "google.com"

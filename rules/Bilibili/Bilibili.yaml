@@ -1,0 +1,13 @@
+# FLUXA 专属直连规则集：Bilibili（哔哩哔哩）
+# 适用策略：direct（亦可由用户按需绑定港澳台或指定节点）
+rules:
+  - "domain-keyword,bilibili"
+  - "domain-keyword,bilivideo"
+  - "domain-keyword,biliapi"
+  - "domain-keyword,biligame"
+  - "domain-keyword,bilicomic"
+  - "domain-keyword,hdslb"
+  - "domain-keyword,b23"
+  - "domain-keyword,acgvideo"
+  - "domain-keyword,im9"
+  - "domain-keyword,mincdn"
