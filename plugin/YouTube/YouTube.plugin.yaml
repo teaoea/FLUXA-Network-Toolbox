@@ -1,0 +1,100 @@
+# name: YouTube 去广告
+# description: 移除 YouTube 视频流广告位（Protobuf 与 JSON）、插播广告接口、首页/搜索/播放页推广卡片，并开启后台播放与画中画
+# icon: ./icon.png
+# version: 1.1.0
+# author: FLUXA Network Toolbox
+# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
+# license: MIT
+
+mitm:
+  enabled: true
+  hosts:
+    - www.youtube.com
+    - m.youtube.com
+    - youtubei.googleapis.com
+    - googleads.g.doubleclick.net
+    - pagead2.googlesyndication.com
+
+rewrites:
+  - name: 广告统计与第三方广告请求拦截
+    url:
+      - https://www.youtube.com/pagead/**
+      - https://www.youtube.com:443/pagead/**
+      - https://m.youtube.com/pagead/**
+      - https://m.youtube.com:443/pagead/**
+      - https://www.youtube.com/api/stats/ads
+      - https://www.youtube.com:443/api/stats/ads
+      - https://m.youtube.com/api/stats/ads
+      - https://m.youtube.com:443/api/stats/ads
+      - https://www.youtube.com/pcs/activeview
+      - https://www.youtube.com:443/pcs/activeview
+      - https://m.youtube.com/pcs/activeview
+      - https://m.youtube.com:443/pcs/activeview
+      - https://googleads.g.doubleclick.net/**
+      - https://googleads.g.doubleclick.net:443/**
+      - https://pagead2.googlesyndication.com/**
+      - https://pagead2.googlesyndication.com:443/**
+    phase: request
+    action: reject
+    status: 204
+
+  - name: 插播广告接口拦截
+    url:
+      - https://www.youtube.com/youtubei/v1/player/ad_break
+      - https://www.youtube.com:443/youtubei/v1/player/ad_break
+      - https://m.youtube.com/youtubei/v1/player/ad_break
+      - https://m.youtube.com:443/youtubei/v1/player/ad_break
+      - https://youtubei.googleapis.com/youtubei/v1/player/ad_break
+      - https://youtubei.googleapis.com:443/youtubei/v1/player/ad_break
+    phase: request
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"playerAds":[],"adPlacements":[],"adSlots":[]}'
+
+  - name: 播放器视频流广告位清理与后台播放（Protobuf）
+    url:
+      - https://youtubei.googleapis.com/youtubei/v1/player
+      - https://youtubei.googleapis.com:443/youtubei/v1/player
+      - https://www.youtube.com/youtubei/v1/player
+      - https://www.youtube.com:443/youtubei/v1/player
+      - https://m.youtube.com/youtubei/v1/player
+      - https://m.youtube.com:443/youtubei/v1/player
+    phase: response
+    when:
+      status: 200
+      content-type: application/x-protobuf
+    action: modify-response
+    response:
+      protobuf:
+        format: message
+        # 7=adPlacements, 10=playerAds, 42=adSlots, 43=adBreakHeartbeatParams
+        remove-fields: [7, 10, 42, 43]
+        # 2.11.64657230.1 = playabilityStatus.backgroundability.backgroundabilityRenderer.playableInBackground
+        # 2.21.151635310.1 = playabilityStatus.miniplayer.miniplayerRenderer.playbackMode (PLAYBACK_MODE_ALLOW)
+        set-fields:
+          - path: [2, 11, 64657230, 1]
+            value: {varint: 1}
+          - path: [2, 21, 151635310, 1]
+            value: {varint: 1}
+
+  - name: 播放器与信息流去广告及后台播放（JSON 脚本）
+    url:
+      - '^https://www.youtube.com/youtubei/v1/(?:player|browse|search|next)$'
+      - '^https://www.youtube.com:443/youtubei/v1/(?:player|browse|search|next)$'
+      - '^https://m.youtube.com/youtubei/v1/(?:player|browse|search|next)$'
+      - '^https://m.youtube.com:443/youtubei/v1/(?:player|browse|search|next)$'
+      - '^https://youtubei.googleapis.com/youtubei/v1/(?:player|browse|search|next)$'
+      - '^https://youtubei.googleapis.com:443/youtubei/v1/(?:player|browse|search|next)$'
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTube/youtube_response.js
+    js-ttl: 3600

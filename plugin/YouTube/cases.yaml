@@ -1,0 +1,70 @@
+should_match:
+  - url: https://googleads.g.doubleclick.net/pagead/id
+    method: GET
+    phase: request
+    rule: 广告统计与第三方广告请求拦截
+    action: reject
+  - url: https://www.youtube.com/api/stats/ads?adformat=1
+    method: GET
+    phase: request
+    rule: 广告统计与第三方广告请求拦截
+    action: reject
+  - url: https://youtubei.googleapis.com/youtubei/v1/player/ad_break
+    method: POST
+    phase: request
+    rule: 插播广告接口拦截
+    action: respond
+  - url: https://youtubei.googleapis.com/youtubei/v1/player
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/x-protobuf
+    rule: 播放器视频流广告位清理与后台播放（Protobuf）
+    action: modify-response
+  - url: https://www.youtube.com/youtubei/v1/player
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 播放器与信息流去广告及后台播放（JSON 脚本）
+    action: script
+  - url: https://www.youtube.com/youtubei/v1/browse
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 播放器与信息流去广告及后台播放（JSON 脚本）
+    action: script
+
+should_not_match:
+  - url: https://accounts.google.com/ServiceLogin
+    method: GET
+    phase: request
+  - url: https://www.youtube.com/youtubei/v1/player
+    method: POST
+    phase: response
+    status: 200
+    content-type: text/html
+
+script_cases:
+  - name: 播放器响应移除广告位并自动补齐缺失的后台播放与画中画字段
+    url: https://www.youtube.com/youtubei/v1/player
+    method: POST
+    status: 200
+    content-type: application/json
+    input_json: '{"videoDetails":{"videoId":"abc"},"adPlacements":[{"id":1}],"playerAds":[{"id":2}],"adSlots":[{"id":3}],"adBreakHeartbeatParams":"x","playabilityStatus":{"status":"OK"}}'
+    expected_json: '{"videoDetails":{"videoId":"abc"},"playabilityStatus":{"status":"OK","backgroundability":{"backgroundabilityRenderer":{"playableInBackground":true}},"miniplayer":{"miniplayerRenderer":{"playbackMode":"PLAYBACK_MODE_ALLOW"}},"pip":{"pipRenderer":{"playableInPip":true}}}}'
+  - name: 首页浏览响应递归移除推广卡片并保留普通视频
+    url: https://www.youtube.com/youtubei/v1/browse
+    method: POST
+    status: 200
+    content-type: application/json
+    input_json: '{"adPlacements":[1],"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"richGridRenderer":{"contents":[{"richItemRenderer":{"content":{"videoRenderer":{"videoId":"v1"}}}},{"richItemRenderer":{"content":{"adSlotRenderer":{"id":"ad1"}}}},{"richSectionRenderer":{"content":{"statementBannerRenderer":{"id":"b1"}}}}]}}}}]}}}'
+    expected_json: '{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"richGridRenderer":{"contents":[{"richItemRenderer":{"content":{"videoRenderer":{"videoId":"v1"}}}}]}}}}]}}}'
+  - name: 搜索与播放页递归过滤推广视频卡片
+    url: https://www.youtube.com/youtubei/v1/next
+    method: POST
+    status: 200
+    content-type: application/json
+    input_json: '{"contents":{"twoColumnWatchNextResults":{"secondaryResults":{"secondaryResults":{"results":[{"compactVideoRenderer":{"videoId":"v2"}},{"compactPromotedVideoRenderer":{"id":"p1"}},{"promotedSparklesWebRenderer":{"id":"p2"}}]}}}}}'
+    expected_json: '{"contents":{"twoColumnWatchNextResults":{"secondaryResults":{"secondaryResults":{"results":[{"compactVideoRenderer":{"videoId":"v2"}}]}}}}}'
