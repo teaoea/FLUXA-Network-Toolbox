@@ -1,0 +1,50 @@
+should_match:
+  - url: https://edith.xiaohongshu.com/api/sns/v2/system_service/splash_config
+    method: GET
+    phase: request
+    rule: 开屏广告配置
+    action: respond
+  - url: https://edith.xiaohongshu.com/api/sns/v6/homefeed?cursor_score=0
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 首页发现流广告
+    action: modify-response
+  - url: https://edith.xiaohongshu.com/api/sns/v10/search/notes?keyword=coffee
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 搜索结果广告
+    action: modify-response
+  - url: https://ads-img-qc.xhscdn.com/ad/banner.webp
+    method: GET
+    phase: request
+    rule: 独立广告素材拦截
+    action: reject
+
+should_not_match:
+  - url: https://edith.xiaohongshu.com/api/sns/v1/note/feed
+    method: GET
+    phase: response
+    status: 200
+  - url: https://sns-webpic-qc.xhscdn.com/normal/photo.jpg
+    method: GET
+    phase: request
+
+json_cases:
+  - name: 首页发现流过滤广告笔记
+    url: https://edith.xiaohongshu.com/api/sns/v6/homefeed
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"code":0,"data":[{"id":"n1","title":"普通笔记"},{"id":"n2","is_ads":true},{"id":"n3","ads_info":{"ad_id":"100"}}]}'
+    expected_json: '{"code":0,"data":[{"id":"n1","title":"普通笔记"}]}'
+  - name: 搜索结果过滤广告项
+    url: https://edith.xiaohongshu.com/api/sns/v10/search/notes
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"code":0,"data":{"items":[{"id":"s1","model_type":"note"},{"id":"s2","model_type":"ads"},{"id":"s3","model_type":"note","ads":{"id":1}}]}}'
+    expected_json: '{"code":0,"data":{"items":[{"id":"s1","model_type":"note"}]}}'

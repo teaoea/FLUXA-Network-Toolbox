@@ -1,0 +1,95 @@
+# name: 小红书去广告
+# description: 移除小红书开屏广告、首页发现流推广笔记、搜索结果广告及独立广告素材加载
+# icon: ./icon.png
+# version: 1.0.0
+# author: FLUXA Network Toolbox
+# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
+# license: MIT
+
+mitm:
+  enabled: true
+  hosts:
+    - edith.xiaohongshu.com
+    - ads-img-qc.xhscdn.com
+    - ads-video-qc.xhscdn.com
+
+rewrites:
+  - name: 开屏广告配置
+    url:
+      - https://edith.xiaohongshu.com/api/sns/v2/system_service/splash_config
+      - https://edith.xiaohongshu.com:443/api/sns/v2/system_service/splash_config
+    phase: request
+    when:
+      method: GET
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"code":0,"success":true,"data":{"ads_groups":[]}}'
+
+  - name: 首页发现流广告
+    url:
+      - https://edith.xiaohongshu.com/api/sns/v6/homefeed
+      - https://edith.xiaohongshu.com:443/api/sns/v6/homefeed
+    phase: response
+    when:
+      method: GET
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-equals
+          path: /code
+          equals: 0
+        - op: require-array
+          path: /data
+        - op: filter-where
+          path: /data
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /is_ads, values: [true, 1, '1']}
+              - {test: non-empty-object, field: /ads_info}
+
+  - name: 搜索结果广告
+    url:
+      - https://edith.xiaohongshu.com/api/sns/v10/search/notes
+      - https://edith.xiaohongshu.com:443/api/sns/v10/search/notes
+    phase: response
+    when:
+      method: GET
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-equals
+          path: /code
+          equals: 0
+        - op: require-array
+          path: /data/items
+        - op: filter-where
+          path: /data/items
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /model_type, values: [ads]}
+              - {test: non-empty-object, field: /ads}
+              - {test: in, field: /is_ads, values: [true, 1, '1']}
+
+  - name: 独立广告素材拦截
+    url:
+      - https://ads-img-qc.xhscdn.com/**
+      - https://ads-img-qc.xhscdn.com:443/**
+      - https://ads-video-qc.xhscdn.com/**
+      - https://ads-video-qc.xhscdn.com:443/**
+    phase: request
+    when:
+      method: GET
+    action: reject
+    status: 204
