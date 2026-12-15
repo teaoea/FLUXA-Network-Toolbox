@@ -2,8 +2,6 @@
 # description: 移除网易云音乐开屏广告、广告素材加载、广告上报请求及首页发现页广告横幅
 # icon: ./icon.png
 # version: 1.0.0
-# author: FLUXA Network Toolbox
-# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
 # license: MIT
 
 mitm:
