@@ -2,8 +2,6 @@
 # description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告、视频详情页横幅与相关推荐广告（含 gRPC 与 JSON）、评论区广告，支持可选隐藏搜索发现页热搜与推荐
 # icon: ./icon.png
 # version: 1.1.0
-# author: FLUXA Network Toolbox
-# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
 # license: MIT
 
 mitm:
