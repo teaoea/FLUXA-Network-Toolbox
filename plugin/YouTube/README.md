@@ -2,50 +2,67 @@
 
 ## 概述
 
-结合 FLUXA Core 原生声明式复写（Protobuf / 请求拦截）与同步响应脚本 [youtube_response.js](youtube_response.js)，拦截 YouTube 广告统计与第三方广告请求、插播广告接口（`ad_break`），从 `/youtubei/v1/player` 的 Protobuf 与 JSON 响应中移除视频流广告位（`adPlacements`、`playerAds`、`adSlots`、`adBreakHeartbeatParams`）以阻断前贴片/中插广告流加载，同时开启后台播放与小窗/画中画能力，并递归清理首页、搜索页与播放页（`browse`、`search`、`next`）中的推广卡片。
+用于处理广告上报、插播接口、播放器广告位和信息流推广，不处理谷歌账号登录。**需要 HTTPS 解密。** 两个第三方广告主机的所有路径都会被拦截，可能影响其他使用这两个主机的应用。播放器规则还会修改后台播放和画中画相关字段。
 
-- **插件文件**：`plugin/YouTube/YouTube.plugin.yaml`
-- **配套脚本**：`plugin/YouTube/youtube_response.js`
-- **回归样例**：`plugin/YouTube/cases.yaml`
-- **订阅地址**：`https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTube/YouTube.plugin.yaml`
+**订阅文件**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTube/YouTube.plugin.yaml
+```
+
+**测试样例**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTube/cases.yaml
+```
+
+**配套脚本**（由插件自动引用）
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTube/youtube_response.js
+```
+
+[全部插件](../../README.md#插件)
 
 ## 受影响域名
 
-仅申请以下五个接口与广告域名，不涉及 Google 账号登录（`accounts.google.com`）或视频媒体流（`googlevideo.com`）：
+下表列出申请解密的主机及对应规则。请求是否被处理还取决于路径、方法和响应条件。
 
-- `www.youtube.com`
-- `m.youtube.com`
-- `youtubei.googleapis.com`
-- `googleads.g.doubleclick.net`
-- `pagead2.googlesyndication.com`
+| 主机 | 对应功能 |
+| --- | --- |
+| `www.youtube.com` | 广告统计与第三方广告请求拦截、插播广告接口拦截、播放器视频流广告位清理与后台播放（Protobuf）、播放器与信息流去广告及后台播放（JSON 脚本） |
+| `m.youtube.com` | 广告统计与第三方广告请求拦截、插播广告接口拦截、播放器视频流广告位清理与后台播放（Protobuf）、播放器与信息流去广告及后台播放（JSON 脚本） |
+| `youtubei.googleapis.com` | 插播广告接口拦截、播放器视频流广告位清理与后台播放（Protobuf）、播放器与信息流去广告及后台播放（JSON 脚本） |
+| `googleads.g.doubleclick.net` | 广告统计与第三方广告请求拦截 |
+| `pagead2.googlesyndication.com` | 广告统计与第三方广告请求拦截 |
 
 ## 启用条件与 HTTPS 解密需求
 
-1. 主配置需开启 `mitm.enabled: true`，且未在主配置 `exclude_hosts` / `bypass` 中排除上述域名。
-2. 客户端需已安装并信任由 FLUXA 生成的本地 MitM CA 证书。
-3. 需同时启用复写与脚本开关；YouTube 客户端与浏览器默认优先使用 QUIC/HTTP3，建议在主配置中开启 `mitm.quic-fallback: true` 或在客户端关闭 QUIC，使 `/youtubei/v1/*` 回退至标准 HTTPS 以便解密和复写。
+1. 在 FLUXA 的插件订阅入口添加上方地址，确认域名范围后启用插件和复写。
+2. 主配置需开启 `mitm.enabled: true`。请确认设备已信任自己生成的 FLUXA 本地 CA，目标主机没有被 `exclude_hosts` 或 `bypass` 排除。
+3. JSON 处理还需启用脚本。若请求通过 QUIC 发送，可检查 `mitm.quic-fallback` 设置。
 
-## 脚本用途与数据流说明
+## 处理范围与隐私说明
 
-- **为何引入 JS**：
-  - 声明式 `response.json` 的 `set` 不会自动创建缺失的父对象，而部分 `/youtubei/v1/player` JSON 响应默认不包含 `backgroundability` 或 `pip` 容器；JS 可安全补齐这些字段以稳定开启后台播放与画中画。
-  - `browse`、`search`、`next` 的广告卡片在不同端与改版中嵌套层级多变，JS 可递归清理所有已知广告渲染器节点。
-  - 原生 App 的 `application/x-protobuf` 二进制响应不被 Core JS 文本消费者接受，因此继续由原生 `response.protobuf` 规则处理。
-- **数据流与隐私边界**：[youtube_response.js](youtube_response.js) 为纯同步函数表达式，仅读取 `input.body` 与 `input.request.url`，不访问 Cookie/Authorization 等请求头，不发起任何外部请求，不使用持久化存储，解析失败或无变更时直接返回 `{}` 保留原响应字节。
+- 原生规则处理广告统计、`ad_break` 请求和播放器 Protobuf 响应。
+- `youtube_response.js` 在 `player`、`browse`、`search` 和 `next` 的匹配 JSON 响应上运行。它删除播放器广告位、补齐后台播放与画中画字段，并递归过滤嵌套推广卡片。
+- 脚本仅读取请求 URL 与响应正文，不读取凭据头、不持久化数据、不发起外部请求。JSON 解析失败或内容没有变化时保留原响应。
 
 ## 已知限制
 
-- 不处理服务端直接拼接进正片媒体流中的 **SSAI 内嵌广告**；由于 `googlevideo.com` 使用随机 CDN 子域名且 FLUXA 复写规则要求精确主机名，本插件通过在 `/youtubei/v1/player` 清理广告位与拦截 `ad_break` 从源头阻断广告视频流请求。
-- 原生移动客户端的 Protobuf 字段号可能随 YouTube 版本微调；离线校验保证规则语法、字段编号与 JS 逻辑正确，最终真机去广告与后台播放效果需以实机 MitM 验证为准。
+无法移除已经拼入正片的广告。Protobuf 字段、客户端版本及服务端限制都会影响结果，修改字段不保证开启后台播放或画中画。 下方离线样例用于核对规则行为，客户端实际效果需在目标版本上确认。
 
 ## 停用方式
 
-- 在 FLUXA 策略页的「插件」列表中关闭「YouTube 去广告」，或仅关闭其中单条复写规则（例如单独关闭 Protobuf 或 JSON 脚本规则），重新连接后生效。
+在 FLUXA「策略」的插件列表中关闭「YouTube 去广告」，重新连接并刷新相关页面。若曾出现异常，重复原操作，检查相关页面及谷歌账号登录是否正常。
 
 ## 回归样例
 
-离线回归用例维护于 [cases.yaml](cases.yaml)，覆盖广告统计/第三方广告拦截、插播广告拦截、播放器 Protobuf 规则匹配、JSON 脚本补齐缺失后台播放容器及递归清理推广卡片，以及账号域名负例保护。
+上方测试样例可在仓库根目录用 `python3 scripts/validate_plugins.py` 校验。
 
-```bash
-python3 scripts/validate_plugins.py
-```
+| 脱敏请求 | 预期结果 |
+| --- | --- |
+| `GET https://googleads.g.doubleclick.net/pagead/id` | 命中「广告统计与第三方广告请求拦截」，拦截请求 |
+| `GET https://accounts.google.com/ServiceLogin` | 谷歌账号登录保持原样 |
+
+[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。
