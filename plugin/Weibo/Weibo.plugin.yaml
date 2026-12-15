@@ -2,8 +2,6 @@
 # description: 移除微博客户端开屏广告、首页关注/推荐信息流推广、发现页广告卡片及评论区推广
 # icon: ./icon.png
 # version: 1.0.0
-# author: FLUXA Network Toolbox
-# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
 # license: MIT
 
 mitm:
