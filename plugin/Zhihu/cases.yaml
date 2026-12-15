@@ -1,0 +1,59 @@
+should_match:
+  - url: https://api.zhihu.com/commercial_api/launch_v2?start_type=cold
+    method: GET
+    phase: request
+    rule: 开屏广告
+    action: respond
+  - url: https://api.zhihu.com/topstory/recommend?limit=10
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 首页推荐流广告
+    action: modify-response
+  - url: https://api.zhihu.com/v4/questions/123456/answers?limit=5
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 问题回答列表广告
+    action: modify-response
+  - url: https://api.zhihu.com/comment_v5/answers/98765/root_comment
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 评论区广告
+    action: modify-response
+
+should_not_match:
+  - url: https://api.zhihu.com/people/self
+    method: GET
+    phase: response
+    status: 200
+  - url: https://account.zhihu.com/api/v3/oauth/sign_in
+    method: POST
+    phase: request
+
+json_cases:
+  - name: 首页推荐流过滤广告卡片
+    url: https://api.zhihu.com/topstory/recommend
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"data":[{"id":"1","type":"feed","target":{"title":"正常回答"}},{"id":"2","type":"feed_advert"},{"id":"3","type":"feed","ad_json":{"id":10}},{"id":"4","type":"feed","extra":{"type":"ad"}}]}'
+    expected_json: '{"data":[{"id":"1","type":"feed","target":{"title":"正常回答"}}]}'
+  - name: 问题回答列表移除外层与行内广告
+    url: https://api.zhihu.com/v4/questions/123456/answers
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"ad_info":{"slot":"top"},"data":[{"id":1,"type":"answer"},{"id":2,"type":"ad"},{"id":3,"type":"answer","ad_info":{"creative":1}}]}'
+    expected_json: '{"data":[{"id":1,"type":"answer"}]}'
+  - name: 评论区过滤广告项
+    url: https://api.zhihu.com/comment_v5/answers/98765/root_comment
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"data":[{"id":1,"content":"正常评论"},{"id":2,"is_ad":true},{"id":3,"ad_info":{"creative":5}}]}'
+    expected_json: '{"data":[{"id":1,"content":"正常评论"}]}'
