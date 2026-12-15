@@ -2,42 +2,55 @@
 
 ## 概述
 
-基于 FLUXA Core 原生声明式复写能力，移除闲鱼客户端开屏广告、首页弹窗浮层推广、信息流广告卡片及搜索结果推广商品，不涉及交易下单、聊一聊私信及支付接口，无需额外 JavaScript 脚本。
+用于处理开屏、首页弹窗、信息流和搜索推广，不处理商品详情查询。**需要 HTTPS 解密。** 开屏与浮层接口返回预设结果，首页和搜索响应按广告标记过滤商品卡片。
 
-- **插件文件**：`plugin/Xianyu/Xianyu.plugin.yaml`
-- **回归样例**：`plugin/Xianyu/cases.yaml`
-- **订阅地址**：`https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xianyu/Xianyu.plugin.yaml`
+**订阅文件**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xianyu/Xianyu.plugin.yaml
+```
+
+**测试样例**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xianyu/cases.yaml
+```
+
+[全部插件](../../README.md#插件)
 
 ## 受影响域名
 
-仅申请以下两个闲鱼内容网关域名，不涉及登录、支付或聊天消息域名：
+下表列出申请解密的主机及对应规则。请求是否被处理还取决于路径、方法和响应条件。
 
-- `g-acs.m.goofish.com`
-- `acs.m.goofish.com`
+| 主机 | 对应功能 |
+| --- | --- |
+| `g-acs.m.goofish.com` | 开屏广告、首页弹窗与浮层推广、首页信息流广告卡片、搜索结果推广商品 |
+| `acs.m.goofish.com` | 开屏广告、首页弹窗与浮层推广、首页信息流广告卡片、搜索结果推广商品 |
 
 ## 启用条件与 HTTPS 解密需求
 
-1. 主配置需开启 `mitm.enabled: true`，且未在主配置 `exclude_hosts` / `bypass` 中排除上述域名。
-2. 客户端需已安装并信任由 FLUXA 生成的本地 MitM CA 证书。
+1. 在 FLUXA 的插件订阅入口添加上方地址，确认域名范围后启用插件和复写。
+2. 主配置需开启 `mitm.enabled: true`。请确认设备已信任自己生成的 FLUXA 本地 CA，目标主机没有被 `exclude_hosts` 或 `bypass` 排除。
 
 ## 处理范围与隐私说明
 
-- **纯声明式规则**：不包含任何 JS 脚本，不读取、记录或外传用户凭据、私信或订单信息。
-- 仅在开屏、弹窗、首页刷新流与搜索结果接口执行规则，保留普通二手商品卡片。
+插件使用声明式规则，根据 URL 和匹配条件处理请求或响应。没有 JavaScript、额外的数据上报或持久化操作。
 
 ## 已知限制
 
-- 若闲鱼客户端通过自研长连接或 QUIC/HTTP3 通道传输，未走标准 HTTPS 时规则不会命中。
-- 首次启用前已缓存的本地开屏素材需冷启动应用或等待过期。
+独立长连接、未解密的 HTTP/3 流量及已经缓存的素材可能绕过本次处理。 下方离线样例用于核对规则行为，客户端实际效果需在目标版本上确认。
 
 ## 停用方式
 
-- 在 FLUXA 策略页的「插件」列表中关闭「闲鱼去广告」，或仅关闭其中单条复写规则，重新连接后生效。
+在 FLUXA「策略」的插件列表中关闭「闲鱼去广告」，重新连接并刷新相关页面。若曾出现异常，重复原操作，检查相关页面及商品详情查询是否正常。
 
 ## 回归样例
 
-离线回归用例维护于 [cases.yaml](cases.yaml)，覆盖开屏广告、首页弹窗拦截、首页信息流与搜索推广商品过滤以及商品详情/下单接口负例保护。
+上方测试样例可在仓库根目录用 `python3 scripts/validate_plugins.py` 校验。
 
-```bash
-python3 scripts/validate_plugins.py
-```
+| 脱敏请求 | 预期结果 |
+| --- | --- |
+| `GET https://g-acs.m.goofish.com/gw/mtop.taobao.idle.home.splash.get/1.0/` | 命中「开屏广告」，返回预设响应 |
+| `POST https://acs.m.goofish.com/gw/mtop.taobao.idle.awesome.detail/1.0/` | 商品详情查询保持原样 |
+
+[图标](icon.png)由本项目自绘（MIT），详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。
