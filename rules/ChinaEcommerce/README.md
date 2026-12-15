@@ -1,18 +1,30 @@
-# ChinaEcommerce（国内电商、本地生活与出行专属直连规则集）
+# ChinaEcommerce（电商与出行）
 
 ## 用途与适用策略
 
-- **用途**：覆盖京东、拼多多、美团、大众点评、小红书、得物、携程、去哪儿、滴滴、12306、顺丰、主流快递及生活招聘等国内常用服务（淘宝/天猫见 `Alibaba`）。
-- **适用策略**：`direct`
-- **订阅文件**：`rules/ChinaEcommerce/ChinaEcommerce.yaml`
-- **测试样例**：`rules/ChinaEcommerce/cases.yaml`
+覆盖京东、拼多多、美团、携程、滴滴、12306 和快递服务。建议使用 `direct`，命中时使用直连。
+
+**订阅文件**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaEcommerce/ChinaEcommerce.yaml
+```
+
+**测试样例**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaEcommerce/cases.yaml
+```
+
+[全部规则集](../../README.md#规则集)
 
 ## 来源与编写原则
 
-- **来源**：本项目自维护，基于 FLUXA Core 远程规则集规范与 304 项受支持后缀白名单整理。
-- **规则选择**：按预期覆盖范围选择规则；短标签或缩写（`jd.com`、`ke.com`、`jdl.com`、`zto.com`、`yto.net.cn`）使用 `domain-suffix` 防止跨后缀误伤。
+本项目按 FLUXA Core 的远程规则格式独立维护。`jd.com`、`ke.com` 和 `zto.com` 等缩写限定后缀。淘宝和天猫见 [Alibaba](../Alibaba/README.md)。
 
 ## 主配置接入示例
+
+将下列片段放入主配置。已有 `rule-providers` 时只追加以 `- name` 开头的列表项，保持缩进。
 
 ```yaml
 rule-providers:
@@ -20,3 +32,14 @@ rule-providers:
     url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaEcommerce/ChinaEcommerce.yaml
     policy: direct
 ```
+
+## 校验样例说明
+
+京东的短标签不会跨后缀匹配。
+
+| 目标 | 本集合的预期结果 |
+| --- | --- |
+| `www.jd.com` | 命中 `domain-suffix,jd.com` |
+| `jd.co.uk` | 不命中，交由其他规则处理 |
+
+完整正反例见上方测试样例。在仓库根目录运行 `python3 scripts/validate_rules.py` 可检查规则及样例。实际出口还取决于主配置和其他分流规则。

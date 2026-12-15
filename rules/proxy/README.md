@@ -1,31 +1,45 @@
-# proxy（常用代理规则集）
+# proxy（常用代理）
 
 ## 用途与适用策略
 
-- **用途**：覆盖常用海外基础服务，包含 Google / YouTube、主流 AI 服务、开发与代码托管、即时通讯与社交平台、知识与资讯、流媒体以及 Telegram 常用 IP 段。
-- **适用策略**：`proxy`（在主配置 `rule-providers` 中绑定代理节点名称或策略组）
-- **订阅文件**：`rules/proxy/proxy.yaml`
-- **测试样例**：`rules/proxy/cases.yaml`
+覆盖Google、YouTube、AI 服务、代码托管、社交与流媒体。建议使用 `proxy`，命中时通过配置的代理目标转发。请将 `proxy` 换成主配置中实际可用的节点或策略组名称。
+
+**订阅文件**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/proxy/proxy.yaml
+```
+
+**测试样例**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/proxy/cases.yaml
+```
+
+[全部规则集](../../README.md#规则集)
 
 ## 来源与编写原则
 
-- **来源**：本项目自维护，基于 FLUXA Core 远程规则集格式（`Core/src/resources/providers/document.rs`）与受支持后缀白名单（304 项，绑定 `psl = "=2.1.238"`）人工整理。
-- **按预期覆盖范围选择规则**：
-  - 跨受支持后缀广覆盖时，使用 `domain-keyword`（如 `google` 可同时覆盖 `google.com`、`google.co.jp`、`google.com.hk` 等及其子域）。
-  - 仅匹配单个完整域名时（如 `youtu.be`、`t.me`、`t.co`、`discord.gg`、`dns.google`、`one.one.one.one`、`brew.sh`），使用 `domain`。
-  - 仅限指定域名及其全部子域时，使用 `domain-suffix`，涵盖非 Core 白名单后缀（`claude.ai`、`perplexity.ai`、`x.ai`、`notion.so`、`redd.it`）、受支持私有托管后缀（`appspot.com`、`github.io`、`gitlab.io`、`vercel.app`、`netlify.app`、`notion.site`），以及短标签/通用英文词（`x.com`、`medium.com`、`crates.io`、`threads.net`、`threads.com`、`slack.com`）。
+本项目按 FLUXA Core 的远程规则格式独立维护。Google 使用关键词跨后缀匹配，`github.io` 等托管域按后缀覆盖，另含 Telegram 的部分 IP 网段。
 
 ## 主配置接入示例
+
+将下列片段放入主配置。已有 `rule-providers` 时只追加以 `- name` 开头的列表项，保持缩进。
 
 ```yaml
 rule-providers:
   - name: proxy
     url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/proxy/proxy.yaml
-    policy: [fallback, (proxy-a, proxy-b)]
+    policy: proxy
 ```
 
 ## 校验样例说明
 
-完整自动化正反例见 `cases.yaml`，覆盖：
-- **应命中**：`google.com`、`www.google.co.jp`、`mail.google.com.hk`、`api.openai.com`、`youtu.be`、`t.me`、`api.claude.ai`、`demo.github.io`、`api.x.com`、`149.154.167.50`。
-- **不应命中**：`mygoogle.com`（相似标签）、`google.other.com`（非注册标签位置）、`google.invalid` / `openai.ai`（非白名单后缀）、`sub.youtu.be` / `sub.t.me`（精确主机不外溢）、`x.org` / `t.com`（短标签不误伤）、`baidu.com`、`192.168.1.1`。
+短链只匹配指定主机，不包含其子域。
+
+| 目标 | 本集合的预期结果 |
+| --- | --- |
+| `youtu.be` | 命中 `domain,youtu.be` |
+| `sub.youtu.be` | 不命中，交由其他规则处理 |
+
+完整正反例见上方测试样例。在仓库根目录运行 `python3 scripts/validate_rules.py` 可检查规则及样例。实际出口还取决于主配置和其他分流规则。
