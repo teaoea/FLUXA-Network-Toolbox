@@ -1,0 +1,41 @@
+should_match:
+  - url: https://m5.amap.com/ws/valueadded/alimama/splash_screen?diu=test
+    method: POST
+    phase: request
+    rule: 开屏广告
+    action: respond
+  - url: https://m5.amap.com/ws/valueadded/alimama/creative/fetch
+    method: GET
+    phase: request
+    rule: 推广素材接口拦截
+    action: reject
+  - url: https://oss.amap.com/ws/banner/lists/home
+    method: GET
+    phase: request
+    rule: 首页运营横幅广告
+    action: respond
+  - url: https://m5.amap.com/ws/shield/dsp/app/home/notice/list/v1
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 首页推广公告过滤
+    action: modify-response
+
+should_not_match:
+  - url: https://m5.amap.com/ws/mapapi/navigation/auto/route
+    method: POST
+    phase: request
+  - url: https://m5.amap.com/ws/shield/search/new_hotword
+    method: GET
+    phase: response
+    status: 200
+
+json_cases:
+  - name: 首页公告保留交通提醒并过滤推广项
+    url: https://m5.amap.com/ws/shield/dsp/app/home/notice/list/v1
+    method: POST
+    status: 200
+    content-type: application/json
+    input_json: '{"code":1,"data":{"noticeList":[{"id":"1","type":"traffic_alert","title":"拥堵提醒"},{"id":"2","type":"promotion","title":"优惠券"},{"id":"3","type":"notice","adInfo":{"slot":"home"}}]}}'
+    expected_json: '{"code":1,"data":{"noticeList":[{"id":"1","type":"traffic_alert","title":"拥堵提醒"}]}}'

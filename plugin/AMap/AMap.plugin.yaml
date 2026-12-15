@@ -1,0 +1,76 @@
+# name: 高德地图去广告
+# description: 移除高德地图开屏广告、阿里妈妈推广素材、首页运营横幅及推广浮窗通知
+# icon: ./icon.png
+# version: 1.0.0
+# author: FLUXA Network Toolbox
+# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
+# license: MIT
+
+mitm:
+  enabled: true
+  hosts:
+    - m5.amap.com
+    - oss.amap.com
+
+rewrites:
+  - name: 开屏广告
+    url:
+      - https://m5.amap.com/ws/valueadded/alimama/splash_screen
+      - https://m5.amap.com:443/ws/valueadded/alimama/splash_screen
+    phase: request
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"code":1,"data":{"ad":[]}}'
+
+  - name: 推广素材接口拦截
+    url:
+      - https://m5.amap.com/ws/valueadded/alimama/**
+      - https://m5.amap.com:443/ws/valueadded/alimama/**
+    phase: request
+    action: reject
+    status: 204
+
+  - name: 首页运营横幅广告
+    url:
+      - https://oss.amap.com/ws/banner/lists/**
+      - https://oss.amap.com:443/ws/banner/lists/**
+    phase: request
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"code":1,"data":{"banners":[]}}'
+
+  - name: 首页推广公告过滤
+    url:
+      - https://m5.amap.com/ws/shield/dsp/app/home/notice/list/v1
+      - https://m5.amap.com:443/ws/shield/dsp/app/home/notice/list/v1
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-equals
+          path: /code
+          equals: 1
+        - op: require-array
+          path: /data/noticeList
+        - op: filter-where
+          path: /data/noticeList
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /type, values: [ad, promotion, marketing]}
+              - {test: non-empty-object, field: /adInfo}
