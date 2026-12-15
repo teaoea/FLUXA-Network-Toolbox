@@ -2,44 +2,57 @@
 
 ## 概述
 
-基于 FLUXA Core 原生声明式复写能力，移除淘宝移动端开屏广告、行为埋点追踪、首页开屏与弹窗配置及搜索结果直通车（P4P）推广商品，不涉及交易下单（`trade-acs`）、登录认证与支付宝支付接口，无需额外 JavaScript 脚本。
+用于处理开屏、埋点追踪、首页弹窗和搜索推广，不处理订单创建。**需要 HTTPS 解密。** 两个 `adash` 主机下所有路径都会被拦截，可能影响非广告行为统计。搜索过滤针对响应中的推广商品。
 
-- **插件文件**：`plugin/Taobao/Taobao.plugin.yaml`
-- **回归样例**：`plugin/Taobao/cases.yaml`
-- **订阅地址**：`https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/Taobao.plugin.yaml`
+**订阅文件**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/Taobao.plugin.yaml
+```
+
+**测试样例**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/cases.yaml
+```
+
+[全部插件](../../README.md#插件)
 
 ## 受影响域名
 
-仅申请以下四个内容网关与埋点域名，明确排除交易、登录及支付域名：
+下表列出申请解密的主机及对应规则。请求是否被处理还取决于路径、方法和响应条件。
 
-- `guide-acs.m.taobao.com`
-- `acs.m.taobao.com`
-- `adashxgc.ut.taobao.com`
-- `adashx.m.taobao.com`
+| 主机 | 对应功能 |
+| --- | --- |
+| `guide-acs.m.taobao.com` | 开屏广告、首页开屏与弹窗配置清理、搜索结果推广商品 |
+| `acs.m.taobao.com` | 开屏广告、首页开屏与弹窗配置清理、搜索结果推广商品 |
+| `adashxgc.ut.taobao.com` | 行为追踪与广告埋点拦截 |
+| `adashx.m.taobao.com` | 行为追踪与广告埋点拦截 |
 
 ## 启用条件与 HTTPS 解密需求
 
-1. 主配置需开启 `mitm.enabled: true`，且未在主配置 `exclude_hosts` / `bypass` 中排除上述域名。
-2. 客户端需已安装并信任由 FLUXA 生成的本地 MitM CA 证书。
+1. 在 FLUXA 的插件订阅入口添加上方地址，确认域名范围后启用插件和复写。
+2. 主配置需开启 `mitm.enabled: true`。请确认设备已信任自己生成的 FLUXA 本地 CA，目标主机没有被 `exclude_hosts` 或 `bypass` 排除。
 
 ## 处理范围与隐私说明
 
-- **纯声明式规则**：不包含任何 JS 脚本，不读取、记录或外传用户凭据、收货地址或交易数据。
-- 仅针对开屏、首页容器配置与搜索接口路径执行 JSON 清理，其余 MTOP 接口原样透传。
+插件使用声明式规则，根据 URL 和匹配条件处理请求或响应。没有 JavaScript、额外的数据上报或持久化操作。
 
 ## 已知限制
 
-- 淘宝客户端默认启用自研 ACCS/QUIC 长连接通道；若流量未回退至标准 HTTPS，MitM 规则可能不会命中。
-- 首次启用前本地已缓存的开屏广告素材需冷启动或等待缓存过期。
+通过独立长连接或未解密的 HTTP/3 传输时规则可能不生效。已缓存的开屏内容可能需要冷启动后再检查。 下方离线样例用于核对规则行为，客户端实际效果需在目标版本上确认。
 
 ## 停用方式
 
-- 在 FLUXA 策略页的「插件」列表中关闭「淘宝去广告」，或仅关闭其中单条复写规则，重新连接后生效。
+在 FLUXA「策略」的插件列表中关闭「淘宝去广告」，重新连接并刷新相关页面。若曾出现异常，重复原操作，检查相关页面及订单创建是否正常。
 
 ## 回归样例
 
-离线回归用例维护于 [cases.yaml](cases.yaml)，覆盖开屏广告拦截、埋点拒绝、首页开屏/弹窗容器清理、搜索结果 P4P 推广过滤以及交易/订单接口负例保护。
+上方测试样例可在仓库根目录用 `python3 scripts/validate_plugins.py` 校验。
 
-```bash
-python3 scripts/validate_plugins.py
-```
+| 脱敏请求 | 预期结果 |
+| --- | --- |
+| `GET https://guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.splash.awesome.get/1.0/` | 命中「开屏广告」，返回预设响应 |
+| `POST https://trade-acs.m.taobao.com/gw/mtop.trade.order.build/4.0/` | 订单创建保持原样 |
+
+[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。
