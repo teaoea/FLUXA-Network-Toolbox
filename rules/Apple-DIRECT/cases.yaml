@@ -1,0 +1,27 @@
+# Apple-DIRECT 规则集测试样例
+policy: direct
+rules_file: Apple-DIRECT.yaml
+
+should_match:
+  - "time.apple.com"
+  - "captive.apple.com"
+  - "mesu.apple.com"
+  - "swcdn.apple.com"
+  - "updates.cdn-apple.com"
+  - "is1-ssl.mzstatic.com"
+  - "g.aaplimg.com"
+  - "p01-content.icloud-content.com"
+  - "www.apple.com.cn"
+  - "www.icloud.com.cn"
+  - "courier.push.apple.com"
+  - "gs-loc-cn.ls-apple.com.akadns.net"
+  - "17.57.144.2"
+
+should_not_match:
+  - "apple.news"
+  - "tv.apple.com"
+  - "testflight.apple.com"
+  - "mask.icloud.com"
+  - "www.apple.com"
+  - "mycdn-apple.com"
+  - "18.0.0.1"
