@@ -2,8 +2,6 @@
 # description: 移除高德地图开屏广告、阿里妈妈推广素材、首页运营横幅及推广浮窗通知
 # icon: ./icon.png
 # version: 1.0.0
-# author: FLUXA Network Toolbox
-# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
 # license: MIT
 
 mitm:
