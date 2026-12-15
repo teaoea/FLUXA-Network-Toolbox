@@ -1,0 +1,50 @@
+should_match:
+  - url: https://g-acs.m.goofish.com/gw/mtop.taobao.idle.home.splash.get/1.0/
+    method: GET
+    phase: request
+    rule: 开屏广告
+    action: respond
+  - url: https://acs.m.goofish.com/gw/mtop.taobao.idle.home.pop.get/1.0/
+    method: GET
+    phase: request
+    rule: 首页弹窗与浮层推广
+    action: respond
+  - url: https://g-acs.m.goofish.com/gw/mtop.taobao.idlehome.home.nextfresh/1.0/
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 首页信息流广告卡片
+    action: modify-response
+  - url: https://acs.m.goofish.com/gw/mtop.taobao.idlemtopsearch.search/1.0/
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 搜索结果推广商品
+    action: modify-response
+
+should_not_match:
+  - url: https://acs.m.goofish.com/gw/mtop.taobao.idle.awesome.detail/1.0/
+    method: POST
+    phase: response
+    status: 200
+  - url: https://acs.m.goofish.com/gw/mtop.taobao.idle.trade.order.create/1.0/
+    method: POST
+    phase: request
+
+json_cases:
+  - name: 首页信息流过滤广告卡片并保留正常闲置商品
+    url: https://g-acs.m.goofish.com/gw/mtop.taobao.idlehome.home.nextfresh/1.0/
+    method: POST
+    status: 200
+    content-type: application/json
+    input_json: '{"data":{"sections":[{"template":{"name":"fish_home_item_card"},"data":{"id":1}},{"template":{"name":"fish_home_ad_card"},"data":{"id":2}},{"template":{"name":"fish_home_item_card"},"data":{"id":3,"isAd":true}},{"template":{"name":"fish_home_item_card"},"data":{"id":4,"adInfo":{"slot":"feed"}}}]}}'
+    expected_json: '{"data":{"sections":[{"template":{"name":"fish_home_item_card"},"data":{"id":1}}]}}'
+  - name: 搜索结果过滤推广商品
+    url: https://acs.m.goofish.com/gw/mtop.taobao.idlemtopsearch.search/1.0/
+    method: POST
+    status: 200
+    content-type: application/json
+    input_json: '{"data":{"resultList":[{"data":{"item":{"main":{"exContent":{"title":"普通闲置"}}}}},{"data":{"item":{"main":{"exContent":{"title":"推广","isAd":true}}}}},{"data":{"item":{"main":{"clickParam":{"args":{"is_ad":"1"}}}}}}]}}'
+    expected_json: '{"data":{"resultList":[{"data":{"item":{"main":{"exContent":{"title":"普通闲置"}}}}}]}}'

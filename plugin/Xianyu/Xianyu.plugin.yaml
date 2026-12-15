@@ -1,0 +1,98 @@
+# name: 闲鱼去广告
+# description: 移除闲鱼客户端开屏广告、首页弹窗推广、信息流广告卡片及搜索结果推广商品
+# icon: ./icon.png
+# version: 1.0.0
+# author: FLUXA Network Toolbox
+# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
+# license: MIT
+
+mitm:
+  enabled: true
+  hosts:
+    - g-acs.m.goofish.com
+    - acs.m.goofish.com
+
+rewrites:
+  - name: 开屏广告
+    url:
+      - https://g-acs.m.goofish.com/gw/mtop.taobao.idle.home.splash.get/**
+      - https://g-acs.m.goofish.com:443/gw/mtop.taobao.idle.home.splash.get/**
+      - https://acs.m.goofish.com/gw/mtop.taobao.idle.home.splash.get/**
+      - https://acs.m.goofish.com:443/gw/mtop.taobao.idle.home.splash.get/**
+      - https://g-acs.m.goofish.com/gw/mtop.taobao.idle.awesome.detail.splash/**
+      - https://g-acs.m.goofish.com:443/gw/mtop.taobao.idle.awesome.detail.splash/**
+    phase: request
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"data":{"sections":[]},"ret":["SUCCESS::调用成功"]}'
+
+  - name: 首页弹窗与浮层推广
+    url:
+      - https://g-acs.m.goofish.com/gw/mtop.taobao.idle.home.pop.get/**
+      - https://g-acs.m.goofish.com:443/gw/mtop.taobao.idle.home.pop.get/**
+      - https://acs.m.goofish.com/gw/mtop.taobao.idle.home.pop.get/**
+      - https://acs.m.goofish.com:443/gw/mtop.taobao.idle.home.pop.get/**
+    phase: request
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"data":{"popList":[]},"ret":["SUCCESS::调用成功"]}'
+
+  - name: 首页信息流广告卡片
+    url:
+      - https://g-acs.m.goofish.com/gw/mtop.taobao.idlehome.home.nextfresh/**
+      - https://g-acs.m.goofish.com:443/gw/mtop.taobao.idlehome.home.nextfresh/**
+      - https://acs.m.goofish.com/gw/mtop.taobao.idlehome.home.nextfresh/**
+      - https://acs.m.goofish.com:443/gw/mtop.taobao.idlehome.home.nextfresh/**
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-array
+          path: /data/sections
+        - op: filter-where
+          path: /data/sections
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /template/name, values: [fish_home_ad_card, fish_home_yunying_card]}
+              - {test: in, field: /data/isAd, values: [true, 1, '1', 'true']}
+              - {test: non-empty-object, field: /data/adInfo}
+
+  - name: 搜索结果推广商品
+    url:
+      - https://g-acs.m.goofish.com/gw/mtop.taobao.idlemtopsearch.search/**
+      - https://g-acs.m.goofish.com:443/gw/mtop.taobao.idlemtopsearch.search/**
+      - https://acs.m.goofish.com/gw/mtop.taobao.idlemtopsearch.search/**
+      - https://acs.m.goofish.com:443/gw/mtop.taobao.idlemtopsearch.search/**
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-array
+          path: /data/resultList
+        - op: filter-where
+          path: /data/resultList
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /data/item/main/exContent/isAd, values: [true, 1, '1', 'true']}
+              - {test: non-empty-object, field: /data/item/main/exContent/adInfo}
+              - {test: in, field: /data/item/main/clickParam/args/is_ad, values: [true, 1, '1', 'true']}
