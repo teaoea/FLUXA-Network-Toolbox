@@ -1,0 +1,121 @@
+# name: 微博去广告
+# description: 移除微博客户端开屏广告、首页关注/推荐信息流推广、发现页广告卡片及评论区推广
+# icon: ./icon.png
+# version: 1.0.0
+# author: FLUXA Network Toolbox
+# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
+# license: MIT
+
+mitm:
+  enabled: true
+  hosts:
+    - sdkapp.uve.weibo.com
+    - wbapp.uve.weibo.com
+    - api.weibo.cn
+
+rewrites:
+  - name: 开屏广告（SDK）
+    url:
+      - https://sdkapp.uve.weibo.com/interface/sdk/sdkad.php
+      - https://sdkapp.uve.weibo.com:443/interface/sdk/sdkad.php
+    phase: request
+    when:
+      method: GET
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"needlocation":false,"show_push_splash_ad":false,"background_delay_display_time":0,"lastAdShow_delay_display_time":0,"realtime_ad_video_stall_time":0,"realtime_ad_timeout_duration":0,"ads":[]}'
+
+  - name: 开屏广告（拉取接口）
+    url:
+      - https://wbapp.uve.weibo.com/wbapplua/wbpullad.lua
+      - https://wbapp.uve.weibo.com:443/wbapplua/wbpullad.lua
+    phase: request
+    when:
+      method: GET
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"cached_ad":{"ads":[]}}'
+
+  - name: 首页信息流广告
+    url:
+      - '^https://api.weibo.cn/2/statuses/(?:unread_friends_timeline|friends_timeline)$'
+      - '^https://api.weibo.cn:443/2/statuses/(?:unread_friends_timeline|friends_timeline)$'
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-array
+          path: /statuses
+        - op: remove
+          path: /ad
+        - op: remove
+          path: /advertises
+        - op: filter-where
+          path: /statuses
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /mblogtype, values: [1]}
+              - {test: in, field: /ad_state, values: [1, '1', true]}
+              - {test: in, field: /is_ad, values: [1, '1', true]}
+              - {test: non-empty-object, field: /promotion}
+
+  - name: 发现与搜索页广告卡片
+    url:
+      - '^https://api.weibo.cn/2/(?:cardlist|search/finder|searchall)$'
+      - '^https://api.weibo.cn:443/2/(?:cardlist|search/finder|searchall)$'
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-array
+          path: /cards
+        - op: filter-where
+          path: /cards
+          predicate:
+            test: any
+            conditions:
+              - {test: non-empty-object, field: /promotion}
+              - {test: non-empty-object, field: /mblog/promotion}
+              - {test: in, field: /mblog/mblogtype, values: [1]}
+              - {test: in, field: /card_type, values: [118, 178]}
+
+  - name: 评论区推广内容
+    url:
+      - https://api.weibo.cn/2/comments/build_comments
+      - https://api.weibo.cn:443/2/comments/build_comments
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-array
+          path: /datas
+        - op: filter-where
+          path: /datas
+          predicate:
+            test: any
+            conditions:
+              - {test: exists, field: /adType}
+              - {test: non-empty-object, field: /data/promotion}
+              - {test: in, field: /data/ad_state, values: [1, '1', true]}

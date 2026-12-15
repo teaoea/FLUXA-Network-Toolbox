@@ -1,0 +1,57 @@
+should_match:
+  - url: https://sdkapp.uve.weibo.com/interface/sdk/sdkad.php?a=1
+    method: GET
+    phase: request
+    rule: 开屏广告（SDK）
+    action: respond
+  - url: https://wbapp.uve.weibo.com:443/wbapplua/wbpullad.lua
+    method: GET
+    phase: request
+    rule: 开屏广告（拉取接口）
+    action: respond
+  - url: https://api.weibo.cn/2/statuses/unread_friends_timeline
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 首页信息流广告
+    action: modify-response
+  - url: https://api.weibo.cn/2/comments/build_comments
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 评论区推广内容
+    action: modify-response
+
+should_not_match:
+  - url: https://api.weibo.cn/2/account/profile/basic
+    method: GET
+    phase: response
+    status: 200
+  - url: https://passport.weibo.cn/sso/login
+    method: POST
+    phase: request
+
+json_cases:
+  - name: 首页信息流过滤推广博文并保留正常博文
+    url: https://api.weibo.cn/2/statuses/unread_friends_timeline
+    method: POST
+    status: 200
+    content-type: application/json
+    input_json: '{"ad":[{"id":99}],"advertises":[{"id":88}],"statuses":[{"id":1,"text":"正常动态"},{"id":2,"mblogtype":1,"text":"推广"},{"id":3,"promotion":{"type":"ad"}},{"id":4,"ad_state":1}]}'
+    expected_json: '{"statuses":[{"id":1,"text":"正常动态"}]}'
+  - name: 发现页过滤推广卡片
+    url: https://api.weibo.cn/2/cardlist
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"cards":[{"itemid":"normal","card_type":9,"mblog":{"id":1}},{"itemid":"ad1","card_type":9,"mblog":{"id":2,"mblogtype":1}},{"itemid":"ad2","card_type":118}]}'
+    expected_json: '{"cards":[{"itemid":"normal","card_type":9,"mblog":{"id":1}}]}'
+  - name: 评论区过滤推广项
+    url: https://api.weibo.cn/2/comments/build_comments
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"datas":[{"type":0,"data":{"id":10,"text":"正常评论"}},{"type":1,"adType":"推荐","data":{"id":11}},{"type":0,"data":{"id":12,"promotion":{"mark":"ad"}}}]}'
+    expected_json: '{"datas":[{"type":0,"data":{"id":10,"text":"正常评论"}}]}'
