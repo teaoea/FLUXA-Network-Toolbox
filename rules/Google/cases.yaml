@@ -1,0 +1,22 @@
+# Google 规则集测试样例
+policy: proxy
+rules_file: Google.yaml
+
+should_match:
+  - "www.google.com"
+  - "www.google.com.hk"
+  - "mail.google.com"
+  - "mtalk.google.com"
+  - "fonts.googleapis.com"
+  - "lh3.googleusercontent.com"
+  - "play.google.com"
+  - "dl.google.com"
+  - "goo.gl"
+  - "g.co"
+
+should_not_match:
+  - "mygoogle.com"
+  - "google.other.com"
+  - "g.cn"
+  - "goo.ne.jp"
+  - "www.baidu.com"

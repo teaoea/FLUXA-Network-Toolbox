@@ -1,0 +1,21 @@
+# FLUXA 独立规则集：Game-PROXY（游戏平台商店与社区代理规则集）
+# 适用策略：proxy
+rules:
+  - "domain,store.steampowered.com"
+  - "domain,api.steampowered.com"
+  - "domain,checkout.steampowered.com"
+  - "domain,help.steampowered.com"
+  - "domain,login.steampowered.com"
+  - "domain-suffix,steamcommunity.com"
+  - "domain-suffix,steamstatic.com"
+  - "domain,store.playstation.com"
+  - "domain,ca.account.sony.com"
+  - "domain,auth.api.sonyentertainmentnetwork.com"
+  - "domain-suffix,eshop.nintendo.net"
+  - "domain,accounts.nintendo.com"
+  - "domain,ec.nintendo.com"
+  - "domain,store.epicgames.com"
+  - "domain,www.epicgames.com"
+  - "domain-keyword,discord"
+  - "domain-keyword,discordapp"
+  - "domain-suffix,discord.gg"

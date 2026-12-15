@@ -1,0 +1,20 @@
+# FLUXA 独立规则集：LAN（局域网与私有地址直连规则集）
+# 适用策略：direct
+rules:
+  - "domain-suffix,home.arpa"
+  - "domain-suffix,local.arpa"
+  - "domain-suffix,ip6.arpa"
+  - "domain-suffix,in-addr.arpa"
+  - "domain-suffix,localdomain"
+  - "domain-suffix,lan"
+  - "domain-suffix,local"
+  - "domain-suffix,internal"
+  - "ip-cidr,127.0.0.0/8"
+  - "ip-cidr,10.0.0.0/8"
+  - "ip-cidr,172.16.0.0/12"
+  - "ip-cidr,192.168.0.0/16"
+  - "ip-cidr,169.254.0.0/16"
+  - "ip-cidr,100.64.0.0/10"
+  - "ip-cidr,::1/128"
+  - "ip-cidr,fc00::/7"
+  - "ip-cidr,fe80::/10"

@@ -1,0 +1,25 @@
+# AI 规则集测试样例
+policy: proxy
+rules_file: AI.yaml
+
+should_match:
+  - "chatgpt.com"
+  - "api.openai.com"
+  - "cdn.oaistatic.com"
+  - "claude.ai"
+  - "api.anthropic.com"
+  - "gemini.google.com"
+  - "generativelanguage.googleapis.com"
+  - "api.x.ai"
+  - "grok.com"
+  - "www.perplexity.ai"
+  - "api2.cursor.sh"
+  - "huggingface.co"
+  - "api.groq.com"
+
+should_not_match:
+  - "myopenai.com"
+  - "openai.other.com"
+  - "www.google.com"
+  - "cursor.cn"
+  - "www.baidu.com"

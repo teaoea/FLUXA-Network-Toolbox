@@ -1,0 +1,23 @@
+# LAN 规则集测试样例
+policy: direct
+rules_file: LAN.yaml
+
+should_match:
+  - "router.lan"
+  - "nas.local"
+  - "printer.home.arpa"
+  - "app.internal"
+  - "127.0.0.1"
+  - "10.0.0.1"
+  - "172.16.0.1"
+  - "192.168.1.1"
+  - "100.64.0.1"
+  - "fe80::1"
+  - "fd00::1"
+
+should_not_match:
+  - "www.google.com"
+  - "172.32.0.1"
+  - "192.169.0.1"
+  - "100.128.0.1"
+  - "8.8.8.8"

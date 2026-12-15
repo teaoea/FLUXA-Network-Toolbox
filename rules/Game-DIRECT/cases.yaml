@@ -1,0 +1,19 @@
+# Game-DIRECT 规则集测试样例
+policy: direct
+rules_file: Game-DIRECT.yaml
+
+should_match:
+  - "cache1-hkg1.steamcontent.com"
+  - "media.steamserver.net"
+  - "st.dl.eccdnx.com"
+  - "gst.prod.dl.playstation.net"
+  - "atum.hac.lp1.d4c.nintendo.net"
+  - "download.epicgames.com"
+
+should_not_match:
+  - "store.steampowered.com"
+  - "steamcommunity.com"
+  - "store.playstation.com"
+  - "eshop.nintendo.net"
+  - "store.epicgames.com"
+  - "discord.com"

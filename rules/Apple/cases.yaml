@@ -1,0 +1,34 @@
+# Apple 独立全量规则集测试样例（策略自选）
+policy: flexible
+rules_file: Apple.yaml
+
+should_match:
+  - "www.apple.com"
+  - "www.apple.com.cn"
+  - "apple.news"
+  - "gspe1-ssl.ls.apple.com"
+  - "gateway.icloud.com"
+  - "www.icloud.com.cn"
+  - "p01-content.icloud-content.com"
+  - "updates.cdn-apple.com"
+  - "is1-ssl.mzstatic.com"
+  - "g.aaplimg.com"
+  - "api.apple-cloudkit.com"
+  - "doh.dns.apple.com"
+  - "mail.me.com"
+  - "idisk.mac.com"
+  - "www.beatsbydre.com"
+  - "www.swift.org"
+  - "17.57.144.2"
+  - "2620:149:a44:2000::1"
+
+should_not_match:
+  - "myapple.com"
+  - "apple.other.com"
+  - "apple.invalid"
+  - "myicloud.com"
+  - "me.cn"
+  - "mac.cn"
+  - "www.swift.com"
+  - "18.0.0.1"
+  - "www.google.com"

@@ -1,0 +1,20 @@
+# Microsoft-PROXY 规则集测试样例
+policy: proxy
+rules_file: Microsoft-PROXY.yaml
+
+should_match:
+  - "copilot.microsoft.com"
+  - "sydney.bing.com"
+  - "www.bing.com"
+  - "www.linkedin.com"
+  - "media.licdn.com"
+  - "onedrive.live.com"
+  - "1drv.ms"
+  - "www.skype.com"
+
+should_not_match:
+  - "fe2.update.microsoft.com"
+  - "officecdn.microsoft.com"
+  - "www.msftconnecttest.com"
+  - "portal.azure.cn"
+  - "mylinkedin.com"

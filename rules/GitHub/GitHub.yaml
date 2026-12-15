@@ -1,0 +1,23 @@
+# FLUXA 独立规则集：GitHub（GitHub 与开发者基础设施规则集）
+# 适用策略：proxy
+rules:
+  - "domain-keyword,github"
+  - "domain-keyword,githubusercontent"
+  - "domain-keyword,githubassets"
+  - "domain-keyword,githubapp"
+  - "domain-keyword,githubstatus"
+  - "domain-keyword,githubcopilot"
+  - "domain-suffix,ghcr.io"
+  - "domain-suffix,git.io"
+  - "domain-keyword,npmjs"
+  - "domain-keyword,pypi"
+  - "domain-keyword,pythonhosted"
+  - "domain-keyword,docker"
+  - "domain-suffix,brew.sh"
+  - "domain-keyword,homebrew"
+  - "domain-suffix,crates.io"
+  - "domain-suffix,rust-lang.org"
+  - "domain-suffix,golang.org"
+  - "domain-suffix,go.dev"
+  - "domain-keyword,vercel"
+  - "domain-keyword,netlify"

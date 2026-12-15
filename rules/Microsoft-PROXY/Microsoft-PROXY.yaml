@@ -1,0 +1,18 @@
+# FLUXA 独立规则集：Microsoft-PROXY（微软推荐代理规则集）
+# 适用策略：proxy
+rules:
+  - "domain-suffix,copilot.microsoft.com"
+  - "domain-suffix,copilot.cloud.microsoft"
+  - "domain-suffix,sydney.bing.com"
+  - "domain-suffix,edgeservices.bing.com"
+  - "domain,www.bing.com"
+  - "domain-suffix,bingapis.com"
+  - "domain-keyword,linkedin"
+  - "domain-keyword,licdn"
+  - "domain-suffix,onedrive.live.com"
+  - "domain-suffix,onedrive.com"
+  - "domain-suffix,1drv.ms"
+  - "domain-suffix,1drv.com"
+  - "domain-suffix,skype.com"
+  - "domain-suffix,xcloud.xbox.com"
+  - "domain-suffix,xboxgamestreaming.com"

@@ -2,7 +2,7 @@
 
 为 FLUXA 提供独立维护的网络分流规则集和内容处理插件。想决定连接走直连还是代理，选[规则集](#规则集)。想调整特定应用的请求或响应，选[插件](#插件)。
 
-**16 个规则集** · 673 条分流规则　｜　**11 个插件** · 50 条复写规则
+**28 个规则集** · 944 条分流规则　｜　**11 个插件** · 50 条复写规则
 
 按各 YAML 文件中的条目累加，跨集合重复项分别计数，复写规则包含默认关闭的可选项。
 
@@ -31,7 +31,9 @@ rule-providers:
 | --- | --- | --- | --- | --- |
 | [direct](rules/direct/README.md) | `direct` | 局域网、.cn 域名、国内服务、公共 DNS 和连通性检测 | 132 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/direct/direct.yaml` |
 | [proxy](rules/proxy/README.md) | `proxy` | Google、YouTube、AI 服务、代码托管、社交与流媒体 | 145 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/proxy/proxy.yaml` |
+| [AI](rules/AI/README.md) | `proxy` | OpenAI、Claude、Gemini、xAI Grok、Perplexity、Cursor 与 Hugging Face | 30 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/AI/AI.yaml` |
 | [Alibaba](rules/Alibaba/README.md) | `direct` | 淘宝、天猫、支付宝、阿里云、钉钉、高德、优酷、夸克与饿了么 | 26 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Alibaba/Alibaba.yaml` |
+| [Apple](rules/Apple/README.md) | `flexible`（自选） | Apple 全系服务、iCloud、App Store、媒体、推送与 17/8 网段 | 26 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple/Apple.yaml` |
 | [Apple-DIRECT](rules/Apple-DIRECT/README.md) | `direct` | 系统更新、App Store 下载、国内 iCloud、推送和时间同步 | 27 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple-DIRECT/Apple-DIRECT.yaml` |
 | [Apple-PROXY](rules/Apple-PROXY/README.md) | `proxy` | Apple News、Apple TV、TestFlight、iCloud 专用代理和 Siri | 34 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple-PROXY/Apple-PROXY.yaml` |
 | [Baidu](rules/Baidu/README.md) | `direct` | 百度搜索、网盘、地图、贴吧、智能云及相关静态资源 | 12 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Baidu/Baidu.yaml` |
@@ -42,7 +44,17 @@ rule-providers:
 | [ChinaGov](rules/ChinaGov/README.md) | `direct` | 政务、税务、高校、科研院所、运营商和公共服务 | 25 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaGov/ChinaGov.yaml` |
 | [ChinaMedia](rules/ChinaMedia/README.md) | `direct` | 爱奇艺、芒果 TV、斗鱼、微博、知乎、豆瓣与游戏社区 | 44 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaMedia/ChinaMedia.yaml` |
 | [ChinaTech](rules/ChinaTech/README.md) | `direct` | 华为、小米、WPS、Gitee、DeepSeek、Kimi 等国内服务 | 54 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaTech/ChinaTech.yaml` |
+| [Game-DIRECT](rules/Game-DIRECT/README.md) | `direct` | Steam、PlayStation、Nintendo 与 Epic Games 游戏下载 CDN | 17 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Game-DIRECT/Game-DIRECT.yaml` |
+| [Game-PROXY](rules/Game-PROXY/README.md) | `proxy` | Steam、PlayStation、Nintendo、Epic 商店认证与 Discord | 18 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Game-PROXY/Game-PROXY.yaml` |
+| [GitHub](rules/GitHub/README.md) | `proxy` | GitHub、npm、PyPI、Docker Hub、Homebrew、Crates、Go 与 Vercel | 20 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/GitHub/GitHub.yaml` |
+| [Google](rules/Google/README.md) | `proxy` | Google 搜索、Gmail、Drive、Play、Cloud、FCM、Firebase 与 Android | 18 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Google/Google.yaml` |
+| [LAN](rules/LAN/README.md) | `direct` | RFC 1918/4193/CGNAT 私有网段、本地回环及常见内网域名后缀 | 17 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/LAN/LAN.yaml` |
+| [Microsoft-DIRECT](rules/Microsoft-DIRECT/README.md) | `direct` | Windows 更新、Office/Xbox 下载 CDN、联网检测与世纪互联中国区 | 22 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Microsoft-DIRECT/Microsoft-DIRECT.yaml` |
+| [Microsoft-PROXY](rules/Microsoft-PROXY/README.md) | `proxy` | Microsoft Copilot、Bing 国际版、LinkedIn、OneDrive 国际端与 Skype | 15 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Microsoft-PROXY/Microsoft-PROXY.yaml` |
 | [NetEase](rules/NetEase/README.md) | `direct` | 网易门户、邮箱、网易云音乐、有道和 LOFTER | 11 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/NetEase/NetEase.yaml` |
+| [Reject-Ads](rules/Reject-Ads/README.md) | `reject` | 仅精确 `domain` 规则的跨平台广告投放与行为追踪远程拦截 | 41 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Reject-Ads/Reject-Ads.yaml` |
+| [Streaming](rules/Streaming/README.md) | `proxy` | YouTube、Netflix、Spotify、Disney+、TikTok、Max、Prime Video 与 Twitch | 26 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Streaming/Streaming.yaml` |
+| [Telegram](rules/Telegram/README.md) | `proxy` | Telegram 域名、短链及官方固定 IPv4/IPv6 数据中心网段 | 21 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Telegram/Telegram.yaml` |
 | [Tencent](rules/Tencent/README.md) | `direct` | QQ、腾讯云、腾讯视频、QQ 音乐、腾讯会议与 DNSPod | 19 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Tencent/Tencent.yaml` |
 | [WeChat](rules/WeChat/README.md) | `direct` | 微信、企业微信、微信支付、公众号和头像资源 | 20 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/WeChat/WeChat.yaml` |
 

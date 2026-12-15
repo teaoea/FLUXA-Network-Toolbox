@@ -1,0 +1,25 @@
+# Reject-Ads 规则集测试样例
+policy: reject
+rules_file: Reject-Ads.yaml
+
+should_match:
+  - "pagead2.googlesyndication.com"
+  - "googleads.g.doubleclick.net"
+  - "mi.gdt.qq.com"
+  - "mobads.baidu.com"
+  - "adashx.m.taobao.com"
+  - "dsp-x.jd.com"
+  - "iadmat.nosdn.127.net"
+  - "ads-img-qc.xhscdn.com"
+  - "iadsdk.apple.com"
+  - "ads.tiktok.com"
+
+should_not_match:
+  - "www.google.com"
+  - "www.qq.com"
+  - "www.baidu.com"
+  - "www.taobao.com"
+  - "www.jd.com"
+  - "music.163.com"
+  - "www.apple.com"
+  - "sub.mobads.baidu.com"

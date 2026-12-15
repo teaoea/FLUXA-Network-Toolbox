@@ -1,0 +1,20 @@
+# FLUXA 独立规则集：Game-DIRECT（游戏平台下载直连规则集）
+# 适用策略：direct
+rules:
+  - "domain-suffix,steamcontent.com"
+  - "domain-suffix,steamserver.net"
+  - "domain-suffix,st.dl.eccdnx.com"
+  - "domain-suffix,st.dl.bscstorage.net"
+  - "domain-suffix,st.dl.pinyuncloud.com"
+  - "domain-suffix,xz.pphimalayanrt.com"
+  - "domain-suffix,dl.steam.clngaa.com"
+  - "domain-suffix,dl.steam.ksyna.com"
+  - "domain-suffix,cdn.mileweb.cs.steampowered.com.8686c.com"
+  - "domain,gst.prod.dl.playstation.net"
+  - "domain,gs2.ww.prod.dl.playstation.net"
+  - "domain,zeus.dl.playstation.net"
+  - "domain,ares.dl.playstation.net"
+  - "domain-suffix,atum.hac.lp1.d4c.nintendo.net"
+  - "domain,download.epicgames.com"
+  - "domain,fastly-download.epicgames.com"
+  - "domain,epicgames-download1.akamaized.net"

@@ -1,0 +1,22 @@
+# Streaming 规则集测试样例
+policy: proxy
+rules_file: Streaming.yaml
+
+should_match:
+  - "www.youtube.com"
+  - "rr1---sn-a5mlrn7z.googlevideo.com"
+  - "youtu.be"
+  - "www.netflix.com"
+  - "open.spotify.com"
+  - "www.disneyplus.com"
+  - "www.tiktok.com"
+  - "www.max.com"
+  - "www.primevideo.com"
+  - "www.twitch.tv"
+
+should_not_match:
+  - "myyoutube.com"
+  - "netflix.other.com"
+  - "max.cn"
+  - "www.bilibili.com"
+  - "www.douyin.com"

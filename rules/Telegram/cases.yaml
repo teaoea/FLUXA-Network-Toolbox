@@ -1,0 +1,22 @@
+# Telegram 规则集测试样例
+policy: proxy
+rules_file: Telegram.yaml
+
+should_match:
+  - "telegram.org"
+  - "web.telegram.org"
+  - "t.me"
+  - "telegra.ph"
+  - "cdn4.telesco.pe"
+  - "fragment.com"
+  - "91.105.192.1"
+  - "91.108.56.100"
+  - "149.154.167.50"
+  - "2001:b28:f23d:f001::a"
+
+should_not_match:
+  - "mytelegram.org"
+  - "telegram.other.com"
+  - "t.cn"
+  - "91.108.0.1"
+  - "149.154.159.1"

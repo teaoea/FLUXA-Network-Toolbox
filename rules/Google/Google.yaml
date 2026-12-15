@@ -1,0 +1,21 @@
+# FLUXA 独立规则集：Google（Google 全系服务独立规则集）
+# 适用策略：proxy
+rules:
+  - "domain-keyword,google"
+  - "domain-keyword,googleapis"
+  - "domain-keyword,gstatic"
+  - "domain-keyword,googleusercontent"
+  - "domain-keyword,gmail"
+  - "domain-keyword,gvt1"
+  - "domain-keyword,gvt2"
+  - "domain-keyword,gvt3"
+  - "domain-keyword,ggpht"
+  - "domain-keyword,android"
+  - "domain-keyword,chromium"
+  - "domain-keyword,firebase"
+  - "domain-keyword,firebaseio"
+  - "domain-keyword,blogger"
+  - "domain-keyword,blogspot"
+  - "domain-suffix,goo.gl"
+  - "domain-suffix,g.co"
+  - "domain-suffix,waze.com"

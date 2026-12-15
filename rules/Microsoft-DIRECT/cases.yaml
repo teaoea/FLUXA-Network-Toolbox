@@ -1,0 +1,19 @@
+# Microsoft-DIRECT 规则集测试样例
+policy: direct
+rules_file: Microsoft-DIRECT.yaml
+
+should_match:
+  - "fe2.update.microsoft.com"
+  - "download.windowsupdate.com"
+  - "officecdn.microsoft.com"
+  - "www.msftconnecttest.com"
+  - "portal.azure.cn"
+  - "www.microsoft.com.cn"
+  - "cn.bing.com.cn"
+
+should_not_match:
+  - "copilot.microsoft.com"
+  - "sydney.bing.com"
+  - "www.linkedin.com"
+  - "www.bing.com"
+  - "github.com"
