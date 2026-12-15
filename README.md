@@ -1,0 +1,82 @@
+# FLUXA Network Toolbox
+
+为 FLUXA 提供独立维护的网络分流规则集和内容处理插件。想决定连接走直连还是代理，选[规则集](#规则集)。想调整特定应用的请求或响应，选[插件](#插件)。
+
+**16 个规则集** · 673 条分流规则　｜　**11 个插件** · 50 条复写规则
+
+按各 YAML 文件中的条目累加，跨集合重复项分别计数，复写规则包含默认关闭的可选项。
+
+[官方下载入口](https://github.com/teaoea/fluxa-app/releases) · [维护与校验](#维护与校验) · [许可与署名](#许可与署名)
+
+## 如何订阅
+
+1. 点击下表中的资源名称，先看覆盖范围、例外和启用条件。复制该行的完整 YAML 地址，或使用详情页的复制框。
+2. **规则集**放入主配置的 `rule-providers` 列表。已有该列表时只追加条目。
+3. **插件**在 FLUXA 的插件订阅入口逐个添加。先确认解密范围和脚本用途，再启用。不要把仓库首页或目录地址当作订阅源。
+
+以下示例让命中微信集合的连接直连。测试样例供核对匹配范围使用，请勿作为订阅导入。
+
+```yaml
+rule-providers:
+  - name: WeChat
+    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/WeChat/WeChat.yaml
+    policy: direct
+```
+
+## 规则集
+
+`direct` 和 `proxy` 覆盖多类服务。只想改变某一类流量时，优先选专项集合。多个集合可能覆盖同一主机，请检查主配置的匹配顺序。使用 `proxy` 前，确认配置中已有同名代理目标，或换成实际节点或策略组名称。
+
+| 名称与说明 | 建议策略 | 主要覆盖范围 | 条数 | YAML 订阅地址 |
+| --- | --- | --- | --- | --- |
+| [direct](rules/direct/README.md) | `direct` | 局域网、.cn 域名、国内服务、公共 DNS 和连通性检测 | 132 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/direct/direct.yaml` |
+| [proxy](rules/proxy/README.md) | `proxy` | Google、YouTube、AI 服务、代码托管、社交与流媒体 | 145 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/proxy/proxy.yaml` |
+| [Alibaba](rules/Alibaba/README.md) | `direct` | 淘宝、天猫、支付宝、阿里云、钉钉、高德、优酷、夸克与饿了么 | 26 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Alibaba/Alibaba.yaml` |
+| [Apple-DIRECT](rules/Apple-DIRECT/README.md) | `direct` | 系统更新、App Store 下载、国内 iCloud、推送和时间同步 | 27 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple-DIRECT/Apple-DIRECT.yaml` |
+| [Apple-PROXY](rules/Apple-PROXY/README.md) | `proxy` | Apple News、Apple TV、TestFlight、iCloud 专用代理和 Siri | 34 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple-PROXY/Apple-PROXY.yaml` |
+| [Baidu](rules/Baidu/README.md) | `direct` | 百度搜索、网盘、地图、贴吧、智能云及相关静态资源 | 12 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Baidu/Baidu.yaml` |
+| [Bilibili](rules/Bilibili/README.md) | `direct` | B 站视频、直播、图片、游戏、漫画和短链 | 10 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Bilibili/Bilibili.yaml` |
+| [ByteDance](rules/ByteDance/README.md) | `direct` | 抖音、今日头条、西瓜视频、飞书、火山引擎、豆包和剪映 | 23 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ByteDance/ByteDance.yaml` |
+| [ChinaBank](rules/ChinaBank/README.md) | `direct` | 国内银行、银联、网联及常用金融行情服务 | 53 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaBank/ChinaBank.yaml` |
+| [ChinaEcommerce](rules/ChinaEcommerce/README.md) | `direct` | 京东、拼多多、美团、携程、滴滴、12306 和快递服务 | 38 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaEcommerce/ChinaEcommerce.yaml` |
+| [ChinaGov](rules/ChinaGov/README.md) | `direct` | 政务、税务、高校、科研院所、运营商和公共服务 | 25 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaGov/ChinaGov.yaml` |
+| [ChinaMedia](rules/ChinaMedia/README.md) | `direct` | 爱奇艺、芒果 TV、斗鱼、微博、知乎、豆瓣与游戏社区 | 44 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaMedia/ChinaMedia.yaml` |
+| [ChinaTech](rules/ChinaTech/README.md) | `direct` | 华为、小米、WPS、Gitee、DeepSeek、Kimi 等国内服务 | 54 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaTech/ChinaTech.yaml` |
+| [NetEase](rules/NetEase/README.md) | `direct` | 网易门户、邮箱、网易云音乐、有道和 LOFTER | 11 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/NetEase/NetEase.yaml` |
+| [Tencent](rules/Tencent/README.md) | `direct` | QQ、腾讯云、腾讯视频、QQ 音乐、腾讯会议与 DNSPod | 19 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Tencent/Tencent.yaml` |
+| [WeChat](rules/WeChat/README.md) | `direct` | 微信、企业微信、微信支付、公众号和头像资源 | 20 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/WeChat/WeChat.yaml` |
+
+## 插件
+
+**下列插件都需要 HTTPS 解密。** 请先查看各页的域名表。部分插件会拦截指定主机下的所有路径，可能影响同一主机承载的其他功能。YouTube 还使用 JavaScript 处理 JSON 响应。仅需网络分流时无需启用这些插件。
+
+| 名称与说明 | 处理内容 | 条数 | YAML 订阅地址 |
+| --- | --- | --- | --- |
+| [高德地图去广告](plugin/AMap/README.md) | 开屏广告、推广素材、首页横幅和浮窗通知 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AMap/AMap.plugin.yaml` |
+| [哔哩哔哩去广告](plugin/Bilibili/README.md) | 开屏、首页推荐、视频详情和评论区广告 | 9 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/Bilibili.plugin.yaml` |
+| [京东去广告](plugin/JD/README.md) | 开屏、推广追踪、首页推荐和搜索广告 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/JD/JD.plugin.yaml` |
+| [网易云音乐去广告](plugin/NetEaseCloudMusic/README.md) | 开屏、广告素材、曝光上报和发现页横幅 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/NetEaseCloudMusic.plugin.yaml` |
+| [淘宝去广告](plugin/Taobao/README.md) | 开屏、埋点追踪、首页弹窗和搜索推广 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/Taobao.plugin.yaml` |
+| [微博去广告](plugin/Weibo/README.md) | 开屏、关注与推荐流、发现页和评论区推广 | 5 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Weibo/Weibo.plugin.yaml` |
+| [X 去广告](plugin/X/README.md) | 时间线、搜索和回复区推广以及曝光上报 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/X.plugin.yaml` |
+| [闲鱼去广告](plugin/Xianyu/README.md) | 开屏、首页弹窗、信息流和搜索推广 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xianyu/Xianyu.plugin.yaml` |
+| [小红书去广告](plugin/Xiaohongshu/README.md) | 开屏、发现页、搜索推广和广告素材 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/Xiaohongshu.plugin.yaml` |
+| [YouTube 去广告](plugin/YouTube/README.md) | 广告上报、插播接口、播放器广告位和信息流推广 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTube/YouTube.plugin.yaml` |
+| [知乎去广告](plugin/Zhihu/README.md) | 开屏、首页推荐、回答列表和评论区广告 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/Zhihu.plugin.yaml` |
+
+## 维护与校验
+
+本仓库自行维护规则和插件。更新时以本仓库上一版为基准，同时修改资源说明和正反例。订阅地址指向 `main`，路径和大小写保持稳定。详见[项目规范](AGENTS.md)。
+
+在仓库根目录分别运行规则集与插件检查。
+
+```sh
+python3 scripts/validate_rules.py
+python3 scripts/validate_plugins.py
+```
+
+离线检查用于核对文件结构、规则和本地样例。订阅地址能否访问、App 能否导入及目标应用的实际效果需要分别验证。
+
+## 许可与署名
+
+自有规则、插件配置、脚本及自绘图标采用 [MIT 许可](LICENSE)。图标来源和商标使用范围见[第三方声明](licence/THIRD_PARTY_NOTICES.md)。品牌与商标归各自权利人所有。FLUXA 官方安装包遵循发行方的许可。
