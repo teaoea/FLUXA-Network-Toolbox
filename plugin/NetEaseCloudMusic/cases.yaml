@@ -1,0 +1,41 @@
+should_match:
+  - url: https://interface.music.163.com/eapi/ad/get
+    method: POST
+    phase: request
+    rule: 开屏与广告位拉取拦截
+    action: respond
+  - url: https://iadmusicmat.music.126.net/splash/ad_01.jpg
+    method: GET
+    phase: request
+    rule: 广告素材静态资源拦截
+    action: reject
+  - url: https://interface3.music.163.com/api/ad/report
+    method: POST
+    phase: request
+    rule: 广告曝光上报拦截
+    action: reject
+  - url: https://interface.music.163.com/api/homepage/block/page
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 首页发现页广告横幅
+    action: modify-response
+
+should_not_match:
+  - url: https://interface.music.163.com/eapi/song/enhance/player/url/v1
+    method: POST
+    phase: request
+  - url: https://interface.music.163.com/api/v3/user/detail
+    method: GET
+    phase: response
+    status: 200
+
+json_cases:
+  - name: 首页发现页移除广告模块与横幅广告项
+    url: https://interface.music.163.com/api/homepage/block/page
+    method: POST
+    status: 200
+    content-type: application/json
+    input_json: '{"code":200,"data":{"blocks":[{"blockCode":"HOMEPAGE_BLOCK_AD","extInfo":{}},{"blockCode":"HOMEPAGE_BANNER","extInfo":{"banners":[{"bannerId":"1","bannerBizType":"NEW_SONG"},{"bannerId":"2","bannerBizType":"AD"},{"bannerId":"3","adLocation":"banner_top"}]}},{"blockCode":"HOMEPAGE_BLOCK_PLAYLIST_RCMD","creatives":[{"id":1}]}]}}'
+    expected_json: '{"code":200,"data":{"blocks":[{"blockCode":"HOMEPAGE_BANNER","extInfo":{"banners":[{"bannerId":"1","bannerBizType":"NEW_SONG"}]}},{"blockCode":"HOMEPAGE_BLOCK_PLAYLIST_RCMD","creatives":[{"id":1}]}]}}'

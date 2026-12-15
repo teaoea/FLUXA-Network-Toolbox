@@ -1,0 +1,89 @@
+# name: 网易云音乐去广告
+# description: 移除网易云音乐开屏广告、广告素材加载、广告上报请求及首页发现页广告横幅
+# icon: ./icon.png
+# version: 1.0.0
+# author: FLUXA Network Toolbox
+# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
+# license: MIT
+
+mitm:
+  enabled: true
+  hosts:
+    - interface.music.163.com
+    - interface3.music.163.com
+    - iadmat.nosdn.127.net
+    - iadmusicmat.music.126.net
+    - iadmusicmatvideo.music.126.net
+
+rewrites:
+  - name: 开屏与广告位拉取拦截
+    url:
+      - '^https://interface.music.163.com/(?:e?api)/ad/(?:get|load|info)(?:/v[0-9]+)?$'
+      - '^https://interface.music.163.com:443/(?:e?api)/ad/(?:get|load|info)(?:/v[0-9]+)?$'
+      - '^https://interface3.music.163.com/(?:e?api)/ad/(?:get|load|info)(?:/v[0-9]+)?$'
+      - '^https://interface3.music.163.com:443/(?:e?api)/ad/(?:get|load|info)(?:/v[0-9]+)?$'
+    phase: request
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"code":200,"data":[]}'
+
+  - name: 广告素材静态资源拦截
+    url:
+      - https://iadmat.nosdn.127.net/**
+      - https://iadmat.nosdn.127.net:443/**
+      - https://iadmusicmat.music.126.net/**
+      - https://iadmusicmat.music.126.net:443/**
+      - https://iadmusicmatvideo.music.126.net/**
+      - https://iadmusicmatvideo.music.126.net:443/**
+    phase: request
+    when:
+      method: GET
+    action: reject
+    status: 204
+
+  - name: 广告曝光上报拦截
+    url:
+      - '^https://interface.music.163.com/(?:e?api)/ad/report$'
+      - '^https://interface.music.163.com:443/(?:e?api)/ad/report$'
+      - '^https://interface3.music.163.com/(?:e?api)/ad/report$'
+      - '^https://interface3.music.163.com:443/(?:e?api)/ad/report$'
+    phase: request
+    action: reject
+    status: 204
+
+  - name: 首页发现页广告横幅
+    url:
+      - https://interface.music.163.com/api/homepage/block/page
+      - https://interface.music.163.com:443/api/homepage/block/page
+      - https://interface3.music.163.com/api/homepage/block/page
+      - https://interface3.music.163.com:443/api/homepage/block/page
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-equals
+          path: /code
+          equals: 200
+        - op: require-array
+          path: /data/blocks
+        - op: filter-where
+          path: /data/blocks
+          predicate: {test: in, field: /blockCode, values: [HOMEPAGE_BLOCK_AD]}
+        - op: filter-nested
+          path: /data/blocks
+          within: /extInfo/banners
+          when: {test: in, field: /blockCode, values: [HOMEPAGE_BANNER]}
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /bannerBizType, values: [AD, ad]}
+              - {test: exists, field: /adLocation}
