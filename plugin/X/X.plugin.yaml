@@ -2,8 +2,6 @@
 # description: 移除 X（原 Twitter）首页时间线、搜索结果与推文详情页回复区的推广推文，并拦截推广曝光上报
 # icon: ./icon.png
 # version: 1.0.0
-# author: FLUXA Network Toolbox
-# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
 # license: MIT
 
 mitm:

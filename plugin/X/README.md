@@ -2,43 +2,56 @@
 
 ## 概述
 
-基于 FLUXA Core 原生声明式复写能力，移除 X（原 Twitter）首页时间线、搜索时间线与推文详情页回复区中的推广推文（Promoted Tweets），并拦截推广曝光上报请求，无需额外 JavaScript 脚本。
+用于处理时间线、搜索和回复区推广以及曝光上报，不处理私信发送。**需要 HTTPS 解密。** 拦截推广曝光上报，并筛选时间线、搜索和详情响应中的推广条目。保留普通关注推荐和非推广系统卡片。
 
-- **插件文件**：`plugin/X/X.plugin.yaml`
-- **回归样例**：`plugin/X/cases.yaml`
-- **订阅地址**：`https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/X.plugin.yaml`
+**订阅文件**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/X.plugin.yaml
+```
+
+**测试样例**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/cases.yaml
+```
+
+[全部插件](../../README.md#插件)
 
 ## 受影响域名
 
-仅申请以下三个时间线与上报接口域名，不涉及登录认证、私信或媒体上传接口：
+下表列出申请解密的主机及对应规则。请求是否被处理还取决于路径、方法和响应条件。
 
-- `api.x.com`
-- `x.com`
-- `api.twitter.com`
+| 主机 | 对应功能 |
+| --- | --- |
+| `api.x.com` | 推广曝光上报拦截、首页时间线推广推文、搜索结果推广推文、推文详情页回复区推广 |
+| `x.com` | 推广曝光上报拦截、首页时间线推广推文、搜索结果推广推文、推文详情页回复区推广 |
+| `api.twitter.com` | 推广曝光上报拦截、首页时间线推广推文、搜索结果推广推文、推文详情页回复区推广 |
 
 ## 启用条件与 HTTPS 解密需求
 
-1. 主配置需开启 `mitm.enabled: true`，且未在主配置 `exclude_hosts` / `bypass` 中排除上述域名。
-2. 客户端需已安装并信任由 FLUXA 生成的本地 MitM CA 证书。
+1. 在 FLUXA 的插件订阅入口添加上方地址，确认域名范围后启用插件和复写。
+2. 主配置需开启 `mitm.enabled: true`。请确认设备已信任自己生成的 FLUXA 本地 CA，目标主机没有被 `exclude_hosts` 或 `bypass` 排除。
 
 ## 处理范围与隐私说明
 
-- **纯声明式规则**：不包含任何 JS 脚本，不读取、记录或外传 OAuth/Cookie 凭据、私信或发帖内容。
-- 仅匹配 `HomeTimeline`、`HomeLatestTimeline`、`SearchTimeline`、`TweetDetail` 的 GraphQL 响应与推广日志上报接口，只删除携带明确 `promotedMetadata` 或 `Promoted` 注入标记的条目。
+插件使用声明式规则，根据 URL 和匹配条件处理请求或响应。没有 JavaScript、额外的数据上报或持久化操作。
 
 ## 已知限制
 
-- X 移动端部分版本可能启用证书锁定（Certificate Pinning）或 QUIC/HTTP3，此时 MitM 解密可能无法生效（Web 端与未锁定的客户端可正常生效）。
-- 不移除关注推荐（Who to follow）或非推广类系统卡片。
+证书锁定、未解密的 HTTP/3 连接或 GraphQL 接口变化可能导致规则失效。 下方离线样例用于核对规则行为，客户端实际效果需在目标版本上确认。
 
 ## 停用方式
 
-- 在 FLUXA 策略页的「插件」列表中关闭「X 去广告」，或仅关闭其中单条复写规则，重新连接后生效。
+在 FLUXA「策略」的插件列表中关闭「X 去广告」，重新连接并刷新相关页面。若曾出现异常，重复原操作，检查相关页面及私信发送是否正常。
 
 ## 回归样例
 
-离线回归用例维护于 [cases.yaml](cases.yaml)，覆盖推广上报拦截、首页时间线、搜索结果与推文详情页推广过滤，以及私信/发帖接口负例保护。
+上方测试样例可在仓库根目录用 `python3 scripts/validate_plugins.py` 校验。
 
-```bash
-python3 scripts/validate_plugins.py
-```
+| 脱敏请求 | 预期结果 |
+| --- | --- |
+| `POST https://api.x.com/1.1/promoted_content/log.json` | 命中「推广曝光上报拦截」，拦截请求 |
+| `POST https://api.x.com/1.1/dm/new2.json` | 私信发送保持原样 |
+
+[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。
