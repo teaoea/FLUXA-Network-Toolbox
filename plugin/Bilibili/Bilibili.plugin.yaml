@@ -1,0 +1,126 @@
+# name: 哔哩哔哩去广告
+# description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告及横幅推广，支持可选隐藏搜索发现页热搜与推荐
+# icon: ./icon.png
+# version: 1.0.0
+# author: FLUXA Network Toolbox
+# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
+# license: MIT
+
+mitm:
+  enabled: true
+  hosts:
+    - app.bilibili.com
+    - app.biliapi.net
+
+rewrites:
+  - name: 常规开屏广告
+    url:
+      - '^https://app.bilibili.com/x/v2/splash/(?:list|show|event/list2)$'
+      - '^https://app.bilibili.com:443/x/v2/splash/(?:list|show|event/list2)$'
+      - '^https://app.biliapi.net/x/v2/splash/(?:list|show|event/list2)$'
+      - '^https://app.biliapi.net:443/x/v2/splash/(?:list|show|event/list2)$'
+    phase: request
+    when:
+      method: GET
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[],"keep_ids":[],"max_time":0}}'
+
+  - name: 品牌开屏广告
+    url:
+      - https://app.bilibili.com/x/v2/splash/brand/list
+      - https://app.bilibili.com:443/x/v2/splash/brand/list
+      - https://app.biliapi.net/x/v2/splash/brand/list
+      - https://app.biliapi.net:443/x/v2/splash/brand/list
+    phase: request
+    when:
+      method: GET
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[]}}'
+
+  - name: 首页推荐流广告
+    url:
+      - '^https://app.bilibili.com/x/v2/feed/index(?:/story)?$'
+      - '^https://app.bilibili.com:443/x/v2/feed/index(?:/story)?$'
+      - '^https://app.biliapi.net/x/v2/feed/index(?:/story)?$'
+      - '^https://app.biliapi.net:443/x/v2/feed/index(?:/story)?$'
+    phase: response
+    when:
+      method: GET
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-equals
+          path: /code
+          equals: 0
+        - op: require-array
+          path: /data/items
+        - op: filter-where
+          path: /data/items
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /is_ad, values: [true, 1, '1']}
+              - {test: non-empty-object, field: /ad_info}
+              - test: all
+                conditions:
+                  - {test: in, field: /card_type, values: [cm_v2, cm_double_v9]}
+                  - test: in
+                    field: /card_goto
+                    values: [ad_web_s, ad_av, ad_web_gif, ad_player, ad_inline_3d, ad_inline_eggs, ad_inline_av]
+        - op: filter-nested
+          path: /data/items
+          within: /banner_item
+          when:
+            test: all
+            conditions:
+              - {test: in, field: /card_type, values: [banner_v8]}
+              - {test: in, field: /card_goto, values: [banner]}
+          predicate: {test: in, field: /type, values: [ad]}
+        - op: filter-where
+          path: /data/items
+          predicate:
+            test: all
+            conditions:
+              - {test: in, field: /card_type, values: [banner_v8]}
+              - {test: in, field: /card_goto, values: [banner]}
+              - {test: empty-array, field: /banner_item}
+
+  - name: 隐藏搜索发现页热搜与推荐
+    enable: false
+    url:
+      - https://app.bilibili.com/x/v2/search/square
+      - https://app.bilibili.com:443/x/v2/search/square
+      - https://app.biliapi.net/x/v2/search/square
+      - https://app.biliapi.net:443/x/v2/search/square
+    phase: response
+    when:
+      method: GET
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-equals
+          path: /code
+          equals: 0
+        - op: require-array
+          path: /data
+        - op: filter-where
+          path: /data
+          predicate: {test: in, field: /type, values: [trending, recommend]}
