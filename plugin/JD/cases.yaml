@@ -1,0 +1,50 @@
+should_match:
+  - url: https://api.m.jd.com/client.action?functionId=start&client=apple
+    method: POST
+    phase: request
+    rule: 开屏广告
+    action: respond
+  - url: https://dsp-x.jd.com/adx/imp
+    method: GET
+    phase: request
+    rule: 独立广告与推广追踪拦截
+    action: reject
+  - url: https://api.m.jd.com/client.action?functionId=uniformRecommend
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 首页推荐流广告商品
+    action: modify-response
+  - url: https://api.m.jd.com/client.action?functionId=search
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 搜索结果推广商品
+    action: modify-response
+
+should_not_match:
+  - url: https://api.m.jd.com/client.action?functionId=cart
+    method: POST
+    phase: request
+  - url: https://api.m.jd.com/client.action?functionId=submitOrder
+    method: POST
+    phase: response
+    status: 200
+
+json_cases:
+  - name: 首页推荐流过滤推广商品并保留普通商品
+    url: https://api.m.jd.com/client.action?functionId=uniformRecommend
+    method: POST
+    status: 200
+    content-type: application/json
+    input_json: '{"code":"0","wareInfoList":[{"skuId":"1001","wname":"普通商品"},{"skuId":"1002","isAd":true},{"skuId":"1003","exposalUrl":"https://dsp-x.jd.com/e"},{"skuId":"1004","adInfo":{"id":1}}]}'
+    expected_json: '{"code":"0","wareInfoList":[{"skuId":"1001","wname":"普通商品"}]}'
+  - name: 搜索结果过滤推广商品
+    url: https://api.m.jd.com/client.action?functionId=search
+    method: POST
+    status: 200
+    content-type: application/json
+    input_json: '{"code":"0","wareInfo":[{"wareId":"1","wname":"自营商品"},{"wareId":"2","isAd":"1"},{"wareId":"3","exposalUrl":"https://dsp-x.jd.com/s"}]}'
+    expected_json: '{"code":"0","wareInfo":[{"wareId":"1","wname":"自营商品"}]}'

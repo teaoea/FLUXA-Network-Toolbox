@@ -1,0 +1,97 @@
+# name: 京东去广告
+# description: 移除京东客户端开屏广告、独立广告与推广追踪请求、首页推荐流广告及搜索推广商品
+# icon: ./icon.png
+# version: 1.0.0
+# author: FLUXA Network Toolbox
+# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
+# license: MIT
+
+mitm:
+  enabled: true
+  hosts:
+    - api.m.jd.com
+    - dsp-x.jd.com
+    - xlog.jd.com
+    - janapi.jd.com
+
+rewrites:
+  - name: 开屏广告
+    url:
+      - https://api.m.jd.com/client.action
+      - https://api.m.jd.com:443/client.action
+    phase: request
+    when:
+      query:
+        equals:
+          functionId: start
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"code":"0","images":[]}'
+
+  - name: 独立广告与推广追踪拦截
+    url:
+      - https://dsp-x.jd.com/**
+      - https://dsp-x.jd.com:443/**
+      - https://xlog.jd.com/**
+      - https://xlog.jd.com:443/**
+      - https://janapi.jd.com/ad/**
+      - https://janapi.jd.com:443/ad/**
+    phase: request
+    action: reject
+    status: 204
+
+  - name: 首页推荐流广告商品
+    url:
+      - https://api.m.jd.com/client.action
+      - https://api.m.jd.com:443/client.action
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+      query:
+        equals:
+          functionId: uniformRecommend
+    action: modify-response
+    response:
+      json:
+        - op: require-array
+          path: /wareInfoList
+        - op: filter-where
+          path: /wareInfoList
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /isAd, values: [true, 1, '1', 'true']}
+              - {test: non-empty-object, field: /adInfo}
+              - {test: exists, field: /exposalUrl}
+
+  - name: 搜索结果推广商品
+    url:
+      - https://api.m.jd.com/client.action
+      - https://api.m.jd.com:443/client.action
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+      query:
+        equals:
+          functionId: search
+    action: modify-response
+    response:
+      json:
+        - op: require-array
+          path: /wareInfo
+        - op: filter-where
+          path: /wareInfo
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /isAd, values: [true, 1, '1', 'true']}
+              - {test: non-empty-object, field: /adInfo}
+              - {test: exists, field: /exposalUrl}
