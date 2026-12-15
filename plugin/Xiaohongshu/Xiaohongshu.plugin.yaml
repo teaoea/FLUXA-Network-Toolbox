@@ -2,8 +2,6 @@
 # description: 移除小红书开屏广告、首页发现流推广笔记、搜索结果广告及独立广告素材加载
 # icon: ./icon.png
 # version: 1.0.0
-# author: FLUXA Network Toolbox
-# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
 # license: MIT
 
 mitm:

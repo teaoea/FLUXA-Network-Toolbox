@@ -2,43 +2,56 @@
 
 ## 概述
 
-基于 FLUXA Core 原生声明式复写能力，移除小红书开屏广告配置、首页发现流推广笔记、搜索结果广告及独立广告图片/视频素材请求，无需额外 JavaScript 脚本。
+用于处理开屏、发现页、搜索推广和广告素材，不处理笔记详情查询。**需要 HTTPS 解密。** 两个广告素材主机下所有路径都会被拦截。发现和搜索过滤针对标有推广信息的笔记。
 
-- **插件文件**：`plugin/Xiaohongshu/Xiaohongshu.plugin.yaml`
-- **回归样例**：`plugin/Xiaohongshu/cases.yaml`
-- **订阅地址**：`https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/Xiaohongshu.plugin.yaml`
+**订阅文件**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/Xiaohongshu.plugin.yaml
+```
+
+**测试样例**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/cases.yaml
+```
+
+[全部插件](../../README.md#插件)
 
 ## 受影响域名
 
-仅申请以下三个接口与广告素材域名，不涉及登录、支付、私信或普通图片 CDN 域名：
+下表列出申请解密的主机及对应规则。请求是否被处理还取决于路径、方法和响应条件。
 
-- `edith.xiaohongshu.com`
-- `ads-img-qc.xhscdn.com`
-- `ads-video-qc.xhscdn.com`
+| 主机 | 对应功能 |
+| --- | --- |
+| `edith.xiaohongshu.com` | 开屏广告配置、首页发现流广告、搜索结果广告 |
+| `ads-img-qc.xhscdn.com` | 独立广告素材拦截 |
+| `ads-video-qc.xhscdn.com` | 独立广告素材拦截 |
 
 ## 启用条件与 HTTPS 解密需求
 
-1. 主配置需开启 `mitm.enabled: true`，且未在主配置 `exclude_hosts` / `bypass` 中排除上述域名。
-2. 客户端需已安装并信任由 FLUXA 生成的本地 MitM CA 证书。
+1. 在 FLUXA 的插件订阅入口添加上方地址，确认域名范围后启用插件和复写。
+2. 主配置需开启 `mitm.enabled: true`。请确认设备已信任自己生成的 FLUXA 本地 CA，目标主机没有被 `exclude_hosts` 或 `bypass` 排除。
 
 ## 处理范围与隐私说明
 
-- **纯声明式规则**：不包含任何 JS 脚本，不读取、记录或外传用户凭据与账号数据。
-- 仅过滤明确带有广告标识的条目，保留全部普通图文与视频笔记。
+插件使用声明式规则，根据 URL 和匹配条件处理请求或响应。没有 JavaScript、额外的数据上报或持久化操作。
 
 ## 已知限制
 
-- 首次启用前客户端本地已缓存的开屏广告需冷启动应用或等待过期。
-- 若客户端启用了 QUIC/HTTP3 或证书锁定，部分接口可能不会进入 HTTPS 解密流程。
+证书锁定、未解密的 HTTP/3 流量以及本地缓存可能影响效果。没有推广标记的内容可能保留。 下方离线样例用于核对规则行为，客户端实际效果需在目标版本上确认。
 
 ## 停用方式
 
-- 在 FLUXA 策略页的「插件」列表中关闭「小红书去广告」，或仅关闭其中单条复写规则，重新连接后生效。
+在 FLUXA「策略」的插件列表中关闭「小红书去广告」，重新连接并刷新相关页面。若曾出现异常，重复原操作，检查相关页面及笔记详情查询是否正常。
 
 ## 回归样例
 
-离线回归用例维护于 [cases.yaml](cases.yaml)，覆盖开屏广告拦截、发现流广告过滤、搜索结果广告过滤、广告素材域名拒绝以及笔记详情接口负例保护。
+上方测试样例可在仓库根目录用 `python3 scripts/validate_plugins.py` 校验。
 
-```bash
-python3 scripts/validate_plugins.py
-```
+| 脱敏请求 | 预期结果 |
+| --- | --- |
+| `GET https://edith.xiaohongshu.com/api/sns/v2/system_service/splash_config` | 命中「开屏广告配置」，返回预设响应 |
+| `GET https://edith.xiaohongshu.com/api/sns/v1/note/feed` | 笔记详情查询保持原样 |
+
+[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。
