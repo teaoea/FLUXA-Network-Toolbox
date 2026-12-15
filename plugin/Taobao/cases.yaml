@@ -1,0 +1,50 @@
+should_match:
+  - url: https://guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.splash.awesome.get/1.0/
+    method: GET
+    phase: request
+    rule: 开屏广告
+    action: respond
+  - url: https://adashxgc.ut.taobao.com/rest/gc2
+    method: POST
+    phase: request
+    rule: 行为追踪与广告埋点拦截
+    action: reject
+  - url: https://guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.newface.awesome.get/1.0/
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 首页开屏与弹窗配置清理
+    action: modify-response
+  - url: https://acs.m.taobao.com/gw/mtop.taobao.wsearch.appsearch/1.0/
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 搜索结果推广商品
+    action: modify-response
+
+should_not_match:
+  - url: https://trade-acs.m.taobao.com/gw/mtop.trade.order.build/4.0/
+    method: POST
+    phase: request
+  - url: https://acs.m.taobao.com/gw/mtop.taobao.detail.getdetail/6.0/
+    method: GET
+    phase: response
+    status: 200
+
+json_cases:
+  - name: 首页容器移除开屏与弹窗并保留主内容
+    url: https://guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.newface.awesome.get/1.0/
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"data":{"containers":{"splash_home_base":{"base":{}},"main_home_pop":{"pop":1},"main_home_feed":{"items":[1]}}}}'
+    expected_json: '{"data":{"containers":{"main_home_feed":{"items":[1]}}}}'
+  - name: 搜索结果过滤直通车推广商品
+    url: https://acs.m.taobao.com/gw/mtop.taobao.wsearch.appsearch/1.0/
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"data":{"itemsArray":[{"item_id":"1","title":"普通商品"},{"item_id":"2","isP4p":"true"},{"item_id":"3","p4pUrl":"https://click.simba.taobao.com/cc"}]}}'
+    expected_json: '{"data":{"itemsArray":[{"item_id":"1","title":"普通商品"}]}}'

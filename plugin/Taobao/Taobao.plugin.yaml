@@ -1,0 +1,87 @@
+# name: 淘宝去广告
+# description: 移除淘宝移动端开屏广告、行为埋点追踪、首页弹窗开屏配置及搜索结果推广商品
+# icon: ./icon.png
+# version: 1.0.0
+# author: FLUXA Network Toolbox
+# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
+# license: MIT
+
+mitm:
+  enabled: true
+  hosts:
+    - guide-acs.m.taobao.com
+    - acs.m.taobao.com
+    - adashxgc.ut.taobao.com
+    - adashx.m.taobao.com
+
+rewrites:
+  - name: 开屏广告
+    url:
+      - https://guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.splash.awesome.get/**
+      - https://guide-acs.m.taobao.com:443/gw/mtop.taobao.wireless.home.splash.awesome.get/**
+      - https://acs.m.taobao.com/gw/mtop.taobao.wireless.home.splash.awesome.get/**
+      - https://acs.m.taobao.com:443/gw/mtop.taobao.wireless.home.splash.awesome.get/**
+      - https://guide-acs.m.taobao.com/gw/mtop.alimama.splash.ad.get/**
+      - https://guide-acs.m.taobao.com:443/gw/mtop.alimama.splash.ad.get/**
+    phase: request
+    action: respond
+    response:
+      status: 200
+      headers:
+        set:
+          Content-Type: application/json; charset=utf-8
+          Cache-Control: no-store
+      body:
+        text: '{"api":"mtop.taobao.wireless.home.splash.awesome.get","data":{"containers":{"splash_home_base":{"base":{"sections":[]}}}},"ret":["SUCCESS::调用成功"]}'
+
+  - name: 行为追踪与广告埋点拦截
+    url:
+      - https://adashxgc.ut.taobao.com/**
+      - https://adashxgc.ut.taobao.com:443/**
+      - https://adashx.m.taobao.com/**
+      - https://adashx.m.taobao.com:443/**
+    phase: request
+    action: reject
+    status: 204
+
+  - name: 首页开屏与弹窗配置清理
+    url:
+      - https://guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.newface.awesome.get/**
+      - https://guide-acs.m.taobao.com:443/gw/mtop.taobao.wireless.home.newface.awesome.get/**
+      - https://acs.m.taobao.com/gw/mtop.taobao.wireless.home.newface.awesome.get/**
+      - https://acs.m.taobao.com:443/gw/mtop.taobao.wireless.home.newface.awesome.get/**
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: remove
+          path: /data/containers/splash_home_base
+        - op: remove
+          path: /data/containers/main_home_pop
+
+  - name: 搜索结果推广商品
+    url:
+      - https://guide-acs.m.taobao.com/gw/mtop.taobao.wsearch.appsearch/**
+      - https://guide-acs.m.taobao.com:443/gw/mtop.taobao.wsearch.appsearch/**
+      - https://acs.m.taobao.com/gw/mtop.taobao.wsearch.appsearch/**
+      - https://acs.m.taobao.com:443/gw/mtop.taobao.wsearch.appsearch/**
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-array
+          path: /data/itemsArray
+        - op: filter-where
+          path: /data/itemsArray
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /isP4p, values: [true, 1, '1', 'true']}
+              - {test: non-empty-object, field: /adInfo}
+              - {test: exists, field: /p4pUrl}
