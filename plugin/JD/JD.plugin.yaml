@@ -2,8 +2,6 @@
 # description: 移除京东客户端开屏广告、独立广告与推广追踪请求、首页推荐流广告及搜索推广商品
 # icon: ./icon.png
 # version: 1.0.0
-# author: FLUXA Network Toolbox
-# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
 # license: MIT
 
 mitm:
