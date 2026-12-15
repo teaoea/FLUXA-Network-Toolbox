@@ -2,8 +2,6 @@
 # description: 移除知乎客户端开屏广告、首页推荐流广告、问题回答列表广告及评论区推广
 # icon: ./icon.png
 # version: 1.0.0
-# author: FLUXA Network Toolbox
-# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
 # license: MIT
 
 mitm:

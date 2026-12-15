@@ -2,41 +2,54 @@
 
 ## 概述
 
-基于 FLUXA Core 原生声明式复写能力，移除知乎客户端开屏广告、首页推荐流广告、问题回答列表广告及评论区推广，无需额外 JavaScript 脚本。
+用于处理开屏、首页推荐、回答列表和评论区广告，不处理当前账号资料查询。**需要 HTTPS 解密。** 开屏接口返回预设结果。首页、回答及评论列表仅过滤符合规则的广告条目。
 
-- **插件文件**：`plugin/Zhihu/Zhihu.plugin.yaml`
-- **回归样例**：`plugin/Zhihu/cases.yaml`
-- **订阅地址**：`https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/Zhihu.plugin.yaml`
+**订阅文件**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/Zhihu.plugin.yaml
+```
+
+**测试样例**
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/cases.yaml
+```
+
+[全部插件](../../README.md#插件)
 
 ## 受影响域名
 
-仅申请以下单一业务接口域名，不涉及登录、支付及私信等域名：
+下表列出申请解密的主机及对应规则。请求是否被处理还取决于路径、方法和响应条件。
 
-- `api.zhihu.com`
+| 主机 | 对应功能 |
+| --- | --- |
+| `api.zhihu.com` | 开屏广告、首页推荐流广告、问题回答列表广告、评论区广告 |
 
 ## 启用条件与 HTTPS 解密需求
 
-1. 主配置需开启 `mitm.enabled: true`，且未在主配置 `exclude_hosts` / `bypass` 中排除 `api.zhihu.com`。
-2. 客户端需已安装并信任由 FLUXA 生成的本地 MitM CA 证书。
+1. 在 FLUXA 的插件订阅入口添加上方地址，确认域名范围后启用插件和复写。
+2. 主配置需开启 `mitm.enabled: true`。请确认设备已信任自己生成的 FLUXA 本地 CA，目标主机没有被 `exclude_hosts` 或 `bypass` 排除。
 
 ## 处理范围与隐私说明
 
-- **纯声明式规则**：不包含任何 JS 脚本，不读取、记录或外传用户凭据与账号信息。
-- 仅匹配开屏、推荐流、回答列表和评论区路径，保留普通回答、文章与评论条目。
+插件使用声明式规则，根据 URL 和匹配条件处理请求或响应。没有 JavaScript、额外的数据上报或持久化操作。
 
 ## 已知限制
 
-- 首次启用前已缓存的本地开屏广告需冷启动应用或等待过期后清除。
-- 不处理回答正文内嵌的商品卡片或盐选专栏推荐。
+客户端缓存及接口字段变化可能使部分广告保留，未标记的商业内容不在过滤范围。 下方离线样例用于核对规则行为，客户端实际效果需在目标版本上确认。
 
 ## 停用方式
 
-- 在 FLUXA 策略页的「插件」列表中关闭「知乎去广告」，或仅关闭其中单条复写规则，重新连接后生效。
+在 FLUXA「策略」的插件列表中关闭「知乎去广告」，重新连接并刷新相关页面。若曾出现异常，重复原操作，检查相关页面及当前账号资料查询是否正常。
 
 ## 回归样例
 
-离线回归用例维护于 [cases.yaml](cases.yaml)，覆盖开屏拦截、首页推荐流广告清理、回答列表广告清理、评论区广告清理以及个人资料接口负例保护。
+上方测试样例可在仓库根目录用 `python3 scripts/validate_plugins.py` 校验。
 
-```bash
-python3 scripts/validate_plugins.py
-```
+| 脱敏请求 | 预期结果 |
+| --- | --- |
+| `GET https://api.zhihu.com/commercial_api/launch_v2?start_type=cold` | 命中「开屏广告」，返回预设响应 |
+| `GET https://api.zhihu.com/people/self` | 当前账号资料查询保持原样 |
+
+[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。
