@@ -1,0 +1,108 @@
+# name: X 去广告
+# description: 移除 X（原 Twitter）首页时间线、搜索结果与推文详情页回复区的推广推文，并拦截推广曝光上报
+# icon: ./icon.png
+# version: 1.0.0
+# author: FLUXA Network Toolbox
+# homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
+# license: MIT
+
+mitm:
+  enabled: true
+  hosts:
+    - api.x.com
+    - x.com
+    - api.twitter.com
+
+rewrites:
+  - name: 推广曝光上报拦截
+    url:
+      - https://api.x.com/1.1/promoted_content/log.json
+      - https://api.x.com:443/1.1/promoted_content/log.json
+      - https://x.com/i/api/1.1/promoted_content/log.json
+      - https://x.com:443/i/api/1.1/promoted_content/log.json
+      - https://api.twitter.com/1.1/promoted_content/log.json
+      - https://api.twitter.com:443/1.1/promoted_content/log.json
+    phase: request
+    action: reject
+    status: 204
+
+  - name: 首页时间线推广推文
+    url:
+      - '^https://api.x.com/(?:i/api/)?graphql/[^/]+/(?:HomeTimeline|HomeLatestTimeline)$'
+      - '^https://api.x.com:443/(?:i/api/)?graphql/[^/]+/(?:HomeTimeline|HomeLatestTimeline)$'
+      - '^https://x.com/i/api/graphql/[^/]+/(?:HomeTimeline|HomeLatestTimeline)$'
+      - '^https://x.com:443/i/api/graphql/[^/]+/(?:HomeTimeline|HomeLatestTimeline)$'
+      - '^https://api.twitter.com/(?:i/api/)?graphql/[^/]+/(?:HomeTimeline|HomeLatestTimeline)$'
+      - '^https://api.twitter.com:443/(?:i/api/)?graphql/[^/]+/(?:HomeTimeline|HomeLatestTimeline)$'
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-array
+          path: /data/home/home_timeline_urt/instructions
+        - op: filter-nested
+          path: /data/home/home_timeline_urt/instructions
+          within: /entries
+          when: {test: in, field: /type, values: [TimelineAddEntries]}
+          predicate:
+            test: any
+            conditions:
+              - {test: non-empty-object, field: /content/itemContent/promotedMetadata}
+              - {test: in, field: /content/clientEventInfo/details/timelinesDetails/injectionType, values: [Promoted, Ads]}
+
+  - name: 搜索结果推广推文
+    url:
+      - '^https://api.x.com/(?:i/api/)?graphql/[^/]+/SearchTimeline$'
+      - '^https://api.x.com:443/(?:i/api/)?graphql/[^/]+/SearchTimeline$'
+      - '^https://x.com/i/api/graphql/[^/]+/SearchTimeline$'
+      - '^https://x.com:443/i/api/graphql/[^/]+/SearchTimeline$'
+      - '^https://api.twitter.com/(?:i/api/)?graphql/[^/]+/SearchTimeline$'
+      - '^https://api.twitter.com:443/(?:i/api/)?graphql/[^/]+/SearchTimeline$'
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-array
+          path: /data/search_by_raw_query/search_timeline/timeline/instructions
+        - op: filter-nested
+          path: /data/search_by_raw_query/search_timeline/timeline/instructions
+          within: /entries
+          when: {test: in, field: /type, values: [TimelineAddEntries]}
+          predicate:
+            test: any
+            conditions:
+              - {test: non-empty-object, field: /content/itemContent/promotedMetadata}
+              - {test: in, field: /content/clientEventInfo/details/timelinesDetails/injectionType, values: [Promoted, Ads]}
+
+  - name: 推文详情页回复区推广
+    url:
+      - '^https://api.x.com/(?:i/api/)?graphql/[^/]+/TweetDetail$'
+      - '^https://api.x.com:443/(?:i/api/)?graphql/[^/]+/TweetDetail$'
+      - '^https://x.com/i/api/graphql/[^/]+/TweetDetail$'
+      - '^https://x.com:443/i/api/graphql/[^/]+/TweetDetail$'
+      - '^https://api.twitter.com/(?:i/api/)?graphql/[^/]+/TweetDetail$'
+      - '^https://api.twitter.com:443/(?:i/api/)?graphql/[^/]+/TweetDetail$'
+    phase: response
+    when:
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-array
+          path: /data/threaded_conversation_with_injections_v2/instructions
+        - op: filter-nested
+          path: /data/threaded_conversation_with_injections_v2/instructions
+          within: /entries
+          when: {test: in, field: /type, values: [TimelineAddEntries]}
+          predicate:
+            test: any
+            conditions:
+              - {test: non-empty-object, field: /content/itemContent/promotedMetadata}
+              - {test: in, field: /content/clientEventInfo/details/timelinesDetails/injectionType, values: [Promoted, Ads]}

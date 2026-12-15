@@ -1,0 +1,52 @@
+should_match:
+  - url: https://api.x.com/1.1/promoted_content/log.json
+    method: POST
+    phase: request
+    rule: 推广曝光上报拦截
+    action: reject
+  - url: https://x.com/i/api/graphql/abc123XYZ/HomeTimeline
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 首页时间线推广推文
+    action: modify-response
+  - url: https://api.x.com/graphql/def456/SearchTimeline
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 搜索结果推广推文
+    action: modify-response
+  - url: https://api.twitter.com/i/api/graphql/ghi789/TweetDetail
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 推文详情页回复区推广
+    action: modify-response
+
+should_not_match:
+  - url: https://api.x.com/1.1/dm/new2.json
+    method: POST
+    phase: request
+  - url: https://x.com/i/api/graphql/xyz/CreateTweet
+    method: POST
+    phase: response
+    status: 200
+
+json_cases:
+  - name: 首页时间线过滤推广推文并保留正常推文
+    url: https://x.com/i/api/graphql/abc123/HomeTimeline
+    method: POST
+    status: 200
+    content-type: application/json
+    input_json: '{"data":{"home":{"home_timeline_urt":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-1","content":{"itemContent":{"tweet_results":{"result":{"id":"1"}}}}},{"entryId":"promoted-tweet-2","content":{"itemContent":{"promotedMetadata":{"impressionId":"imp1"}}}},{"entryId":"tweet-3","content":{"clientEventInfo":{"details":{"timelinesDetails":{"injectionType":"Promoted"}}}}}]}]}}}}'
+    expected_json: '{"data":{"home":{"home_timeline_urt":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-1","content":{"itemContent":{"tweet_results":{"result":{"id":"1"}}}}}]}]}}}}'
+  - name: 推文详情页过滤回复区推广条目
+    url: https://api.x.com/graphql/ghi789/TweetDetail
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"data":{"threaded_conversation_with_injections_v2":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-10","content":{"itemContent":{"tweet_results":{"result":{"id":"10"}}}}},{"entryId":"promoted-11","content":{"itemContent":{"promotedMetadata":{"impressionId":"imp2"}}}}]}]}}}'
+    expected_json: '{"data":{"threaded_conversation_with_injections_v2":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-10","content":{"itemContent":{"tweet_results":{"result":{"id":"10"}}}}}]}]}}}'
