@@ -1,0 +1,29 @@
+# Apple-PROXY 规则集测试样例
+policy: proxy
+rules_file: Apple-PROXY.yaml
+
+should_match:
+  - "apple.news"
+  - "c.apple.news"
+  - "news-edge.apple.com"
+  - "tv.apple.com"
+  - "uts-api.itunes.apple.com"
+  - "testflight.apple.com"
+  - "mask.icloud.com"
+  - "mask-h2.icloud.com"
+  - "edge.apple-relay.cloudflare.com"
+  - "gspe1-ssl.ls.apple.com"
+  - "api-glb-sea.smoot.apple.com"
+  - "guzzoni.apple.com"
+  - "api.apple-cloudkit.com"
+  - "www.shazam.com"
+
+should_not_match:
+  - "time.apple.com"
+  - "captive.apple.com"
+  - "swcdn.apple.com"
+  - "www.apple.com.cn"
+  - "www.icloud.com.cn"
+  - "is1-ssl.mzstatic.com"
+  - "myshazam.com"
+  - "17.57.144.2"
