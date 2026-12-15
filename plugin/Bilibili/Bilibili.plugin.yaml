@@ -1,7 +1,7 @@
 # name: 哔哩哔哩去广告
-# description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告及横幅推广，支持可选隐藏搜索发现页热搜与推荐
+# description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告、视频详情页横幅与相关推荐广告（含 gRPC 与 JSON）、评论区广告，支持可选隐藏搜索发现页热搜与推荐
 # icon: ./icon.png
-# version: 1.0.0
+# version: 1.1.0
 # author: FLUXA Network Toolbox
 # homepage: https://github.com/teaoea/FLUXA-Network-Toolbox
 # license: MIT
@@ -11,6 +11,8 @@ mitm:
   hosts:
     - app.bilibili.com
     - app.biliapi.net
+    - grpc.biliapi.net
+    - api.bilibili.com
 
 rewrites:
   - name: 常规开屏广告
@@ -100,6 +102,157 @@ rewrites:
               - {test: in, field: /card_type, values: [banner_v8]}
               - {test: in, field: /card_goto, values: [banner]}
               - {test: empty-array, field: /banner_item}
+
+  - name: 视频详情页广告（ViewUnite gRPC）
+    url:
+      - https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
+      - https://grpc.biliapi.net:443/bilibili.app.viewunite.v1.View/View
+      - https://app.bilibili.com/bilibili.app.viewunite.v1.View/View
+      - https://app.bilibili.com:443/bilibili.app.viewunite.v1.View/View
+    phase: response
+    when:
+      status: 200
+      content-type: application/grpc
+    action: modify-response
+    response:
+      protobuf:
+        format: grpc
+        # 7 = ViewReply.cm（播放器下方广告横幅）
+        remove-fields: [7]
+        # [5,1,3,2,22,1] = tab.tab_module.introduction.modules.relates.cards
+        # field 1 = RelateCard.relate_card_type (5 = CM, 14 = CM_STOCK)
+        filter-messages:
+          - path: [5, 1, 3, 2, 22, 1]
+            field: 1
+            equals: {varint: 5}
+            mode: remove-matching
+          - path: [5, 1, 3, 2, 22, 1]
+            field: 1
+            equals: {varint: 14}
+            mode: remove-matching
+
+  - name: 视频详情页下拉推荐广告（ViewUnite gRPC）
+    url:
+      - https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://grpc.biliapi.net:443/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://app.bilibili.com/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://app.bilibili.com:443/bilibili.app.viewunite.v1.View/RelatesFeed
+    phase: response
+    when:
+      status: 200
+      content-type: application/grpc
+    action: modify-response
+    response:
+      protobuf:
+        format: grpc
+        # [1] = RelatesFeedReply.relates (RelateCard), field 1 = relate_card_type
+        filter-messages:
+          - path: [1]
+            field: 1
+            equals: {varint: 5}
+            mode: remove-matching
+          - path: [1]
+            field: 1
+            equals: {varint: 14}
+            mode: remove-matching
+
+  - name: 视频详情页广告（旧版 View gRPC）
+    url:
+      - https://grpc.biliapi.net/bilibili.app.view.v1.View/View
+      - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/View
+      - https://app.bilibili.com/bilibili.app.view.v1.View/View
+      - https://app.bilibili.com:443/bilibili.app.view.v1.View/View
+    phase: response
+    when:
+      status: 200
+      content-type: application/grpc
+    action: modify-response
+    response:
+      protobuf:
+        format: grpc
+        # 30 = cms, 31 = cm_config, 41 = cm_ipad
+        remove-fields: [30, 31, 41]
+        # [10] = ViewReply.relates, field 11 = Relate.goto
+        filter-messages:
+          - path: [10]
+            field: 11
+            equals: {text: cm}
+            mode: remove-matching
+          - path: [10]
+            field: 11
+            equals: {text: ad_web_s}
+            mode: remove-matching
+          - path: [10]
+            field: 11
+            equals: {text: ad_av}
+            mode: remove-matching
+          - path: [10]
+            field: 11
+            equals: {text: ad_player}
+            mode: remove-matching
+          - path: [10]
+            field: 11
+            equals: {text: ad}
+            mode: remove-matching
+
+  - name: 视频详情页广告（JSON）
+    url:
+      - '^https://app.bilibili.com/x/v2/view(?:/page)?$'
+      - '^https://app.bilibili.com:443/x/v2/view(?:/page)?$'
+      - '^https://app.biliapi.net/x/v2/view(?:/page)?$'
+      - '^https://app.biliapi.net:443/x/v2/view(?:/page)?$'
+    phase: response
+    when:
+      method: GET
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-equals
+          path: /code
+          equals: 0
+        - op: remove
+          path: /data/cms
+        - op: remove
+          path: /data/cm_config
+        - op: remove
+          path: /data/cm_ipad
+        - op: remove
+          path: /data/ad_info
+        - op: filter-where
+          path: /data/relates
+          predicate:
+            test: any
+            conditions:
+              - {test: in, field: /is_ad, values: [true, 1, '1']}
+              - {test: non-empty-object, field: /ad_info}
+              - {test: non-empty-object, field: /cm}
+              - test: in
+                field: /goto
+                values: [cm, ad, ad_web, ad_web_s, ad_av, ad_player, ad_inline_3d, ad_inline_eggs, ad_inline_av, ad_web_gif]
+
+  - name: 评论区顶部广告（JSON）
+    url:
+      - '^https://api.bilibili.com/x/v2/reply/(?:wbi/)?main$'
+      - '^https://api.bilibili.com:443/x/v2/reply/(?:wbi/)?main$'
+    phase: response
+    when:
+      method: GET
+      status: 200
+      content-type: application/json
+    action: modify-response
+    response:
+      json:
+        - op: require-equals
+          path: /code
+          equals: 0
+        - op: remove
+          path: /data/top/ad
+        - op: remove
+          path: /data/cm
+        - op: remove
+          path: /data/cm_info
 
   - name: 隐藏搜索发现页热搜与推荐
     enable: false

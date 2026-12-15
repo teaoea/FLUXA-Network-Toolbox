@@ -16,6 +16,41 @@ should_match:
     content-type: application/json; charset=utf-8
     rule: 首页推荐流广告
     action: modify-response
+  - url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/grpc
+    rule: 视频详情页广告（ViewUnite gRPC）
+    action: modify-response
+  - url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/grpc
+    rule: 视频详情页下拉推荐广告（ViewUnite gRPC）
+    action: modify-response
+  - url: https://grpc.biliapi.net/bilibili.app.view.v1.View/View
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/grpc
+    rule: 视频详情页广告（旧版 View gRPC）
+    action: modify-response
+  - url: https://app.bilibili.com/x/v2/view?aid=170001
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 视频详情页广告（JSON）
+    action: modify-response
+  - url: https://api.bilibili.com/x/v2/reply/wbi/main?oid=170001
+    method: GET
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 评论区顶部广告（JSON）
+    action: modify-response
   - url: https://app.bilibili.com/x/v2/search/square
     method: GET
     phase: response
@@ -29,10 +64,6 @@ should_not_match:
   - url: https://passport.bilibili.com/x/passport-login/web/login
     method: POST
     phase: request
-  - url: https://app.bilibili.com/x/v2/view?aid=170001
-    method: GET
-    phase: response
-    status: 200
   - url: https://app.bilibili.com/x/v2/search/square
     method: GET
     phase: response
@@ -46,6 +77,20 @@ json_cases:
     content-type: application/json
     input_json: '{"code":0,"data":{"items":[{"id":1,"title":"普通视频"},{"id":2,"is_ad":true},{"id":3,"ad_info":{"creative_id":9}},{"id":4,"card_type":"cm_v2","card_goto":"ad_av"},{"id":5,"card_type":"banner_v8","card_goto":"banner","banner_item":[{"id":10,"type":"ad"},{"id":11,"type":"normal"}]},{"id":6,"card_type":"banner_v8","card_goto":"banner","banner_item":[{"id":12,"type":"ad"}]}]}}'
     expected_json: '{"code":0,"data":{"items":[{"id":1,"title":"普通视频"},{"id":5,"card_type":"banner_v8","card_goto":"banner","banner_item":[{"id":11,"type":"normal"}]}]}}'
+  - name: 视频详情页 JSON 移除播放器下方横幅与相关推荐广告
+    url: https://app.bilibili.com/x/v2/view?aid=170001
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"code":0,"data":{"aid":170001,"cms":[{"id":1}],"cm_config":{"ads":1},"ad_info":{"slot":1},"relates":[{"aid":2,"goto":"av","title":"普通推荐"},{"aid":3,"goto":"cm","title":"开局一炮"},{"aid":4,"is_ad":true,"title":"领取优惠"}]}}'
+    expected_json: '{"code":0,"data":{"aid":170001,"relates":[{"aid":2,"goto":"av","title":"普通推荐"}]}}'
+  - name: 评论区 JSON 移除顶部广告横幅
+    url: https://api.bilibili.com/x/v2/reply/wbi/main?oid=170001
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"code":0,"data":{"top":{"ad":{"id":9},"upper":{"rpid":1}},"cm":{"id":2},"replies":[{"rpid":10}]}}'
+    expected_json: '{"code":0,"data":{"top":{"upper":{"rpid":1}},"replies":[{"rpid":10}]}}'
   - name: 异常状态码响应保持原样
     url: https://app.bilibili.com/x/v2/feed/index
     method: GET
