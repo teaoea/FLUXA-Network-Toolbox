@@ -67,6 +67,25 @@ class ValidateRulesTests(unittest.TestCase):
             _, _, errors = vr.validate_ruleset_dir(root)
             self.assertTrue(any("冗余规则" in e for e in errors))
 
+    def test_flexible_policy_allowed_without_cross_policy_conflict(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rules_root = root / "rules"
+            for name, policy, rule, sample in (
+                ("Apple", "flexible", "domain-keyword,apple", "apple.news"),
+                ("Apple-PROXY", "proxy", "domain-suffix,apple.news", "apple.news"),
+                ("Apple-DIRECT", "direct", "domain,time.apple.com", "time.apple.com"),
+            ):
+                d = rules_root / name
+                d.mkdir(parents=True)
+                (d / f"{name}.yaml").write_text(f'rules:\n  - "{rule}"\n', encoding="utf-8")
+                (d / "README.md").write_text(f"# {name}\n", encoding="utf-8")
+                (d / "cases.yaml").write_text(
+                    f"policy: {policy}\nrules_file: {name}.yaml\nshould_match:\n  - \"{sample}\"\nshould_not_match:\n  - \"example.invalid\"\n",
+                    encoding="utf-8",
+                )
+            self.assertEqual(vr.main(["--root", str(root)]), 0)
+
     def test_repository_rulesets_pass(self) -> None:
         self.assertEqual(vr.main(["--root", str(REPO_ROOT)]), 0)
 

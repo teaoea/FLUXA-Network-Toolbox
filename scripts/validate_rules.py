@@ -363,8 +363,8 @@ def validate_ruleset_dir(ruleset_dir: Path) -> tuple[list[ParsedRule], dict[str,
         return [], {}, [str(exc)]
 
     policy = cases.get("policy")
-    if not isinstance(policy, str) or policy not in ("direct", "proxy", "reject"):
-        errors.append(f"{cases_path}: policy 必须为 direct / proxy / reject")
+    if not isinstance(policy, str) or policy not in ("direct", "proxy", "reject", "flexible"):
+        errors.append(f"{cases_path}: policy 必须为 direct / proxy / reject / flexible")
         policy = "direct"
 
     rules_file = cases.get("rules_file")
