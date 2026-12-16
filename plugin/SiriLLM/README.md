@@ -25,6 +25,23 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriL
 
 [全部插件](../../README.md#插件)
 
+## 使用方式
+
+1. 复制上方「订阅文件」代码块中的完整 HTTPS 链接。
+2. 打开 FLUXA，进入「策略 → 插件」，新增插件订阅并粘贴该链接，下载完成后打开「Apple AI 模型替换（SiriLLM）」开关。
+3. 进入该插件详情页的「设置」区域，按需填写以下控件（均为原生控件，无需手动修改 YAML；敏感项仅存本机 Keychain）：
+
+| 控件名称 | 是否必填 | 默认值 | 用途与填写示例 |
+| --- | --- | --- | --- |
+| 模型协议 | 必填 | `OpenAI 兼容` | 下拉选择 `OpenAI 兼容`、`Anthropic Claude` 或 `Google Gemini` |
+| API 地址 | 选填 | `https://api.openai.com/v1/chat/completions` | 目标模型完整接口地址（须在白名单内；切换协议后留空自动用对应官方默认地址） |
+| API Key | 必填 | 空（原样透传） | 密文输入，示例占位符 `<YOUR_API_KEY>`；留空时不拦截、原样放行 |
+| 模型名称 | 选填 | `gpt-4o` | 模型标识，例如 `gpt-4o`、`claude-sonnet-4-5`、`deepseek-chat`、`gemini-2.5-pro` |
+| 系统提示词 | 选填 | 空 | 附加的系统角色提示，例如 `请用简短中文回答`；留空不注入 |
+
+4. 确认主配置已开启 HTTPS 解密并信任本机 CA；若目标模型域名无法直连，确认已为其配置代理规则（如 [AI 规则集](../../rules/AI/README.md)）。控件修改保存后，在下次重连或重新发布配置时下发给 Core 生效。
+5. **验证步骤**：开启插件并填好「API Key」重连后，向受支持的文本问答接口发起一次提问（或开启插件运行日志观察命中记录）。预期请求由所选模型返回回答；清空「API Key」重连后，请求原样透传回原接口。
+
 ## 受影响域名
 
 - `dashscope.aliyuncs.com`：仅匹配 `/api/v1/services/aigc/text-generation/generation` 与 `/compatible-mode/v1/chat/completions`；同域名下的任务查询、模型列表等接口原样通过。
