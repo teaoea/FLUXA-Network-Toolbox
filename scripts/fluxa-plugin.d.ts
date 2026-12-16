@@ -201,23 +201,28 @@ declare global {
     table?(name: string): FluxaStorageTable;
   }
 
-  /** `$fluxa.protobuf` 裸消息编辑能力。 */
+  /** `$fluxa.protobuf` 裸消息编辑能力（与 Core `traffic/rewrite/protobuf.rs` 对齐，JS 侧仅处理裸 `message`）。 */
+  type FluxaProtobufScalar =
+    | { readonly varint: number }
+    | { readonly fixed32: number }
+    | { readonly fixed64: number }
+    | { readonly text: string };
+
+  type FluxaProtobufFilterMode = "remove-matching" | "keep-matching";
+
   interface FluxaProtobufEditOptions {
-    "remove-fields"?: readonly number[];
-    "remove-paths"?: readonly (readonly number[])[];
-    "set-fields"?: readonly {
+    readonly format: "message";
+    readonly "remove-fields"?: readonly number[];
+    readonly "remove-paths"?: readonly (readonly number[])[];
+    readonly "set-fields"?: readonly {
       readonly path: readonly number[];
-      readonly value:
-        | { readonly varint: number }
-        | { readonly fixed32: number }
-        | { readonly fixed64: number }
-        | { readonly text: string };
+      readonly value: FluxaProtobufScalar;
     }[];
-    "filter-messages"?: readonly {
+    readonly "filter-messages"?: readonly {
       readonly path: readonly number[];
       readonly field: number;
-      readonly equals: string | number;
-      readonly mode: string;
+      readonly equals: FluxaProtobufScalar;
+      readonly mode: FluxaProtobufFilterMode;
     }[];
   }
 

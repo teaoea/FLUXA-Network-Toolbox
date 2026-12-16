@@ -574,6 +574,18 @@ class ValidatePluginsTests(unittest.TestCase):
                 ("node_global.js", "response", "(input) => (input.status && process.env ? {} : {})\n", "TS2591"),
                 ("dom_global.js", "response", "(input) => (input.status && window.location ? {} : {})\n", "TS2304"),
                 ("unused_local.js", "response", "(input) => { const unused = 1; return input.body ? {} : {}; }\n", "TS6133"),
+                (
+                    "pb_missing_format.js",
+                    "response",
+                    "(input) => (input.bodyBase64 ? { bodyBase64: $fluxa.protobuf.editBase64(input.bodyBase64, { 'remove-fields': [1] }) } : {})\n",
+                    "TS2345",
+                ),
+                (
+                    "pb_bad_filter.js",
+                    "response",
+                    "(input) => (input.bodyBase64 ? { bodyBase64: $fluxa.protobuf.editBase64(input.bodyBase64, { format: 'message', 'filter-messages': [{ path: [1], field: 2, equals: 'ad', mode: 'drop' }] }) } : {})\n",
+                    "TS2322",
+                ),
             ]
             for filename, phase, code, expected_ts_code in bad_cases:
                 with self.subTest(case=filename):

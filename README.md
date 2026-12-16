@@ -81,11 +81,13 @@ rule-providers:
 
 本仓库自行维护规则和插件。更新时以本仓库上一版为基准，同时修改资源说明和正反例。订阅地址指向 `main`，路径和大小写保持稳定。详见[项目规范](AGENTS.md)。
 
-在仓库根目录分别运行规则集与插件检查。
+插件校验依赖 Node.js 与 TypeScript（用于严格类型检查和离线 JS 回归）。首次在本地校验前，先在仓库根目录安装开发依赖，再分别运行规则集、插件与 TypeScript 检查。
 
 ```sh
+npm ci
 python3 scripts/validate_rules.py
 python3 scripts/validate_plugins.py
+npm run typecheck
 ```
 
 离线检查用于核对文件结构、规则和本地样例。订阅地址能否访问、App 能否导入及目标应用的实际效果需要分别验证。
