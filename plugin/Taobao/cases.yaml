@@ -15,14 +15,14 @@ should_match:
     status: 200
     content-type: application/json
     rule: 首页开屏与弹窗配置清理
-    action: modify-response
+    action: script
   - url: https://acs.m.taobao.com/gw/mtop.taobao.wsearch.appsearch/1.0/
     method: GET
     phase: response
     status: 200
     content-type: application/json
     rule: 搜索结果推广商品
-    action: modify-response
+    action: script
 
 should_not_match:
   - url: https://trade-acs.m.taobao.com/gw/mtop.trade.order.build/4.0/
@@ -33,7 +33,7 @@ should_not_match:
     phase: response
     status: 200
 
-json_cases:
+script_cases:
   - name: 首页容器移除开屏与弹窗并保留主内容
     url: https://guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.newface.awesome.get/1.0/
     method: GET

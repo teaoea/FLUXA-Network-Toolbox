@@ -62,44 +62,9 @@ rewrites:
       method: GET
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-equals
-          path: /code
-          equals: 0
-        - op: require-array
-          path: /data/items
-        - op: filter-where
-          path: /data/items
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /is_ad, values: [true, 1, '1']}
-              - {test: non-empty-object, field: /ad_info}
-              - test: all
-                conditions:
-                  - {test: in, field: /card_type, values: [cm_v2, cm_double_v9]}
-                  - test: in
-                    field: /card_goto
-                    values: [ad_web_s, ad_av, ad_web_gif, ad_player, ad_inline_3d, ad_inline_eggs, ad_inline_av]
-        - op: filter-nested
-          path: /data/items
-          within: /banner_item
-          when:
-            test: all
-            conditions:
-              - {test: in, field: /card_type, values: [banner_v8]}
-              - {test: in, field: /card_goto, values: [banner]}
-          predicate: {test: in, field: /type, values: [ad]}
-        - op: filter-where
-          path: /data/items
-          predicate:
-            test: all
-            conditions:
-              - {test: in, field: /card_type, values: [banner_v8]}
-              - {test: in, field: /card_goto, values: [banner]}
-              - {test: empty-array, field: /banner_item}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
+    js-ttl: 3600
 
   - name: 视频详情页广告（ViewUnite gRPC）
     url:
@@ -204,31 +169,9 @@ rewrites:
       method: GET
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-equals
-          path: /code
-          equals: 0
-        - op: remove
-          path: /data/cms
-        - op: remove
-          path: /data/cm_config
-        - op: remove
-          path: /data/cm_ipad
-        - op: remove
-          path: /data/ad_info
-        - op: filter-where
-          path: /data/relates
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /is_ad, values: [true, 1, '1']}
-              - {test: non-empty-object, field: /ad_info}
-              - {test: non-empty-object, field: /cm}
-              - test: in
-                field: /goto
-                values: [cm, ad, ad_web, ad_web_s, ad_av, ad_player, ad_inline_3d, ad_inline_eggs, ad_inline_av, ad_web_gif]
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
+    js-ttl: 3600
 
   - name: 评论区顶部广告（JSON）
     url:
@@ -239,18 +182,9 @@ rewrites:
       method: GET
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-equals
-          path: /code
-          equals: 0
-        - op: remove
-          path: /data/top/ad
-        - op: remove
-          path: /data/cm
-        - op: remove
-          path: /data/cm_info
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
+    js-ttl: 3600
 
   - name: 隐藏搜索发现页热搜与推荐
     enable: false
@@ -264,14 +198,6 @@ rewrites:
       method: GET
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-equals
-          path: /code
-          equals: 0
-        - op: require-array
-          path: /data
-        - op: filter-where
-          path: /data
-          predicate: {test: in, field: /type, values: [trending, recommend]}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
+    js-ttl: 3600

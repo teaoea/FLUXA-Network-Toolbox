@@ -20,7 +20,7 @@ should_match:
     status: 200
     content-type: application/json
     rule: 首页发现页广告横幅
-    action: modify-response
+    action: script
 
 should_not_match:
   - url: https://interface.music.163.com/eapi/song/enhance/player/url/v1
@@ -31,7 +31,7 @@ should_not_match:
     phase: response
     status: 200
 
-json_cases:
+script_cases:
   - name: 首页发现页移除广告模块与横幅广告项
     url: https://interface.music.163.com/api/homepage/block/page
     method: POST

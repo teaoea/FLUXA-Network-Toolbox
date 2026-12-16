@@ -54,24 +54,9 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /statuses
-        - op: remove
-          path: /ad
-        - op: remove
-          path: /advertises
-        - op: filter-where
-          path: /statuses
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /mblogtype, values: [1]}
-              - {test: in, field: /ad_state, values: [1, '1', true]}
-              - {test: in, field: /is_ad, values: [1, '1', true]}
-              - {test: non-empty-object, field: /promotion}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Weibo/weibo_response.js
+    js-ttl: 3600
 
   - name: 发现与搜索页广告卡片
     url:
@@ -81,20 +66,9 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /cards
-        - op: filter-where
-          path: /cards
-          predicate:
-            test: any
-            conditions:
-              - {test: non-empty-object, field: /promotion}
-              - {test: non-empty-object, field: /mblog/promotion}
-              - {test: in, field: /mblog/mblogtype, values: [1]}
-              - {test: in, field: /card_type, values: [118, 178]}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Weibo/weibo_response.js
+    js-ttl: 3600
 
   - name: 评论区推广内容
     url:
@@ -104,16 +78,6 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /datas
-        - op: filter-where
-          path: /datas
-          predicate:
-            test: any
-            conditions:
-              - {test: exists, field: /adType}
-              - {test: non-empty-object, field: /data/promotion}
-              - {test: in, field: /data/ad_state, values: [1, '1', true]}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Weibo/weibo_response.js
+    js-ttl: 3600

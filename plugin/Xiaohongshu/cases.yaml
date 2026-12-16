@@ -10,14 +10,14 @@ should_match:
     status: 200
     content-type: application/json
     rule: 首页发现流广告
-    action: modify-response
+    action: script
   - url: https://edith.xiaohongshu.com/api/sns/v10/search/notes?keyword=coffee
     method: GET
     phase: response
     status: 200
     content-type: application/json
     rule: 搜索结果广告
-    action: modify-response
+    action: script
   - url: https://ads-img-qc.xhscdn.com/ad/banner.webp
     method: GET
     phase: request
@@ -33,7 +33,7 @@ should_not_match:
     method: GET
     phase: request
 
-json_cases:
+script_cases:
   - name: 首页发现流过滤广告笔记
     url: https://edith.xiaohongshu.com/api/sns/v6/homefeed
     method: GET

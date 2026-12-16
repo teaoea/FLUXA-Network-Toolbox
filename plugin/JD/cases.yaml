@@ -15,14 +15,14 @@ should_match:
     status: 200
     content-type: application/json
     rule: 首页推荐流广告商品
-    action: modify-response
+    action: script
   - url: https://api.m.jd.com/client.action?functionId=search
     method: POST
     phase: response
     status: 200
     content-type: application/json
     rule: 搜索结果推广商品
-    action: modify-response
+    action: script
 
 should_not_match:
   - url: https://api.m.jd.com/client.action?functionId=cart
@@ -33,7 +33,7 @@ should_not_match:
     phase: response
     status: 200
 
-json_cases:
+script_cases:
   - name: 首页推荐流过滤推广商品并保留普通商品
     url: https://api.m.jd.com/client.action?functionId=uniformRecommend
     method: POST

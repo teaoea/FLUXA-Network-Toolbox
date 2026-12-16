@@ -15,14 +15,14 @@ should_match:
     status: 200
     content-type: application/json
     rule: 首页信息流广告卡片
-    action: modify-response
+    action: script
   - url: https://acs.m.goofish.com/gw/mtop.taobao.idlemtopsearch.search/1.0/
     method: POST
     phase: response
     status: 200
     content-type: application/json
     rule: 搜索结果推广商品
-    action: modify-response
+    action: script
 
 should_not_match:
   - url: https://acs.m.goofish.com/gw/mtop.taobao.idle.awesome.detail/1.0/
@@ -33,7 +33,7 @@ should_not_match:
     method: POST
     phase: request
 
-json_cases:
+script_cases:
   - name: 首页信息流过滤广告卡片并保留正常闲置商品
     url: https://g-acs.m.goofish.com/gw/mtop.taobao.idlehome.home.nextfresh/1.0/
     method: POST

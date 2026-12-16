@@ -36,20 +36,9 @@ rewrites:
       method: GET
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /data
-        - op: filter-where
-          path: /data
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /type, values: [feed_advert, ad]}
-              - {test: non-empty-object, field: /ad_json}
-              - {test: non-empty-object, field: /ad}
-              - {test: in, field: /extra/type, values: [ad, zvideo_ad]}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/zhihu_response.js
+    js-ttl: 3600
 
   - name: 问题回答列表广告
     url:
@@ -60,20 +49,9 @@ rewrites:
       method: GET
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /data
-        - op: remove
-          path: /ad_info
-        - op: filter-where
-          path: /data
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /type, values: [ad, feed_advert]}
-              - {test: non-empty-object, field: /ad_info}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/zhihu_response.js
+    js-ttl: 3600
 
   - name: 评论区广告
     url:
@@ -84,15 +62,6 @@ rewrites:
       method: GET
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /data
-        - op: filter-where
-          path: /data
-          predicate:
-            test: any
-            conditions:
-              - {test: non-empty-object, field: /ad_info}
-              - {test: in, field: /is_ad, values: [true, 1, '1']}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/zhihu_response.js
+    js-ttl: 3600

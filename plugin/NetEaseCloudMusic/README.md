@@ -16,6 +16,12 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEa
 https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/cases.yaml
 ```
 
+**配套脚本**（由插件自动引用）
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/netease_response.js
+```
+
 [全部插件](../../README.md#插件)
 
 ## 受影响域名
@@ -37,7 +43,9 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEa
 
 ## 处理范围与隐私说明
 
-插件使用声明式规则，根据 URL 和匹配条件处理请求或响应。没有 JavaScript、额外的数据上报或持久化操作。
+- 声明式规则处理匹配请求的拦截或预设响应。
+- `netease_response.js` 在匹配的 JSON 响应上运行，仅根据接口结构移除明确的广告或推广条目。
+- 脚本仅读取请求 URL 与响应正文，不读取凭据或请求头，无外部请求与持久化存储；解析失败或未命中广告项时返回空对象保留原响应。
 
 ## 已知限制
 

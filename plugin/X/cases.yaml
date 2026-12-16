@@ -10,21 +10,21 @@ should_match:
     status: 200
     content-type: application/json
     rule: 首页时间线推广推文
-    action: modify-response
+    action: script
   - url: https://api.x.com/graphql/def456/SearchTimeline
     method: GET
     phase: response
     status: 200
     content-type: application/json
     rule: 搜索结果推广推文
-    action: modify-response
+    action: script
   - url: https://api.twitter.com/i/api/graphql/ghi789/TweetDetail
     method: GET
     phase: response
     status: 200
     content-type: application/json
     rule: 推文详情页回复区推广
-    action: modify-response
+    action: script
 
 should_not_match:
   - url: https://api.x.com/1.1/dm/new2.json
@@ -35,7 +35,7 @@ should_not_match:
     phase: response
     status: 200
 
-json_cases:
+script_cases:
   - name: 首页时间线过滤推广推文并保留正常推文
     url: https://x.com/i/api/graphql/abc123/HomeTimeline
     method: POST

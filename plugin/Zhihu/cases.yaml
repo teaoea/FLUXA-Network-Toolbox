@@ -10,21 +10,21 @@ should_match:
     status: 200
     content-type: application/json
     rule: 首页推荐流广告
-    action: modify-response
+    action: script
   - url: https://api.zhihu.com/v4/questions/123456/answers?limit=5
     method: GET
     phase: response
     status: 200
     content-type: application/json
     rule: 问题回答列表广告
-    action: modify-response
+    action: script
   - url: https://api.zhihu.com/comment_v5/answers/98765/root_comment
     method: GET
     phase: response
     status: 200
     content-type: application/json
     rule: 评论区广告
-    action: modify-response
+    action: script
 
 should_not_match:
   - url: https://api.zhihu.com/people/self
@@ -35,7 +35,7 @@ should_not_match:
     method: POST
     phase: request
 
-json_cases:
+script_cases:
   - name: 首页推荐流过滤广告卡片
     url: https://api.zhihu.com/topstory/recommend
     method: GET

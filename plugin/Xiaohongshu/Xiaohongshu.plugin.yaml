@@ -38,21 +38,9 @@ rewrites:
       method: GET
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-equals
-          path: /code
-          equals: 0
-        - op: require-array
-          path: /data
-        - op: filter-where
-          path: /data
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /is_ads, values: [true, 1, '1']}
-              - {test: non-empty-object, field: /ads_info}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/xiaohongshu_response.js
+    js-ttl: 3600
 
   - name: 搜索结果广告
     url:
@@ -63,22 +51,9 @@ rewrites:
       method: GET
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-equals
-          path: /code
-          equals: 0
-        - op: require-array
-          path: /data/items
-        - op: filter-where
-          path: /data/items
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /model_type, values: [ads]}
-              - {test: non-empty-object, field: /ads}
-              - {test: in, field: /is_ads, values: [true, 1, '1']}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/xiaohongshu_response.js
+    js-ttl: 3600
 
   - name: 独立广告素材拦截
     url:

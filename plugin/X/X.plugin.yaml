@@ -36,20 +36,9 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /data/home/home_timeline_urt/instructions
-        - op: filter-nested
-          path: /data/home/home_timeline_urt/instructions
-          within: /entries
-          when: {test: in, field: /type, values: [TimelineAddEntries]}
-          predicate:
-            test: any
-            conditions:
-              - {test: non-empty-object, field: /content/itemContent/promotedMetadata}
-              - {test: in, field: /content/clientEventInfo/details/timelinesDetails/injectionType, values: [Promoted, Ads]}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/x_response.js
+    js-ttl: 3600
 
   - name: 搜索结果推广推文
     url:
@@ -63,20 +52,9 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /data/search_by_raw_query/search_timeline/timeline/instructions
-        - op: filter-nested
-          path: /data/search_by_raw_query/search_timeline/timeline/instructions
-          within: /entries
-          when: {test: in, field: /type, values: [TimelineAddEntries]}
-          predicate:
-            test: any
-            conditions:
-              - {test: non-empty-object, field: /content/itemContent/promotedMetadata}
-              - {test: in, field: /content/clientEventInfo/details/timelinesDetails/injectionType, values: [Promoted, Ads]}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/x_response.js
+    js-ttl: 3600
 
   - name: 推文详情页回复区推广
     url:
@@ -90,17 +68,6 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /data/threaded_conversation_with_injections_v2/instructions
-        - op: filter-nested
-          path: /data/threaded_conversation_with_injections_v2/instructions
-          within: /entries
-          when: {test: in, field: /type, values: [TimelineAddEntries]}
-          predicate:
-            test: any
-            conditions:
-              - {test: non-empty-object, field: /content/itemContent/promotedMetadata}
-              - {test: in, field: /content/clientEventInfo/details/timelinesDetails/injectionType, values: [Promoted, Ads]}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/x_response.js
+    js-ttl: 3600

@@ -1,0 +1,51 @@
+(input) => {
+  if (!input || typeof input.body !== "string" || !input.body) {
+    return {};
+  }
+  const raw = input.body;
+  const tag = "__FLUXA_BIGINT_";
+  if (raw.indexOf(tag) !== -1) {
+    return {};
+  }
+  const safeJson = raw.replace(
+    /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g,
+    (m) => {
+      if (m[0] === '"' || m.indexOf(".") !== -1 || m.indexOf("e") !== -1 || m.indexOf("E") !== -1) {
+        return m;
+      }
+      if (m.length >= 16 && String(Number(m)) !== m) {
+        return '"' + tag + m + '__"';
+      }
+      return m;
+    }
+  );
+  const stringifyExact = (obj) =>
+    JSON.stringify(obj).replace(/"__FLUXA_BIGINT_(-?\d+)__"/g, "$1");
+  let doc;
+  try {
+    doc = JSON.parse(safeJson);
+  } catch (_) {
+    return {};
+  }
+  if (!doc || typeof doc !== "object" || doc.code !== 1) {
+    return {};
+  }
+  const list = doc.data && doc.data.noticeList;
+  if (!Array.isArray(list)) {
+    return {};
+  }
+  const isNonEmptyObj = (v) =>
+    v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0;
+  const adTypes = new Set(["ad", "promotion", "marketing"]);
+  const filtered = list.filter((item) => {
+    if (!item || typeof item !== "object") return true;
+    if (adTypes.has(item.type)) return false;
+    if (isNonEmptyObj(item.adInfo)) return false;
+    return true;
+  });
+  if (filtered.length === list.length) {
+    return {};
+  }
+  doc.data.noticeList = filtered;
+  return { body: stringifyExact(doc) };
+}

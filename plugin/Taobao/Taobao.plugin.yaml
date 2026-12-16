@@ -52,13 +52,9 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: remove
-          path: /data/containers/splash_home_base
-        - op: remove
-          path: /data/containers/main_home_pop
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/taobao_response.js
+    js-ttl: 3600
 
   - name: 搜索结果推广商品
     url:
@@ -70,16 +66,6 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /data/itemsArray
-        - op: filter-where
-          path: /data/itemsArray
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /isP4p, values: [true, 1, '1', 'true']}
-              - {test: non-empty-object, field: /adInfo}
-              - {test: exists, field: /p4pUrl}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/taobao_response.js
+    js-ttl: 3600

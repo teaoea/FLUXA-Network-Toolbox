@@ -171,6 +171,102 @@ class ValidatePluginsTests(unittest.TestCase):
         )
         self.assertTrue(any("remove-fields" in e for e in errors))
 
+    def test_rejects_removed_declarative_json_and_text_fields(self) -> None:
+        for body_snippet in (
+            "    phase: response\n    action: modify-response\n    response:\n      json:\n        - op: remove\n          path: /ad\n",
+            "    phase: response\n    action: modify-response\n    response:\n      text:\n        - op: replace\n          find: a\n          value: b\n",
+            "    phase: request\n    action: modify-request\n    request:\n      json:\n        - op: set\n          path: /a\n          value: 1\n",
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                pdir = Path(tmp) / "RemovedDsl"
+                pdir.mkdir()
+                (pdir / "icon.png").write_bytes(vp.PNG_MAGIC + b"\x00" * 16)
+                (pdir / "README.md").write_text(
+                    "受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
+                )
+                (pdir / "cases.yaml").write_text("should_match: []\n", encoding="utf-8")
+                (pdir / "RemovedDsl.plugin.yaml").write_text(
+                    "# name: RemovedDsl\n"
+                    "# description: Desc\n"
+                    "# icon: ./icon.png\n"
+                    "mitm:\n"
+                    "  enabled: true\n"
+                    "  hosts:\n"
+                    "    - api.example.com\n"
+                    "rewrites:\n"
+                    "  - name: test\n"
+                    "    url: https://api.example.com/v1\n"
+                    + body_snippet,
+                    encoding="utf-8",
+                )
+                errs, _ = vp.validate_plugin_dir(pdir)
+                self.assertTrue(
+                    any("已移除" in e for e in errs),
+                    f"expected removal error for {body_snippet!r}, got {errs}",
+                )
+
+    def test_rejects_invalid_forward_allow_origins(self) -> None:
+        for origin in (
+            "http://api.example.com",
+            "https://10.0.0.1",
+            "https://api.example.com/v1",
+            "https://api.example.com:99999",
+            "https://api.example.com:abc",
+            "https://api.example.com:0",
+        ):
+            errors: list[str] = []
+            vp._validate_permissions(
+                {"forward": {"allow-origins": [origin]}},
+                Path("test.plugin.yaml"),
+                errors,
+            )
+            self.assertTrue(errors, f"expected error for invalid origin {origin!r}")
+            self.assertIn("allow-origins[0]", errors[0])
+
+        valid_errors: list[str] = []
+        vp._validate_permissions(
+            {
+                "forward": {
+                    "allow-origins": [
+                        "https://api.openai.com",
+                        "https://api.openai.com:8443",
+                        "http://127.0.0.1:8080",
+                    ]
+                }
+            },
+            Path("test.plugin.yaml"),
+            valid_errors,
+        )
+        self.assertEqual(valid_errors, [])
+
+    def test_rejects_invalid_arguments_defaults_and_select_options(self) -> None:
+        errors: list[str] = []
+        vp._validate_arguments(
+            [
+                {"key": "flag", "type": "bool", "default": "yes"},
+                {"key": "mode", "type": "select", "options": ["a", "b"], "default": "c"},
+                {"key": "bad_null_opts", "type": "select", "options": None},
+                {"key": "bad_elem_opts", "type": "select", "options": ["a", 123, None]},
+            ],
+            Path("test.plugin.yaml"),
+            errors,
+        )
+        joined = "\n".join(errors)
+        self.assertIn("bool", joined)
+        self.assertIn("options", joined)
+        self.assertIn("arguments[2].options", joined)
+        self.assertIn("arguments[3].options[1]", joined)
+        self.assertIn("arguments[3].options[2]", joined)
+
+        valid_errors: list[str] = []
+        defaults = vp._validate_arguments(
+            [{"key": "provider", "type": "select", "options": ["openai", "anthropic"], "default": "openai"}],
+            Path("test.plugin.yaml"),
+            valid_errors,
+        )
+        self.assertEqual(valid_errors, [])
+        self.assertEqual(defaults, {"provider": "openai"})
+
     def test_repository_plugins_pass(self) -> None:
         self.assertEqual(vp.main(["--root", str(ROOT)]), 0)
 

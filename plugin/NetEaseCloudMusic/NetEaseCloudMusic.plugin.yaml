@@ -65,23 +65,6 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-equals
-          path: /code
-          equals: 200
-        - op: require-array
-          path: /data/blocks
-        - op: filter-where
-          path: /data/blocks
-          predicate: {test: in, field: /blockCode, values: [HOMEPAGE_BLOCK_AD]}
-        - op: filter-nested
-          path: /data/blocks
-          within: /extInfo/banners
-          when: {test: in, field: /blockCode, values: [HOMEPAGE_BANNER]}
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /bannerBizType, values: [AD, ad]}
-              - {test: exists, field: /adLocation}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/netease_response.js
+    js-ttl: 3600

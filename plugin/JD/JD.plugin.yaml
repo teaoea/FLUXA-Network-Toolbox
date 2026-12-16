@@ -55,19 +55,9 @@ rewrites:
       query:
         equals:
           functionId: uniformRecommend
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /wareInfoList
-        - op: filter-where
-          path: /wareInfoList
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /isAd, values: [true, 1, '1', 'true']}
-              - {test: non-empty-object, field: /adInfo}
-              - {test: exists, field: /exposalUrl}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/JD/jd_response.js
+    js-ttl: 3600
 
   - name: 搜索结果推广商品
     url:
@@ -80,16 +70,6 @@ rewrites:
       query:
         equals:
           functionId: search
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /wareInfo
-        - op: filter-where
-          path: /wareInfo
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /isAd, values: [true, 1, '1', 'true']}
-              - {test: non-empty-object, field: /adInfo}
-              - {test: exists, field: /exposalUrl}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/JD/jd_response.js
+    js-ttl: 3600

@@ -57,19 +57,9 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /data/sections
-        - op: filter-where
-          path: /data/sections
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /template/name, values: [fish_home_ad_card, fish_home_yunying_card]}
-              - {test: in, field: /data/isAd, values: [true, 1, '1', 'true']}
-              - {test: non-empty-object, field: /data/adInfo}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xianyu/xianyu_response.js
+    js-ttl: 3600
 
   - name: 搜索结果推广商品
     url:
@@ -81,16 +71,6 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-array
-          path: /data/resultList
-        - op: filter-where
-          path: /data/resultList
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /data/item/main/exContent/isAd, values: [true, 1, '1', 'true']}
-              - {test: non-empty-object, field: /data/item/main/exContent/adInfo}
-              - {test: in, field: /data/item/main/clickParam/args/is_ad, values: [true, 1, '1', 'true']}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xianyu/xianyu_response.js
+    js-ttl: 3600

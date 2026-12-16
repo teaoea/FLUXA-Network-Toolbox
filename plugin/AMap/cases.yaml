@@ -20,7 +20,7 @@ should_match:
     status: 200
     content-type: application/json
     rule: 首页推广公告过滤
-    action: modify-response
+    action: script
 
 should_not_match:
   - url: https://m5.amap.com/ws/mapapi/navigation/auto/route
@@ -31,7 +31,7 @@ should_not_match:
     phase: response
     status: 200
 
-json_cases:
+script_cases:
   - name: 首页公告保留交通提醒并过滤推广项
     url: https://m5.amap.com/ws/shield/dsp/app/home/notice/list/v1
     method: POST

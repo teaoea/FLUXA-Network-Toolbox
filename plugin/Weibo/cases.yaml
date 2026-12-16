@@ -15,14 +15,14 @@ should_match:
     status: 200
     content-type: application/json
     rule: 首页信息流广告
-    action: modify-response
+    action: script
   - url: https://api.weibo.cn/2/comments/build_comments
     method: GET
     phase: response
     status: 200
     content-type: application/json
     rule: 评论区推广内容
-    action: modify-response
+    action: script
 
 should_not_match:
   - url: https://api.weibo.cn/2/account/profile/basic
@@ -33,7 +33,7 @@ should_not_match:
     method: POST
     phase: request
 
-json_cases:
+script_cases:
   - name: 首页信息流过滤推广博文并保留正常博文
     url: https://api.weibo.cn/2/statuses/unread_friends_timeline
     method: POST

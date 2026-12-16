@@ -1,0 +1,56 @@
+(input) => {
+  if (!input || typeof input.body !== "string" || !input.body) {
+    return {};
+  }
+  const raw = input.body;
+  const tag = "__FLUXA_BIGINT_";
+  if (raw.indexOf(tag) !== -1) {
+    return {};
+  }
+  const safeJson = raw.replace(
+    /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g,
+    (m) => {
+      if (m[0] === '"' || m.indexOf(".") !== -1 || m.indexOf("e") !== -1 || m.indexOf("E") !== -1) {
+        return m;
+      }
+      if (m.length >= 16 && String(Number(m)) !== m) {
+        return '"' + tag + m + '__"';
+      }
+      return m;
+    }
+  );
+  const stringifyExact = (obj) =>
+    JSON.stringify(obj).replace(/"__FLUXA_BIGINT_(-?\d+)__"/g, "$1");
+  let doc;
+  try {
+    doc = JSON.parse(safeJson);
+  } catch (_) {
+    return {};
+  }
+  if (!doc || typeof doc !== "object") {
+    return {};
+  }
+  const isNonEmptyObj = (v) =>
+    v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0;
+  const isTruthyAd = (v) => v === true || v === 1 || v === "1" || v === "true";
+  const isAdItem = (item) => {
+    if (!item || typeof item !== "object") return false;
+    return (
+      isTruthyAd(item.isAd) ||
+      isNonEmptyObj(item.adInfo) ||
+      Object.prototype.hasOwnProperty.call(item, "exposalUrl")
+    );
+  };
+
+  let changed = false;
+  for (const key of ["wareInfoList", "wareInfo"]) {
+    if (Array.isArray(doc[key])) {
+      const filtered = doc[key].filter((item) => !isAdItem(item));
+      if (filtered.length !== doc[key].length) {
+        doc[key] = filtered;
+        changed = true;
+      }
+    }
+  }
+  return changed ? { body: stringifyExact(doc) } : {};
+}

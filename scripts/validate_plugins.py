@@ -33,26 +33,60 @@ def _resolve_local_js(js_ref: str, plugin_dir: Path) -> Path | None:
     return None
 
 
-def _run_js_response_script(js_path: Path, req: dict[str, Any], input_json: str) -> dict[str, Any]:
+def _run_js_script(
+    js_path: Path,
+    case: dict[str, Any],
+    phase: str,
+    plugin_args: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     source = js_path.read_text(encoding="utf-8")
-    payload = {
-        "status": int(req.get("status", 200)),
-        "headers": [{"name": "Content-Type", "value": str(req.get("content-type", "application/json"))}],
-        "body": input_json,
-        "request": {
-            "method": str(req.get("method", "GET")),
-            "url": str(req["url"]),
-            "headers": [],
-            "body": "",
-        },
-    }
+    input_body = str(case.get("input_json", case.get("input_body", "")))
+    req_headers = [{"name": "Content-Type", "value": str(case.get("content-type", "application/json"))}]
+    if phase == "request":
+        payload: dict[str, Any] = {
+            "method": str(case.get("method", "POST")),
+            "url": str(case["url"]),
+            "headers": req_headers,
+            "body": input_body,
+        }
+    else:
+        payload = {
+            "status": int(case.get("status", 200)),
+            "headers": req_headers,
+            "body": input_body,
+            "request": {
+                "method": str(case.get("method", "GET")),
+                "url": str(case["url"]),
+                "headers": [],
+                "body": "",
+            },
+        }
+    merged_args = dict(plugin_args or {})
+    if isinstance(case.get("args"), dict):
+        merged_args.update(case["args"])
+    mock_http = case.get("mock_http")
     payload_js = json.dumps(payload, ensure_ascii=False)
+    args_js = json.dumps(merged_args, ensure_ascii=False)
+    mock_js = json.dumps(mock_http, ensure_ascii=False) if mock_http is not None else "null"
+    preamble = (
+        f"const __args = Object.freeze({args_js});"
+        "globalThis.args = __args; globalThis.$argument = __args;"
+        f"const __mock = {mock_js};"
+        "const __req = (opts) => {"
+        "  if (!__mock) return Object.freeze({ok:false,status:0,headers:[],body:'',error:'permission_denied'});"
+        "  const url = (opts && opts.url) || '';"
+        "  if (__mock.expect_url && url !== __mock.expect_url) return Object.freeze({ok:false,status:0,headers:[],body:'',error:'unexpected_url'});"
+        "  return Object.freeze({ok:true,status:Number(__mock.status||200),headers:__mock.headers||[],body:String(__mock.body||''),error:null});"
+        "};"
+        "const __short = (m) => (u, o) => __req(typeof u === 'string' ? Object.assign({}, o||{}, {url:u, method:m}) : Object.assign({}, u||{}, {method:m}));"
+        "globalThis.http = Object.freeze({request:__req,get:__short('GET'),post:__short('POST'),put:__short('PUT'),delete:__short('DELETE'),patch:__short('PATCH')});"
+    )
     if shutil.which("node"):
-        runner = f"const fn = ({source}); const out = fn({payload_js}); process.stdout.write(JSON.stringify(out));"
+        runner = f"{preamble} const fn = ({source}); const out = fn({payload_js}); process.stdout.write(JSON.stringify(out));"
         proc = subprocess.run(["node", "-e", runner], capture_output=True, text=True, check=True)
         return json.loads(proc.stdout)
     if shutil.which("osascript"):
-        runner = f"var fn = ({source}); var out = fn({payload_js}); JSON.stringify(out);"
+        runner = f"{preamble} var fn = ({source}); var out = fn({payload_js}); JSON.stringify(out);"
         proc = subprocess.run(["osascript", "-l", "JavaScript", "-e", runner], capture_output=True, text=True, check=True)
         return json.loads(proc.stdout.strip())
     raise RuntimeError("未找到 node 或 osascript JavaScript 运行时，无法执行 script_cases")
@@ -72,7 +106,7 @@ METADATA_ALIASES = {
     "license": "license",
 }
 
-ALLOWED_TOP_KEYS = frozenset({"mitm", "rewrites"})
+ALLOWED_TOP_KEYS = frozenset({"mitm", "permissions", "arguments", "rewrites"})
 ALLOWED_ACTIONS = frozenset(
     {"respond", "reject", "abort", "modify-request", "modify-response", "redirect", "pass", "script"}
 )
@@ -763,6 +797,176 @@ def match_when(when: dict[str, Any] | None, req: dict[str, Any], phase: str) -> 
 # 规则与插件校验
 # ---------------------------------------------------------------------------
 
+def _is_loopback_host(host: str) -> bool:
+    import ipaddress
+    h = host.strip("[]").lower()
+    if h == "localhost" or h.endswith(".localhost"):
+        return True
+    try:
+        ip = ipaddress.ip_address(h)
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            return ip.ipv4_mapped.is_loopback
+        return ip.is_loopback
+    except ValueError:
+        return False
+
+
+def _is_non_public_host(host: str) -> bool:
+    import ipaddress
+    h = host.strip("[]").lower()
+    if h == "localhost" or h.endswith(".localhost") or h.endswith(".local") or h == "metadata.google.internal":
+        return True
+    try:
+        ip = ipaddress.ip_address(h)
+        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
+            ip = ip.ipv4_mapped
+        return ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_unspecified or ip.is_multicast
+    except ValueError:
+        return False
+
+
+def _validate_permissions(perms: Any, plugin_file: Path, errors: list[str]) -> None:
+    if not isinstance(perms, dict):
+        errors.append(f"{plugin_file}: permissions 必须为映射")
+        return
+    unknown = set(perms.keys()) - {"http", "forward"}
+    if unknown:
+        errors.append(f"{plugin_file}: permissions 包含未知键 {sorted(unknown)}")
+    if "http" in perms:
+        http = perms["http"]
+        if not isinstance(http, dict):
+            errors.append(f"{plugin_file}: permissions.http 必须为映射")
+        else:
+            unk_h = set(http.keys()) - {"allow-hosts", "allow-local", "max-requests", "timeout-ms"}
+            if unk_h:
+                errors.append(f"{plugin_file}: permissions.http 包含未知键 {sorted(unk_h)}")
+            hosts = http.get("allow-hosts", [])
+            if not isinstance(hosts, list):
+                errors.append(f"{plugin_file}: permissions.http.allow-hosts 必须为列表")
+            else:
+                for h in hosts:
+                    if not isinstance(h, str) or not is_valid_mitm_host(h):
+                        errors.append(f"{plugin_file}: permissions.http.allow-hosts 包含非法或过宽域名: {h!r}")
+            if "allow-local" in http and not isinstance(http["allow-local"], bool):
+                errors.append(f"{plugin_file}: permissions.http.allow-local 必须为布尔值")
+            if "max-requests" in http:
+                mr = http["max-requests"]
+                if not isinstance(mr, int) or isinstance(mr, bool) or not (1 <= mr <= 8):
+                    errors.append(f"{plugin_file}: permissions.http.max-requests 必须为 1..8")
+            if "timeout-ms" in http:
+                tm = http["timeout-ms"]
+                if not isinstance(tm, int) or isinstance(tm, bool) or not (500 <= tm <= 60000):
+                    errors.append(f"{plugin_file}: permissions.http.timeout-ms 必须为 500..60000")
+    if "forward" in perms:
+        fwd = perms["forward"]
+        if not isinstance(fwd, dict):
+            errors.append(f"{plugin_file}: permissions.forward 必须为映射")
+        else:
+            unk_f = set(fwd.keys()) - {"allow-origins"}
+            if unk_f:
+                errors.append(f"{plugin_file}: permissions.forward 包含未知键 {sorted(unk_f)}")
+            origins = fwd.get("allow-origins", [])
+            if not isinstance(origins, list):
+                errors.append(f"{plugin_file}: permissions.forward.allow-origins 必须为列表")
+            else:
+                if len(origins) > 32:
+                    errors.append(f"{plugin_file}: permissions.forward.allow-origins 最多 32 项")
+                for oidx, origin in enumerate(origins):
+                    octx = f"{plugin_file}:permissions.forward.allow-origins[{oidx}]"
+                    if not isinstance(origin, str) or not origin or any(ch.isspace() for ch in origin):
+                        errors.append(f"{octx}: origin 必须为非空无空白字符串: {origin!r}")
+                        continue
+                    try:
+                        sp = urlsplit(origin)
+                        port = sp.port
+                    except ValueError as exc:
+                        errors.append(f"{octx}: origin 解析或端口无效 ({exc}): {origin!r}")
+                        continue
+                    if (
+                        sp.scheme not in ("https", "http")
+                        or not sp.hostname
+                        or (port is not None and (port < 1 or port > 65535))
+                        or sp.username is not None
+                        or sp.password is not None
+                        or sp.query
+                        or sp.fragment
+                        or sp.path not in ("", "/")
+                    ):
+                        errors.append(f"{octx}: 包含非法 origin: {origin!r}")
+                        continue
+                    if sp.scheme == "http" and not _is_loopback_host(sp.hostname):
+                        errors.append(f"{octx}: 明文 HTTP 仅允许本机回环: {origin!r}")
+                    if sp.scheme == "https" and not _is_loopback_host(sp.hostname) and _is_non_public_host(sp.hostname):
+                        errors.append(f"{octx}: 禁止非回环内网地址: {origin!r}")
+
+
+def _validate_arguments(args: Any, plugin_file: Path, errors: list[str]) -> dict[str, Any]:
+    defaults: dict[str, Any] = {}
+    if not isinstance(args, list):
+        errors.append(f"{plugin_file}: arguments 必须为列表")
+        return defaults
+    if len(args) > 64:
+        errors.append(f"{plugin_file}: arguments 最多 64 项")
+    seen_keys: set[str] = set()
+    for idx, item in enumerate(args):
+        actx = f"{plugin_file}:arguments[{idx}]"
+        if not isinstance(item, dict):
+            errors.append(f"{actx}: 必须为映射")
+            continue
+        unk = set(item.keys()) - {"key", "name", "description", "type", "default", "options"}
+        if unk:
+            errors.append(f"{actx}: 包含未知键 {sorted(unk)}")
+        key = item.get("key")
+        if not isinstance(key, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", key):
+            errors.append(f"{actx}: key 格式无效: {key!r}")
+            continue
+        if key in seen_keys:
+            errors.append(f"{actx}: 重复的参数 key: {key!r}")
+            continue
+        seen_keys.add(key)
+        kind = item.get("type")
+        if kind not in ("string", "secret", "bool", "select"):
+            errors.append(f"{actx}: 不支持的参数 type: {kind!r}")
+            continue
+        has_default = "default" in item and item["default"] is not None
+        default_val = item.get("default")
+        if "options" in item:
+            options = item["options"]
+            if not isinstance(options, list):
+                errors.append(f"{actx}.options: 必须为字符串列表，实际为 {options!r}")
+                continue
+            bad_option = False
+            for oidx, opt in enumerate(options):
+                if not isinstance(opt, str):
+                    errors.append(f"{actx}.options[{oidx}]: 选项必须为字符串，实际为 {opt!r}")
+                    bad_option = True
+            if bad_option:
+                continue
+        else:
+            options = []
+        if kind in ("string", "secret"):
+            if has_default and not isinstance(default_val, str):
+                errors.append(f"{actx}: {kind} 类型参数的 default 必须为字符串")
+            else:
+                defaults[key] = default_val if has_default else ""
+        elif kind == "bool":
+            if has_default and not isinstance(default_val, bool):
+                errors.append(f"{actx}: bool 类型参数的 default 必须为布尔值")
+            else:
+                defaults[key] = default_val if has_default else False
+        elif kind == "select":
+            if has_default:
+                if not isinstance(default_val, str):
+                    errors.append(f"{actx}: select 类型参数的 default 必须为字符串")
+                elif options and default_val not in options:
+                    errors.append(f"{actx}: select 参数 default {default_val!r} 不在 options {options!r} 中")
+                else:
+                    defaults[key] = default_val
+            else:
+                defaults[key] = options[0] if options else ""
+    return defaults
+
+
 def _validate_predicate(pred: Any, ctx: str, errors: list[str]) -> None:
     if not isinstance(pred, dict):
         errors.append(f"{ctx}: predicate 必须为映射")
@@ -969,6 +1173,12 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
                 seen_hosts.add(h)
                 mitm_hosts.append(h)
 
+    plugin_args: dict[str, Any] = {}
+    if "permissions" in doc:
+        _validate_permissions(doc["permissions"], plugin_file, errors)
+    if "arguments" in doc:
+        plugin_args = _validate_arguments(doc["arguments"], plugin_file, errors)
+
     rewrites = doc.get("rewrites")
     compiled_rules: list[tuple[dict[str, Any], list[ParsedUrlPattern]]] = []
     if not isinstance(rewrites, list) or not rewrites:
@@ -1035,16 +1245,20 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
                                 json.loads(body["text"])
                             except json.JSONDecodeError as exc:
                                 errors.append(f"{rctx}: respond 的 JSON 响应体非法: {exc}")
+            elif action == "modify-request":
+                req_cfg = rule.get("request")
+                if isinstance(req_cfg, dict) and "json" in req_cfg:
+                    errors.append(f"{rctx}: Core 已移除声明式 request.json，请改用 action: script")
             elif action == "modify-response":
                 resp = rule.get("response")
                 if not isinstance(resp, dict):
                     errors.append(f"{rctx}: modify-response 必须声明 response")
                 else:
-                    body_modes = [k for k in ("body", "json", "text", "protobuf") if k in resp]
+                    if "json" in resp or "text" in resp:
+                        errors.append(f"{rctx}: Core 已移除声明式 response.json / response.text，请改用 action: script")
+                    body_modes = [k for k in ("body", "protobuf") if k in resp]
                     if len(body_modes) > 1:
                         errors.append(f"{rctx}: response.{body_modes} 互斥，单条规则只能选择一种正文复写方式")
-                    if "json" in resp:
-                        _validate_json_ops(resp["json"], rctx, errors)
                     if "protobuf" in resp:
                         _validate_protobuf_ops(resp["protobuf"], rctx, errors)
             elif action == "script":
@@ -1079,7 +1293,7 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
             cases = None
 
         if isinstance(cases, dict):
-            _run_cases(cases, cases_file, plugin_dir, compiled_rules, errors)
+            _run_cases(cases, cases_file, plugin_dir, compiled_rules, errors, plugin_args)
 
     summary = (
         f"[插件] {name} ({metadata.get('name', '?')} v{metadata.get('version', '?')}): "
@@ -1114,6 +1328,7 @@ def _run_cases(
     plugin_dir: Path,
     compiled_rules: list[tuple[dict[str, Any], list[ParsedUrlPattern]]],
     errors: list[str],
+    plugin_args: dict[str, Any] | None = None,
 ) -> None:
     for idx, case in enumerate(cases.get("should_match") or []):
         phase = case.get("phase", "request")
@@ -1166,14 +1381,15 @@ def _run_cases(
             )
 
     for idx, case in enumerate(cases.get("script_cases") or []):
+        phase = case.get("phase", "response")
         matched = _find_matching_rule(
             compiled_rules,
             case,
-            "response",
+            phase,
             include_disabled=bool(case.get("include_disabled", False)),
         )
         if matched is None:
-            errors.append(f"{cases_file}:script_cases[{idx}]: 未命中任何响应脚本规则 ({case.get('url')})")
+            errors.append(f"{cases_file}:script_cases[{idx}]: 未命中任何 {phase} 脚本规则 ({case.get('url')})")
             continue
         if matched.get("action") != "script" or not matched.get("js"):
             errors.append(f"{cases_file}:script_cases[{idx}]: 命中的规则 {matched.get('name')!r} 不是 script 动作")
@@ -1183,9 +1399,36 @@ def _run_cases(
             errors.append(f"{cases_file}:script_cases[{idx}]: 无法定位本地脚本文件 {matched.get('js')!r}")
             continue
         try:
-            out = _run_js_response_script(js_path, case, case["input_json"])
+            out = _run_js_script(js_path, case, phase, plugin_args)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{cases_file}:script_cases[{idx}]: JS 执行失败: {exc}")
+            continue
+        if case.get("expect_output_empty"):
+            if out != {}:
+                errors.append(
+                    f"{cases_file}:script_cases[{idx}] ({case.get('name', matched.get('name'))}): "
+                    f"预期返回空对象 {{}}，实际: {json.dumps(out, ensure_ascii=False)}"
+                )
+            continue
+        if "expect_response_status" in case or "expect_response_json" in case:
+            resp = out.get("response") if isinstance(out, dict) else None
+            if not isinstance(resp, dict):
+                errors.append(
+                    f"{cases_file}:script_cases[{idx}] ({case.get('name', matched.get('name'))}): "
+                    f"预期返回本地 response 对象，实际: {json.dumps(out, ensure_ascii=False)}"
+                )
+                continue
+            if "expect_response_status" in case and resp.get("status") != case["expect_response_status"]:
+                errors.append(
+                    f"{cases_file}:script_cases[{idx}]: response.status 预期 {case['expect_response_status']}，实际 {resp.get('status')}"
+                )
+            if "expect_response_json" in case:
+                actual = json.loads(resp.get("body", ""))
+                expected = json.loads(case["expect_response_json"])
+                if actual != expected:
+                    errors.append(
+                        f"{cases_file}:script_cases[{idx}]: response.body JSON 不符。\n  预期: {json.dumps(expected, ensure_ascii=False)}\n  实际: {json.dumps(actual, ensure_ascii=False)}"
+                    )
             continue
         actual_body = out.get("body", case["input_json"])
         actual = json.loads(actual_body)

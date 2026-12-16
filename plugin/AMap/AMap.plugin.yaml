@@ -57,18 +57,6 @@ rewrites:
     when:
       status: 200
       content-type: application/json
-    action: modify-response
-    response:
-      json:
-        - op: require-equals
-          path: /code
-          equals: 1
-        - op: require-array
-          path: /data/noticeList
-        - op: filter-where
-          path: /data/noticeList
-          predicate:
-            test: any
-            conditions:
-              - {test: in, field: /type, values: [ad, promotion, marketing]}
-              - {test: non-empty-object, field: /adInfo}
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AMap/amap_response.js
+    js-ttl: 3600
