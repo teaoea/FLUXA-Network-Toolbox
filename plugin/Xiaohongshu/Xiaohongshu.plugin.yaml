@@ -1,7 +1,19 @@
 # name: 小红书去广告
-# description: 移除小红书开屏广告、首页发现流推广笔记、搜索结果广告及独立广告素材加载
-# version: 1.0.0
+# description: 移除小红书开屏广告、首页发现流推广笔记、搜索结果广告及独立广告素材加载，支持搜索广告开关与关键词屏蔽
+# version: 1.1.0
 # license: MIT
+
+fluxa:
+  - type: switch
+    name: 移除搜索结果广告
+    description: 过滤搜索结果中的商业推广笔记
+    default: true
+
+  - type: input
+    name: 屏蔽关键词
+    description: 隐藏发现流与搜索结果中标题命中关键词的笔记
+    placeholder: 输入笔记标题关键词
+    default: []
 
 mitm:
   enabled: true
