@@ -67,14 +67,14 @@
   }
 
   const provider = readSelect("模型协议", "openai").toLowerCase();
-  const model = readInput("模型名称") || "gpt-4o";
+  const model = readInput("模型名称") || "DeepSeek-v4.1";
   const systemPrompt = readInput("系统提示词");
   const defaultBase =
     provider === "anthropic"
       ? "https://api.anthropic.com/v1/messages"
       : provider === "gemini"
         ? "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent"
-        : "https://api.openai.com/v1/chat/completions";
+        : "https://api.deepseek.com/chat/completions";
   const configuredBase = readInput("API 地址");
   const endpoint = configuredBase || defaultBase;
 
