@@ -113,3 +113,23 @@ script_cases:
     include_disabled: true
     input_json: '{"code":0,"data":[{"type":"history","title":"历史"},{"type":"trending","title":"热搜"},{"type":"recommend","title":"猜你想搜"}]}'
     expected_json: '{"code":0,"data":[{"type":"history","title":"历史"}]}'
+  - name: 推荐流按屏蔽关键词控件过滤命中标题或 UP 主的卡片
+    url: https://app.bilibili.com/x/v2/feed/index
+    method: GET
+    status: 200
+    content-type: application/json
+    controls:
+      input:
+        屏蔽关键词: ["带货"]
+    input_json: '{"code":0,"data":{"items":[{"id":1,"title":"科普视频","args":{"up_name":"普通UP"}},{"id":2,"title":"好物带货专场","args":{"up_name":"某主播"}}]}}'
+    expected_json: '{"code":0,"data":{"items":[{"id":1,"title":"科普视频","args":{"up_name":"普通UP"}}]}}'
+  - name: 关闭评论区顶部广告开关时原样保留评论区响应
+    url: https://api.bilibili.com/x/v2/reply/wbi/main?oid=170001
+    method: GET
+    status: 200
+    content-type: application/json
+    controls:
+      switch:
+        移除评论区顶部广告: false
+    input_json: '{"code":0,"data":{"top":{"ad":{"id":9},"upper":{"rpid":1}},"replies":[{"rpid":10}]}}'
+    expect_output_empty: true

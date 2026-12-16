@@ -1,7 +1,24 @@
 # name: 哔哩哔哩去广告
-# description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告、视频详情页横幅与相关推荐广告（含 gRPC 与 JSON）、评论区广告，支持可选隐藏搜索发现页热搜与推荐
-# version: 1.1.0
+# description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告、视频详情页横幅与相关推荐广告（含 gRPC 与 JSON）、评论区广告，支持关键词屏蔽与分项控制
+# version: 1.2.0
 # license: MIT
+
+fluxa:
+  - type: switch
+    name: 移除首页横幅广告
+    description: 过滤首页推荐流顶部轮播横幅中的广告项
+    default: true
+
+  - type: switch
+    name: 移除评论区顶部广告
+    description: 清理评论区置顶商业推广与广告
+    default: true
+
+  - type: input
+    name: 屏蔽关键词
+    description: 隐藏首页推荐流中标题或 UP 主命中关键词的视频卡片
+    placeholder: 输入标题或 UP 主关键词
+    default: []
 
 mitm:
   enabled: true
