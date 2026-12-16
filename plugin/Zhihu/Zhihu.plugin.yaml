@@ -1,6 +1,5 @@
 # name: 知乎去广告
 # description: 移除知乎客户端开屏广告、首页推荐流广告、问题回答列表广告及评论区推广
-# icon: ./icon.png
 # version: 1.0.0
 # license: MIT
 
@@ -38,7 +37,6 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/zhihu_response.js
-    js-ttl: 3600
 
   - name: 问题回答列表广告
     url:
@@ -51,7 +49,6 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/zhihu_response.js
-    js-ttl: 3600
 
   - name: 评论区广告
     url:
@@ -64,4 +61,3 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/zhihu_response.js
-    js-ttl: 3600

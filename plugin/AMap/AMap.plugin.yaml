@@ -1,6 +1,5 @@
 # name: 高德地图去广告
 # description: 移除高德地图开屏广告、阿里妈妈推广素材、首页运营横幅及推广浮窗通知
-# icon: ./icon.png
 # version: 1.0.0
 # license: MIT
 
@@ -59,4 +58,3 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AMap/amap_response.js
-    js-ttl: 3600

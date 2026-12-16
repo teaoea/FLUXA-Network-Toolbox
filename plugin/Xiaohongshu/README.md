@@ -61,5 +61,3 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaoh
 | --- | --- |
 | `GET https://edith.xiaohongshu.com/api/sns/v2/system_service/splash_config` | 命中「开屏广告配置」，返回预设响应 |
 | `GET https://edith.xiaohongshu.com/api/sns/v1/note/feed` | 笔记详情查询保持原样 |
-
-[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。

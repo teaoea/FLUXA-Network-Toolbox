@@ -18,7 +18,6 @@ class ValidatePluginsTests(unittest.TestCase):
         yaml_text = (
             "# name: 示例插件\n"
             "# description: 去除开屏广告\n"
-            "# icon: ./icon.png\n"
             "# version: 1.0.0\n"
             "\n"
             "mitm:\n"
@@ -28,21 +27,18 @@ class ValidatePluginsTests(unittest.TestCase):
         meta = vp.parse_plugin_metadata(yaml_text)
         self.assertEqual(meta["name"], "示例插件")
         self.assertEqual(meta["description"], "去除开屏广告")
-        self.assertEqual(meta["icon"], "./icon.png")
         self.assertEqual(meta["version"], "1.0.0")
 
     def test_bang_style_metadata_supported(self) -> None:
-        yaml_text = "#!name=测试\n#!desc=描述\n#!icon=./icon.png\nmitm:\n  enabled: true\n"
+        yaml_text = "#!name=测试\n#!desc=描述\nmitm:\n  enabled: true\n"
         meta = vp.parse_plugin_metadata(yaml_text)
         self.assertEqual(meta["name"], "测试")
         self.assertEqual(meta["description"], "描述")
-        self.assertEqual(meta["icon"], "./icon.png")
 
     def test_forbids_unsafe_mitm_flags(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             pdir = Path(tmp) / "BadPlugin"
             pdir.mkdir()
-            (pdir / "icon.png").write_bytes(vp.PNG_MAGIC + b"\x00" * 16)
             (pdir / "README.md").write_text(
                 "受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
             )
@@ -50,7 +46,6 @@ class ValidatePluginsTests(unittest.TestCase):
             (pdir / "BadPlugin.plugin.yaml").write_text(
                 "# name: Bad\n"
                 "# description: Bad\n"
-                "# icon: ./icon.png\n"
                 "mitm:\n"
                 "  enabled: true\n"
                 "  skip-server-cert-verify: true\n"
@@ -74,7 +69,6 @@ class ValidatePluginsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             pdir = Path(tmp) / "Uncovered"
             pdir.mkdir()
-            (pdir / "icon.png").write_bytes(vp.PNG_MAGIC + b"\x00" * 16)
             (pdir / "README.md").write_text(
                 "受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
             )
@@ -82,7 +76,6 @@ class ValidatePluginsTests(unittest.TestCase):
             (pdir / "Uncovered.plugin.yaml").write_text(
                 "# name: Uncovered\n"
                 "# description: Desc\n"
-                "# icon: ./icon.png\n"
                 "mitm:\n"
                 "  enabled: true\n"
                 "  hosts:\n"
@@ -98,65 +91,22 @@ class ValidatePluginsTests(unittest.TestCase):
             errs, _ = vp.validate_plugin_dir(pdir)
             self.assertTrue(any("未包含在 mitm.hosts 中" in e for e in errs))
 
-    def test_json_filter_where_and_nested(self) -> None:
-        doc = {
-            "code": 0,
-            "data": {
-                "items": [
-                    {"id": 1, "is_ad": True},
-                    {"id": 2, "title": "normal"},
-                    {
-                        "id": 3,
-                        "card_type": "banner_v8",
-                        "card_goto": "banner",
-                        "banner_item": [{"type": "ad"}, {"type": "normal"}],
-                    },
-                    {
-                        "id": 4,
-                        "card_type": "banner_v8",
-                        "card_goto": "banner",
-                        "banner_item": [{"type": "ad"}],
-                    },
-                ]
-            },
-        }
-        ops = [
-            {"op": "require-equals", "path": "/code", "equals": 0},
-            {"op": "require-array", "path": "/data/items"},
-            {
-                "op": "filter-where",
-                "path": "/data/items",
-                "predicate": {"test": "in", "field": "/is_ad", "values": [True, 1, "1"]},
-            },
-            {
-                "op": "filter-nested",
-                "path": "/data/items",
-                "within": "/banner_item",
-                "when": {
-                    "test": "all",
-                    "conditions": [
-                        {"test": "in", "field": "/card_type", "values": ["banner_v8"]},
-                        {"test": "in", "field": "/card_goto", "values": ["banner"]},
-                    ],
-                },
-                "predicate": {"test": "in", "field": "/type", "values": ["ad"]},
-            },
-            {
-                "op": "filter-where",
-                "path": "/data/items",
-                "predicate": {
-                    "test": "all",
-                    "conditions": [
-                        {"test": "in", "field": "/card_type", "values": ["banner_v8"]},
-                        {"test": "in", "field": "/card_goto", "values": ["banner"]},
-                        {"test": "empty-array", "field": "/banner_item"},
-                    ],
-                },
-            },
-        ]
-        result = vp.apply_json_ops(doc, ops)
-        self.assertEqual([item["id"] for item in result["data"]["items"]], [2, 3])
-        self.assertEqual(result["data"]["items"][1]["banner_item"], [{"type": "normal"}])
+    def test_rewrite_fields_are_action_specific(self) -> None:
+        for rule, valid in [
+            ({"action": "respond", "response": {"body": {"text": "ok"}}}, True),
+            ({"action": "proxy", "when": {"method": "GET"}}, True),
+            ({"action": "script", "js": "script.js", "js-ttl": 60}, False),
+            ({"action": "proxy", "enable": False, "typo": 1}, False),
+            ({"action": "proxy", "when": {"all": []}}, False),
+            ({"action": "proxy", "when": {"request-body": {}}}, False),
+            ({"action": "modify-request", "request": {"path-regex": "x"}}, False),
+            ({"action": "modify-request", "request": {"method": "PUT"}}, False),
+            ({"action": "modify-response", "response": {"body": {"text": "x"}}}, False),
+        ]:
+            with self.subTest(rule=rule):
+                errors: list[str] = []
+                vp._validate_rewrite_fields(rule, "rule", errors)
+                self.assertEqual(not errors, valid, errors)
 
     def test_protobuf_validation_rejects_invalid_field_number(self) -> None:
         errors: list[str] = []
@@ -180,7 +130,6 @@ class ValidatePluginsTests(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 pdir = Path(tmp) / "RemovedDsl"
                 pdir.mkdir()
-                (pdir / "icon.png").write_bytes(vp.PNG_MAGIC + b"\x00" * 16)
                 (pdir / "README.md").write_text(
                     "受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
                 )
@@ -188,7 +137,6 @@ class ValidatePluginsTests(unittest.TestCase):
                 (pdir / "RemovedDsl.plugin.yaml").write_text(
                     "# name: RemovedDsl\n"
                     "# description: Desc\n"
-                    "# icon: ./icon.png\n"
                     "mitm:\n"
                     "  enabled: true\n"
                     "  hosts:\n"

@@ -62,5 +62,3 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taoba
 | --- | --- |
 | `GET https://guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.splash.awesome.get/1.0/` | 命中「开屏广告」，返回预设响应 |
 | `POST https://trade-acs.m.taobao.com/gw/mtop.trade.order.build/4.0/` | 订单创建保持原样 |
-
-[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。

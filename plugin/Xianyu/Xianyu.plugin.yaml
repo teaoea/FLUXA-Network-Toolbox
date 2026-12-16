@@ -1,6 +1,5 @@
 # name: 闲鱼去广告
 # description: 移除闲鱼客户端开屏广告、首页弹窗推广、信息流广告卡片及搜索结果推广商品
-# icon: ./icon.png
 # version: 1.0.0
 # license: MIT
 
@@ -59,7 +58,6 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xianyu/xianyu_response.js
-    js-ttl: 3600
 
   - name: 搜索结果推广商品
     url:
@@ -73,4 +71,3 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xianyu/xianyu_response.js
-    js-ttl: 3600

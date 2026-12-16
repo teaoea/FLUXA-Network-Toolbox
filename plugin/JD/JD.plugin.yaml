@@ -1,6 +1,5 @@
 # name: 京东去广告
 # description: 移除京东客户端开屏广告、独立广告与推广追踪请求、首页推荐流广告及搜索推广商品
-# icon: ./icon.png
 # version: 1.0.0
 # license: MIT
 
@@ -57,7 +56,6 @@ rewrites:
           functionId: uniformRecommend
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/JD/jd_response.js
-    js-ttl: 3600
 
   - name: 搜索结果推广商品
     url:
@@ -72,4 +70,3 @@ rewrites:
           functionId: search
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/JD/jd_response.js
-    js-ttl: 3600

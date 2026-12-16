@@ -63,5 +63,3 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilib
 | --- | --- |
 | `GET https://app.bilibili.com/x/v2/splash/list?mobi_app=iphone` | 命中「常规开屏广告」，返回预设响应 |
 | `POST https://passport.bilibili.com/x/passport-login/web/login` | 账号登录保持原样 |
-
-[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。

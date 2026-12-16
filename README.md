@@ -92,4 +92,4 @@ python3 scripts/validate_plugins.py
 
 ## 许可与署名
 
-自有规则、插件配置、脚本及自绘图标采用 [MIT 许可](LICENSE)。图标来源和商标使用范围见[第三方声明](licence/THIRD_PARTY_NOTICES.md)。品牌与商标归各自权利人所有。FLUXA 官方安装包遵循发行方的许可。
+自有规则、插件配置及脚本采用 [MIT 许可](LICENSE)。商标与第三方权利说明见[第三方声明](licence/THIRD_PARTY_NOTICES.md)。品牌与商标归各自权利人所有。FLUXA 官方安装包遵循发行方的许可。

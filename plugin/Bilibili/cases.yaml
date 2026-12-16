@@ -77,13 +77,13 @@ script_cases:
     content-type: application/json
     input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":0,"data":{"items":[{"id":1,"title":"普通视频","unknown":9007199254740993},{"id":2,"is_ad":true},{"id":3,"ad_info":{"creative_id":9}},{"id":4,"card_type":"cm_v2","card_goto":"ad_av"},{"id":5,"card_type":"banner_v8","card_goto":"banner","banner_item":[{"id":10,"type":"ad"},{"id":11,"type":"normal"}]},{"id":6,"card_type":"banner_v8","card_goto":"banner","banner_item":[{"id":12,"type":"ad"}]}]}}'
     expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":0,"data":{"items":[{"id":1,"title":"普通视频","unknown":9007199254740993},{"id":5,"card_type":"banner_v8","card_goto":"banner","banner_item":[{"id":11,"type":"normal"}]}]}}'
-  - name: 转义字符串与大整数占位符冲突时保留原文
+  - name: 普通字符串保持原值且广告仍能过滤
     url: https://app.bilibili.com/x/v2/feed/index
     method: GET
     status: 200
     content-type: application/json
     input_json: '{"code":0,"data":{"items":[{"id":"\u005f_FLUXA_BIGINT_123__"},{"is_ad":true}]}}'
-    expected_json: '{"code":0,"data":{"items":[{"id":"\u005f_FLUXA_BIGINT_123__"},{"is_ad":true}]}}'
+    expected_json: '{"code":0,"data":{"items":[{"id":"\u005f_FLUXA_BIGINT_123__"}]}}'
   - name: 视频详情页 JSON 移除播放器下方横幅与相关推荐广告
     url: https://app.bilibili.com/x/v2/view?aid=170001
     method: GET

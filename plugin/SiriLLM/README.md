@@ -48,5 +48,3 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriL
 
 - 预期命中：`POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` 与 `POST https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/completions_pro` 均命中请求脚本；未配置 `api_key` 时脚本返回 `{}` 原样透传。
 - 应保持原样：`GET https://dashscope.aliyuncs.com/api/v1/tasks/123456` 不命中任何改写规则。
-
-[图标](icon.png)由本项目自绘（MIT），详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。

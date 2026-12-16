@@ -1,6 +1,5 @@
 # name: YouTube 去广告
 # description: 移除 YouTube 视频流广告位（Protobuf 与 JSON）、插播广告接口、首页/搜索/播放页推广卡片，并开启后台播放与画中画
-# icon: ./icon.png
 # version: 1.1.0
 # license: MIT
 
@@ -95,4 +94,3 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTube/youtube_response.js
-    js-ttl: 3600

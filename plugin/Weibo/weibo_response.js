@@ -3,29 +3,18 @@
     return {};
   }
   const raw = input.body;
-  const tag = "__FLUXA_BIGINT_";
-  // JSON 字符串和键可以用 Unicode 转义拼出占位符，遇到冲突时保留原文。
-  if (raw.includes(tag) || (raw.includes("\\u") &&
-      raw.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16))).includes(tag))) {
-    return {};
-  }
-  const safeJson = raw.replace(
-    /"(?:\\.|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/g,
-    (m) => {
-      if (m[0] === '"' || m.indexOf(".") !== -1 || m.indexOf("e") !== -1 || m.indexOf("E") !== -1) {
-        return m;
-      }
-      if (m.length >= 16 && String(Number(m)) !== m) {
-        return '"' + tag + m + '__"';
-      }
-      return m;
-    }
-  );
-  const stringifyExact = (obj) =>
-    JSON.stringify(obj).replace(/"__FLUXA_BIGINT_(-?\d+)__"/g, "$1");
+  // 常规正文使用快速路径。大整数从原始字面量读取，写回时保持数字类型。
+  const exact = /\d{16}/.test(raw);
+  const stringifyExact = obj => exact
+    ? JSON.stringify(obj, (_, v) => typeof v === "bigint" ? JSON.rawJSON(String(v)) : v)
+    : JSON.stringify(obj);
   let doc;
   try {
-    doc = JSON.parse(safeJson);
+    doc = exact ? JSON.parse(raw, (_, v, ctx) => {
+      if (typeof v !== "number" || Number.isSafeInteger(v)) return v;
+      if (!ctx || typeof ctx.source !== "string") throw new Error("Missing JSON source");
+      return /^-?\d+$/.test(ctx.source) ? BigInt(ctx.source) : JSON.rawJSON(ctx.source);
+    }) : JSON.parse(raw);
   } catch (_) {
     return {};
   }

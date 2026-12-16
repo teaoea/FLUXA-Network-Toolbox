@@ -1,6 +1,5 @@
 # name: 网易云音乐去广告
 # description: 移除网易云音乐开屏广告、广告素材加载、广告上报请求及首页发现页广告横幅
-# icon: ./icon.png
 # version: 1.0.0
 # license: MIT
 
@@ -67,4 +66,3 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/netease_response.js
-    js-ttl: 3600

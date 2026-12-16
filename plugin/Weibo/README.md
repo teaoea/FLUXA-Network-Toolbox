@@ -61,5 +61,3 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Weibo
 | --- | --- |
 | `GET https://sdkapp.uve.weibo.com/interface/sdk/sdkad.php?a=1` | 命中「开屏广告（SDK）」，返回预设响应 |
 | `GET https://api.weibo.cn/2/account/profile/basic` | 个人资料查询保持原样 |
-
-[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。

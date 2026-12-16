@@ -1,6 +1,5 @@
 # name: 淘宝去广告
 # description: 移除淘宝移动端开屏广告、行为埋点追踪、首页弹窗开屏配置及搜索结果推广商品
-# icon: ./icon.png
 # version: 1.0.0
 # license: MIT
 
@@ -54,7 +53,6 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/taobao_response.js
-    js-ttl: 3600
 
   - name: 搜索结果推广商品
     url:
@@ -68,4 +66,3 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/taobao_response.js
-    js-ttl: 3600

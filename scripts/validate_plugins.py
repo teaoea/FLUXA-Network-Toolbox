@@ -9,7 +9,6 @@
 from __future__ import annotations
 
 import argparse
-import copy
 import json
 import re
 import shutil
@@ -20,7 +19,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
-PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 REPO_RAW_PREFIX = "https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/"
 
 
@@ -70,7 +68,6 @@ def _run_js_script(
     mock_js = json.dumps(mock_http, ensure_ascii=False) if mock_http is not None else "null"
     preamble = (
         f"const __args = Object.freeze({args_js});"
-        "globalThis.args = __args; globalThis.$argument = __args;"
         f"const __mock = {mock_js};"
         "const __req = (opts) => {"
         "  if (!__mock) return Object.freeze({ok:false,status:0,headers:[],body:'',error:'permission_denied'});"
@@ -79,8 +76,9 @@ def _run_js_script(
         "  return Object.freeze({ok:true,status:Number(__mock.status||200),headers:__mock.headers||[],body:String(__mock.body||''),error:null});"
         "};"
         "const __short = (m) => (u, o) => __req(typeof u === 'string' ? Object.assign({}, o||{}, {url:u, method:m}) : Object.assign({}, u||{}, {method:m}));"
-        "globalThis.http = Object.freeze({request:__req,get:__short('GET'),post:__short('POST'),put:__short('PUT'),delete:__short('DELETE'),patch:__short('PATCH')});"
+        "const __http = Object.freeze({request:__req,get:__short('GET'),post:__short('POST'),put:__short('PUT'),delete:__short('DELETE'),patch:__short('PATCH')});"
     )
+    preamble += "Object.defineProperty(globalThis,'$fluxa',{value:Object.freeze({args:__args,http:__http})});"
     if shutil.which("node"):
         runner = f"{preamble} const fn = ({source}); const out = fn({payload_js}); process.stdout.write(JSON.stringify(out));"
         proc = subprocess.run(["node", "-e", runner], capture_output=True, text=True, check=True)
@@ -90,12 +88,11 @@ def _run_js_script(
         proc = subprocess.run(["osascript", "-l", "JavaScript", "-e", runner], capture_output=True, text=True, check=True)
         return json.loads(proc.stdout.strip())
     raise RuntimeError("未找到 node 或 osascript JavaScript 运行时，无法执行 script_cases")
-REQUIRED_METADATA_KEYS = ("name", "description", "icon")
+REQUIRED_METADATA_KEYS = ("name", "description")
 METADATA_ALIASES = {
     "name": "name",
     "description": "description",
     "desc": "description",
-    "icon": "icon",
     "author": "author",
     "version": "version",
     "homepage": "homepage",
@@ -108,34 +105,10 @@ METADATA_ALIASES = {
 
 ALLOWED_TOP_KEYS = frozenset({"mitm", "permissions", "arguments", "rewrites"})
 ALLOWED_ACTIONS = frozenset(
-    {"respond", "reject", "abort", "modify-request", "modify-response", "redirect", "pass", "script"}
+    {"direct", "proxy", "respond", "reject", "abort", "modify-request", "modify-response", "redirect", "pass", "script"}
 )
-REQUEST_ONLY_ACTIONS = frozenset({"respond", "reject", "abort", "modify-request", "redirect"})
+REQUEST_ONLY_ACTIONS = frozenset({"direct", "proxy", "respond", "reject", "abort", "modify-request", "redirect"})
 RESPONSE_ONLY_ACTIONS = frozenset({"modify-response"})
-ALLOWED_JSON_OPS = frozenset(
-    {
-        "require-equals",
-        "require-array",
-        "remove",
-        "set",
-        "filter",
-        "filter-where",
-        "filter-nested",
-        "keep-where",
-        "apply-where",
-        "copy",
-        "move",
-        "default",
-        "deduplicate",
-        "take",
-        "append-if-missing",
-        "filter-script",
-        "transform-script",
-    }
-)
-ALLOWED_PREDICATES = frozenset(
-    {"all", "any", "not", "in", "non-empty-object", "empty-array", "exists", "type", "number"}
-)
 HOST_LABEL_RE = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
 
 
@@ -577,189 +550,6 @@ def url_pattern_matches(pat: ParsedUrlPattern, url: str) -> bool:
     return _wildcard_path_matches(pat.path_pattern, path)
 
 
-def _decode_pointer(pointer: str) -> list[str]:
-    if pointer == "":
-        return []
-    if not pointer.startswith("/"):
-        raise ValueError(f"非法 JSON Pointer: {pointer!r}")
-    return [seg.replace("~1", "/").replace("~0", "~") for seg in pointer[1:].split("/")]
-
-
-_MISSING = object()
-
-
-def _json_get(doc: Any, pointer: str) -> Any:
-    cur = doc
-    for seg in _decode_pointer(pointer):
-        if isinstance(cur, dict) and seg in cur:
-            cur = cur[seg]
-        elif isinstance(cur, list) and seg.isdigit():
-            idx = int(seg)
-            if 0 <= idx < len(cur):
-                cur = cur[idx]
-            else:
-                return _MISSING
-        else:
-            return _MISSING
-    return cur
-
-
-def _json_remove(doc: Any, pointer: str) -> bool:
-    segs = _decode_pointer(pointer)
-    if not segs:
-        return False
-    cur = doc
-    for seg in segs[:-1]:
-        if isinstance(cur, dict) and seg in cur:
-            cur = cur[seg]
-        elif isinstance(cur, list) and seg.isdigit() and 0 <= int(seg) < len(cur):
-            cur = cur[int(seg)]
-        else:
-            return False
-    last = segs[-1]
-    if isinstance(cur, dict) and last in cur:
-        del cur[last]
-        return True
-    if isinstance(cur, list) and last.isdigit() and 0 <= int(last) < len(cur):
-        cur.pop(int(last))
-        return True
-    return False
-
-
-def _json_set(doc: Any, pointer: str, value: Any) -> bool:
-    segs = _decode_pointer(pointer)
-    if not segs:
-        return False
-    cur = doc
-    for seg in segs[:-1]:
-        if isinstance(cur, dict) and seg in cur:
-            cur = cur[seg]
-        elif isinstance(cur, list) and seg.isdigit() and 0 <= int(seg) < len(cur):
-            cur = cur[int(seg)]
-        else:
-            return False
-    last = segs[-1]
-    if isinstance(cur, dict):
-        cur[last] = copy.deepcopy(value)
-        return True
-    if isinstance(cur, list) and last.isdigit() and 0 <= int(last) < len(cur):
-        cur[int(last)] = copy.deepcopy(value)
-        return True
-    return False
-
-
-def _strict_scalar_eq(a: Any, b: Any) -> bool:
-    if type(a) is bool or type(b) is bool:
-        return type(a) is type(b) and a == b
-    return a == b
-
-
-def eval_predicate(pred: dict[str, Any], item: Any) -> bool:
-    test = pred.get("test")
-    if test == "all":
-        return all(eval_predicate(c, item) for c in pred["conditions"])
-    if test == "any":
-        return any(eval_predicate(c, item) for c in pred["conditions"])
-    if test == "not":
-        return not eval_predicate(pred["condition"], item)
-    field = pred.get("field", "")
-    val = _json_get(item, field)
-    if test == "exists":
-        return val is not _MISSING
-    if val is _MISSING:
-        return False
-    if test == "in":
-        return any(_strict_scalar_eq(val, v) for v in pred["values"])
-    if test == "non-empty-object":
-        return isinstance(val, dict) and len(val) > 0
-    if test == "empty-array":
-        return isinstance(val, list) and len(val) == 0
-    if test == "type":
-        expected = pred["kind"]
-        type_map = {
-            "null": val is None,
-            "boolean": isinstance(val, bool),
-            "number": isinstance(val, (int, float)) and not isinstance(val, bool),
-            "string": isinstance(val, str),
-            "array": isinstance(val, list),
-            "object": isinstance(val, dict),
-        }
-        return type_map.get(expected, False)
-    raise ValueError(f"不支持的谓词类型: {test!r}")
-
-
-def apply_json_ops(doc: Any, ops: list[dict[str, Any]]) -> Any:
-    draft = copy.deepcopy(doc)
-    for action in ops:
-        op = action["op"]
-        if op == "require-equals":
-            val = _json_get(draft, action["path"])
-            if val is _MISSING or not _strict_scalar_eq(val, action["equals"]):
-                return copy.deepcopy(doc)
-        elif op == "require-array":
-            val = _json_get(draft, action["path"])
-            if not isinstance(val, list):
-                return copy.deepcopy(doc)
-        elif op == "remove":
-            _json_remove(draft, action["path"])
-        elif op == "set":
-            _json_set(draft, action["path"], action["value"])
-        elif op == "filter":
-            arr = _json_get(draft, action["path"])
-            if arr is _MISSING:
-                continue
-            if not isinstance(arr, list):
-                return copy.deepcopy(doc)
-            field = action.get("field", "")
-            target = action["equals"]
-            kept = [
-                item
-                for item in arr
-                if not (
-                    (v := _json_get(item, field)) is not _MISSING
-                    and _strict_scalar_eq(v, target)
-                )
-            ]
-            _json_set(draft, action["path"], kept)
-        elif op == "filter-where":
-            arr = _json_get(draft, action["path"])
-            if arr is _MISSING:
-                continue
-            if not isinstance(arr, list):
-                return copy.deepcopy(doc)
-            pred = action["predicate"]
-            kept = [item for item in arr if not eval_predicate(pred, item)]
-            _json_set(draft, action["path"], kept)
-        elif op == "keep-where":
-            arr = _json_get(draft, action["path"])
-            if arr is _MISSING:
-                continue
-            if not isinstance(arr, list):
-                return copy.deepcopy(doc)
-            pred = action["predicate"]
-            kept = [item for item in arr if eval_predicate(pred, item)]
-            _json_set(draft, action["path"], kept)
-        elif op == "filter-nested":
-            arr = _json_get(draft, action["path"])
-            if arr is _MISSING:
-                continue
-            if not isinstance(arr, list):
-                return copy.deepcopy(doc)
-            when_pred = action.get("when")
-            within = action["within"]
-            pred = action["predicate"]
-            for parent in arr:
-                if when_pred and not eval_predicate(when_pred, parent):
-                    continue
-                sub = _json_get(parent, within)
-                if isinstance(sub, list):
-                    kept = [child for child in sub if not eval_predicate(pred, child)]
-                    _json_set(parent, within, kept)
-        else:
-            raise ValueError(f"离线执行暂未覆盖的 JSON 动作: {op!r}")
-    return draft
-
-
 def match_when(when: dict[str, Any] | None, req: dict[str, Any], phase: str) -> bool:
     if not when:
         return True
@@ -781,14 +571,13 @@ def match_when(when: dict[str, Any] | None, req: dict[str, Any], phase: str) -> 
         for k in when["query"].get("exists") or []:
             if k not in parsed_q:
                 return False
-    if "all" in when:
-        if not all(match_when(sub, req, phase) for sub in when["all"]):
+    for field in ("request-headers", "response-headers"):
+        if field not in when:
+            continue
+        headers = {name.lower(): val for name, val in req.get(field, {}).items()}
+        if any(name.lower() not in headers for name in when[field].get("exists", [])):
             return False
-    if "any" in when:
-        if not any(match_when(sub, req, phase) for sub in when["any"]):
-            return False
-    if "not" in when:
-        if match_when(when["not"], req, phase):
+        if any(headers.get(k.lower()) != v for k, v in when[field].get("equals", {}).items()):
             return False
     return True
 
@@ -967,31 +756,6 @@ def _validate_arguments(args: Any, plugin_file: Path, errors: list[str]) -> dict
     return defaults
 
 
-def _validate_predicate(pred: Any, ctx: str, errors: list[str]) -> None:
-    if not isinstance(pred, dict):
-        errors.append(f"{ctx}: predicate 必须为映射")
-        return
-    test = pred.get("test")
-    if test not in ALLOWED_PREDICATES:
-        errors.append(f"{ctx}: 不支持的 predicate.test: {test!r}")
-        return
-    if test in ("all", "any"):
-        conds = pred.get("conditions")
-        if not isinstance(conds, list) or not conds:
-            errors.append(f"{ctx}: {test} 必须提供非空 conditions 列表")
-        else:
-            for idx, c in enumerate(conds):
-                _validate_predicate(c, f"{ctx}.{test}[{idx}]", errors)
-    elif test == "not":
-        _validate_predicate(pred.get("condition"), f"{ctx}.not", errors)
-    elif test == "in":
-        if "field" not in pred or not isinstance(pred.get("values"), list) or not pred["values"]:
-            errors.append(f"{ctx}: in 谓词必须包含 field 与非空 values 列表")
-    elif test in ("non-empty-object", "empty-array", "exists"):
-        if "field" not in pred:
-            errors.append(f"{ctx}: {test} 谓词必须包含 field")
-
-
 ALLOWED_PROTOBUF_FORMATS = frozenset({"message", "grpc", "grpc-stream"})
 ALLOWED_PROTOBUF_KEYS = frozenset(
     {"format", "remove-fields", "remove-paths", "set-fields", "filter-messages"}
@@ -1043,6 +807,8 @@ def _validate_protobuf_ops(pb: Any, ctx: str, errors: list[str]) -> None:
                 if not isinstance(item, dict):
                     errors.append(f"{sctx}: 必须为映射")
                     continue
+                if item.keys() - {"path", "value"}:
+                    errors.append(f"{sctx}: 包含不支持的字段")
                 path = item.get("path")
                 if not isinstance(path, list) or not path or not all(_is_valid_proto_field(n) for n in path):
                     errors.append(f"{sctx}.path: 必须为非空合法字段号列表")
@@ -1062,41 +828,47 @@ def _validate_protobuf_ops(pb: Any, ctx: str, errors: list[str]) -> None:
         if not isinstance(fm, list):
             errors.append(f"{ctx}.protobuf.filter-messages: 必须为列表")
         elif fm:
+            for index, entry in enumerate(fm):
+                if not isinstance(entry, dict) or set(entry) != {"path", "field", "equals", "mode"}:
+                    errors.append(f"{ctx}.protobuf.filter-messages[{index}]: 字段不完整或含未知字段")
             has_action = True
     if not has_action:
         errors.append(f"{ctx}.protobuf: 至少需声明一项 remove-fields/remove-paths/set-fields/filter-messages 动作")
 
 
-def _validate_json_ops(ops: Any, ctx: str, errors: list[str]) -> None:
-    if not isinstance(ops, list) or not ops:
-        errors.append(f"{ctx}: response.json 必须为非空动作列表")
-        return
-    seen_edit = False
-    for idx, item in enumerate(ops):
-        act_ctx = f"{ctx}.json[{idx}]"
-        if not isinstance(item, dict):
-            errors.append(f"{act_ctx}: 动作必须为映射")
+def _validate_rewrite_fields(rule: dict[str, Any], ctx: str, errors: list[str]) -> None:
+    def fields(value: Any, path: str, allowed: set[str]) -> dict[str, Any]:
+        if not isinstance(value, dict) or not value:
+            errors.append(f"{path}: 应为非空映射")
+            return {}
+        for key in value.keys() - allowed:
+            errors.append(f"{path}.{key}: 不支持的字段")
+        return value
+
+    action = rule.get("action")
+    extra = {"script": {"js"}, "reject": {"status"}, "redirect": {"status", "location"},
+             "modify-request": {"request"}, "modify-response": {"response"}, "respond": {"response"}}
+    fields(rule, ctx, {"url", "phase", "name", "enable", "when", "action"} | extra.get(action, set()))
+    if "when" in rule:
+        allowed = {"method", "query", "content-type", "request-headers"}
+        if rule.get("phase") == "response" or action == "modify-response":
+            allowed |= {"status", "response-headers"}
+        when = fields(rule["when"], ctx + ".when", allowed)
+        for key in ("request-headers", "response-headers", "query"):
+            if key in when:
+                fields(when[key], f"{ctx}.when.{key}", {"exists", "equals"})
+    for side in ("request", "response"):
+        if side not in rule:
             continue
-        op = item.get("op")
-        if op not in ALLOWED_JSON_OPS:
-            errors.append(f"{act_ctx}: 不支持的 JSON 动作 {op!r}")
-            continue
-        if op in ("require-equals", "require-array"):
-            if seen_edit:
-                errors.append(f"{act_ctx}: 前置条件 {op} 必须位于所有编辑动作之前")
-        else:
-            seen_edit = True
-        path = item.get("path")
-        if not isinstance(path, str) or (path != "" and not path.startswith("/")):
-            errors.append(f"{act_ctx}: path 必须为合法 JSON Pointer: {path!r}")
-        if op in ("filter-where", "keep-where"):
-            _validate_predicate(item.get("predicate"), act_ctx, errors)
-        elif op == "filter-nested":
-            if not isinstance(item.get("within"), str) or not str(item.get("within")).startswith("/"):
-                errors.append(f"{act_ctx}: filter-nested 必须提供合法 within JSON Pointer")
-            if "when" in item:
-                _validate_predicate(item["when"], f"{act_ctx}.when", errors)
-            _validate_predicate(item.get("predicate"), f"{act_ctx}.predicate", errors)
+        allowed = {"headers", "path", "query"} if side == "request" else {"headers", "status", "body"}
+        if action == "modify-response":
+            allowed.add("protobuf")
+        config = fields(rule[side], f"{ctx}.{side}", allowed)
+        for key in ("headers", "query"):
+            if key in config:
+                fields(config[key], f"{ctx}.{side}.{key}", {"set", "remove"})
+        if "body" in config:
+            fields(config["body"], f"{ctx}.{side}.body", {"text", "file"} if action == "respond" else {"file"})
 
 
 def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
@@ -1118,22 +890,6 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
     for req_key in REQUIRED_METADATA_KEYS:
         if not metadata.get(req_key):
             errors.append(f"{plugin_file}: 注释头缺少必填字段 '# {req_key}: ...'")
-
-    # 校验 icon 引用与 PNG 文件头
-    icon_ref = metadata.get("icon", "")
-    if icon_ref:
-        if icon_ref.startswith(("http://", "https://")):
-            errors.append(f"{plugin_file}: 图标应随插件存放并使用相对路径（如 ./icon.png），当前为 {icon_ref!r}")
-        else:
-            icon_path = (plugin_dir / icon_ref).resolve()
-            if not str(icon_path).startswith(str(plugin_dir.resolve())):
-                errors.append(f"{plugin_file}: 图标路径越出插件目录: {icon_ref!r}")
-            elif not icon_path.is_file():
-                errors.append(f"{plugin_file}: 引用的图标文件不存在: {icon_ref!r}")
-            else:
-                header = icon_path.read_bytes()[:8]
-                if header != PNG_MAGIC:
-                    errors.append(f"{icon_path}: 图标文件不是有效的 PNG")
 
     # 解析正文 YAML
     try:
@@ -1218,6 +974,10 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
 
             action = rule.get("action")
             phase = rule.get("phase")
+            if not isinstance(action, str):
+                errors.append(f"{rctx}: action 必须为字符串")
+                continue
+            _validate_rewrite_fields(rule, rctx, errors)
             if action not in ALLOWED_ACTIONS:
                 errors.append(f"{rctx}: 不支持的 action: {action!r}")
             else:
@@ -1355,29 +1115,6 @@ def _run_cases(
         if matched is not None:
             errors.append(
                 f"{cases_file}:should_not_match[{idx}]: 预期不命中但命中了规则 {matched.get('name')!r} ({case.get('url')})"
-            )
-
-    for idx, case in enumerate(cases.get("json_cases") or []):
-        matched = _find_matching_rule(
-            compiled_rules,
-            case,
-            "response",
-            include_disabled=bool(case.get("include_disabled", False)),
-        )
-        if matched is None:
-            errors.append(f"{cases_file}:json_cases[{idx}]: 未命中任何响应复写规则 ({case.get('url')})")
-            continue
-        ops = (matched.get("response") or {}).get("json")
-        if not ops:
-            errors.append(f"{cases_file}:json_cases[{idx}]: 命中的规则 {matched.get('name')!r} 不包含 response.json")
-            continue
-        inp = json.loads(case["input_json"])
-        expected = json.loads(case["expected_json"])
-        actual = apply_json_ops(inp, ops)
-        if actual != expected:
-            errors.append(
-                f"{cases_file}:json_cases[{idx}] ({case.get('name', matched.get('name'))}): "
-                f"JSON 变换结果不符。\n  预期: {json.dumps(expected, ensure_ascii=False)}\n  实际: {json.dumps(actual, ensure_ascii=False)}"
             )
 
     for idx, case in enumerate(cases.get("script_cases") or []):

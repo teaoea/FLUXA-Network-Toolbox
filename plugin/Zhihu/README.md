@@ -59,5 +59,3 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu
 | --- | --- |
 | `GET https://api.zhihu.com/commercial_api/launch_v2?start_type=cold` | 命中「开屏广告」，返回预设响应 |
 | `GET https://api.zhihu.com/people/self` | 当前账号资料查询保持原样 |
-
-[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。

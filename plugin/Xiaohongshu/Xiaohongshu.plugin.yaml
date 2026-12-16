@@ -1,6 +1,5 @@
 # name: 小红书去广告
 # description: 移除小红书开屏广告、首页发现流推广笔记、搜索结果广告及独立广告素材加载
-# icon: ./icon.png
 # version: 1.0.0
 # license: MIT
 
@@ -40,7 +39,6 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/xiaohongshu_response.js
-    js-ttl: 3600
 
   - name: 搜索结果广告
     url:
@@ -53,7 +51,6 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/xiaohongshu_response.js
-    js-ttl: 3600
 
   - name: 独立广告素材拦截
     url:

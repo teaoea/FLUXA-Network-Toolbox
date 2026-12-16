@@ -1,6 +1,5 @@
 # name: 哔哩哔哩去广告
 # description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告、视频详情页横幅与相关推荐广告（含 gRPC 与 JSON）、评论区广告，支持可选隐藏搜索发现页热搜与推荐
-# icon: ./icon.png
 # version: 1.1.0
 # license: MIT
 
@@ -64,7 +63,6 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
-    js-ttl: 3600
 
   - name: 视频详情页广告（ViewUnite gRPC）
     url:
@@ -171,7 +169,6 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
-    js-ttl: 3600
 
   - name: 评论区顶部广告（JSON）
     url:
@@ -184,7 +181,6 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
-    js-ttl: 3600
 
   - name: 隐藏搜索发现页热搜与推荐
     enable: false
@@ -200,4 +196,3 @@ rewrites:
       content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
-    js-ttl: 3600

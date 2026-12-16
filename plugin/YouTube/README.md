@@ -64,5 +64,3 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTu
 | --- | --- |
 | `GET https://googleads.g.doubleclick.net/pagead/id` | 命中「广告统计与第三方广告请求拦截」，拦截请求 |
 | `GET https://accounts.google.com/ServiceLogin` | 谷歌账号登录保持原样 |
-
-[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。

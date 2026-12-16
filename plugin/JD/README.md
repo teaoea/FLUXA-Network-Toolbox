@@ -62,5 +62,3 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/JD/jd
 | --- | --- |
 | `POST https://api.m.jd.com/client.action?functionId=start&client=apple` | 命中「开屏广告」，返回预设响应 |
 | `POST https://api.m.jd.com/client.action?functionId=cart` | 购物车保持原样 |
-
-[图标](icon.png)由本项目自绘（MIT），详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。

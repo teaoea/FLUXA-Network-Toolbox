@@ -61,5 +61,3 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/x_r
 | --- | --- |
 | `POST https://api.x.com/1.1/promoted_content/log.json` | 命中「推广曝光上报拦截」，拦截请求 |
 | `POST https://api.x.com/1.1/dm/new2.json` | 私信发送保持原样 |
-
-[图标](icon.png)用于识别对应应用，详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。

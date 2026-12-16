@@ -1,6 +1,5 @@
 # name: Apple AI 模型替换（SiriLLM）
 # description: 在受控权限下通过 MITM 拦截国行 Apple AI / Siri 云端问答与撰写请求，转发至用户自定义的 OpenAI / Claude / Gemini / DeepSeek 兼容模型接口
-# icon: ./icon.png
 # version: 1.0.0
 # license: MIT
 

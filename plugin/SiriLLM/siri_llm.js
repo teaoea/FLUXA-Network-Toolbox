@@ -1,15 +1,15 @@
 // FLUXA 受控 MITM 请求脚本：将国行 Apple AI / 第三方大模型问答请求转发至用户配置的自定义模型接口。
 // 数据流：
-// 1. 仅读取 input.body（提取用户输入消息）与只读参数 args（provider/api_base/api_key/model/system_prompt）。
+// 1. 仅读取 input.body（提取用户输入消息）与只读参数 $fluxa.args（provider/api_base/api_key/model/system_prompt）。
 // 2. 若未配置 api_key，直接返回 {} 原样透传，不影响默认服务。
-// 3. 通过 FLUXA 受控 http.post 仅向 permissions.http.allow-hosts 白名单内的目标接口发起 HTTPS 请求，
+// 3. 通过 FLUXA 受控 $fluxa.http.post 仅向 permissions.http.allow-hosts 白名单内的目标接口发起 HTTPS 请求，
 //    并将返回文本封装为原接口兼容 JSON 作为本地响应返回；不外传 Apple 账号凭据或原始请求头。
 (input) => {
   if (!input || typeof input.body !== "string" || input.body.length === 0) {
     return {};
   }
 
-  const cfg = typeof args === "object" && args ? args : {};
+  const cfg = typeof $fluxa.args === "object" && $fluxa.args ? $fluxa.args : {};
   const apiKey = typeof cfg.api_key === "string" ? cfg.api_key.trim() : "";
   if (!apiKey) {
     return {};
@@ -62,7 +62,7 @@
         : "https://api.openai.com/v1/chat/completions";
   const endpoint = typeof cfg.api_base === "string" && cfg.api_base.trim() ? cfg.api_base.trim() : defaultBase;
 
-  if (typeof http !== "object" || !http || typeof http.post !== "function") {
+  if (typeof $fluxa.http !== "object" || !$fluxa.http || typeof $fluxa.http.post !== "function") {
     return {};
   }
 
@@ -101,7 +101,7 @@
     };
   }
 
-  const res = http.post(endpoint, {
+  const res = $fluxa.http.post(endpoint, {
     headers: headers,
     body: JSON.stringify(bodyObj),
     timeoutMs: 30000,
