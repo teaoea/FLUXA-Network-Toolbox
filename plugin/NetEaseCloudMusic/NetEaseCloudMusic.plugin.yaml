@@ -1,7 +1,19 @@
 # name: 网易云音乐去广告
-# description: 移除网易云音乐开屏广告、广告素材加载、广告上报请求及首页发现页广告横幅
-# version: 1.0.0
+# description: 移除网易云音乐开屏广告、广告素材加载、广告上报请求及首页发现页广告横幅，支持横幅开关与关键词屏蔽
+# version: 1.1.0
 # license: MIT
+
+fluxa:
+  - type: switch
+    name: 移除发现页广告横幅
+    description: 过滤首页发现页轮播横幅中的广告条目与广告区块
+    default: true
+
+  - type: input
+    name: 屏蔽关键词
+    description: 隐藏发现页横幅中标题命中关键词的条目
+    placeholder: 输入横幅关键词
+    default: []
 
 mitm:
   enabled: true
