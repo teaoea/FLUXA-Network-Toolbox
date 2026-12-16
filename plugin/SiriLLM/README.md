@@ -1,0 +1,52 @@
+# Apple AI 模型替换（SiriLLM）
+
+在 FLUXA 受控 MITM 环境下拦截国行 Apple AI / 第三方大模型问答与撰写接口，转发至用户自定义的 OpenAI、Claude、Gemini、DeepSeek 等兼容模型接口；未填写 `api_key` 时自动原样透传，不影响原有服务。
+
+> [!IMPORTANT]
+> 本插件需要开启 HTTPS 解密（MitM）并信任本机根证书，且会向用户显式授权的第三方大模型 API 发起 HTTPS 外发请求。请确认您了解目标模型服务商的数据处理策略。
+
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriLLM/SiriLLM.plugin.yaml
+```
+
+- 插件定义：[SiriLLM.plugin.yaml](SiriLLM.plugin.yaml)
+- 配套脚本：[siri_llm.js](siri_llm.js)（[Raw 地址](https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriLLM/siri_llm.js)）
+- 回归样例：[cases.yaml](cases.yaml)
+
+## 受影响域名
+
+- `dashscope.aliyuncs.com`：仅匹配 `/api/v1/services/aigc/text-generation/generation` 与 `/compatible-mode/v1/chat/completions`；同域名下的任务查询、模型列表等接口原样通过。
+- `qianwen.aliyun.com`：仅匹配 `/api/v1/chat/completions`。
+- `aip.baidubce.com`：仅匹配 `/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/**`。
+- 外发白名单（`permissions.http.allow-hosts`）：仅允许脚本向 `api.openai.com`、`api.anthropic.com`、`generativelanguage.googleapis.com`、`api.deepseek.com`、`api.x.ai`、`openrouter.ai` 发起 HTTPS 请求，默认禁止访问本地回环与内网地址（防 SSRF）。
+
+## 启用条件与 HTTPS 解密需求
+
+- 需要支持 FLUXA 受控脚本 HTTP 能力的 Core 版本，并在主配置开启 `mitm.enabled: true` 且安装信任本机 CA 证书。
+- 在插件参数（`arguments`）中配置 `provider`、`api_base`、`api_key`（密钥类型）与 `model`。
+- 若目标 API 在国内无法直连，请确保对应域名在分流规则中走代理策略（例如订阅本仓库的 [AI 规则集](../../rules/AI/README.md)）。
+
+## 处理范围与隐私说明
+
+- **处理阶段**：仅处理请求阶段（`phase: request`），从请求体 JSON 提取对话消息文本，通过受控 `http.post` 请求用户指定的模型接口，并将结果封装为原接口 JSON 返回。
+- **不读取与不外传**：不读取也不转发原始请求的 `Authorization`、Cookie、Apple ID 令牌或设备硬件标识；仅发送提取出的对话消息与用户自行填写的 `api_key` 至用户在 `api_base` 中指定的目标服务商。
+- **权限边界**：单次执行最多发起 4 次外发请求、单次超时上限 30 秒，且内核强制 `skip_rewrites: true` 防止 MITM 递归。
+
+## 已知限制
+
+- 系统级带强 SSL Pinning 或 Private Cloud Compute（PCC）端到端加密的原生通道无法通过常规 HTTPS MitM 解密，仅适用于走标准 HTTPS 文本/兼容接口的模型调用链路。
+- 当前版本以非流式完整 JSON 响应封装为主，复杂多模态/图片生成接口尚未实测，后续按实测报文迭代。
+- 若使用自建中继域名，需自行将该域名加入插件的 `permissions.http.allow-hosts` 白名单。
+
+## 停用方式
+
+- 在 FLUXA 插件页关闭「Apple AI 模型替换（SiriLLM）」开关（或清空 `api_key` 参数）即可立即恢复原有后端，无需重启设备。
+
+## 回归样例
+
+详见同目录 [cases.yaml](cases.yaml)：
+
+- 预期命中：`POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` 与 `POST https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/completions_pro` 均命中请求脚本；未配置 `api_key` 时脚本返回 `{}` 原样透传。
+- 应保持原样：`GET https://dashscope.aliyuncs.com/api/v1/tasks/123456` 不命中任何改写规则。
+
+[图标](icon.png)由本项目自绘（MIT），详见[图标来源与商标说明](../../licence/THIRD_PARTY_NOTICES.md)。

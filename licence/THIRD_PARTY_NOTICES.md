@@ -7,6 +7,7 @@
 - [高德地图](../plugin/AMap/icon.png)
 - [京东](../plugin/JD/icon.png)
 - [闲鱼](../plugin/Xianyu/icon.png)
+- [Apple AI 模型替换（SiriLLM）](../plugin/SiriLLM/icon.png)
 
 ## 商标与第三方权利
 

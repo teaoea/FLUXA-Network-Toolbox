@@ -1,0 +1,72 @@
+# name: Apple AI 模型替换（SiriLLM）
+# description: 在受控权限下通过 MITM 拦截国行 Apple AI / Siri 云端问答与撰写请求，转发至用户自定义的 OpenAI / Claude / Gemini / DeepSeek 兼容模型接口
+# icon: ./icon.png
+# version: 1.0.0
+# license: MIT
+
+mitm:
+  enabled: true
+  hosts:
+    - dashscope.aliyuncs.com
+    - qianwen.aliyun.com
+    - aip.baidubce.com
+    - siri-llm.local.invalid
+
+permissions:
+  http:
+    allow-hosts:
+      - api.openai.com
+      - api.anthropic.com
+      - generativelanguage.googleapis.com
+      - api.deepseek.com
+      - api.x.ai
+      - openrouter.ai
+    allow-local: false
+    max-requests: 4
+    timeout-ms: 30000
+
+arguments:
+  - key: provider
+    name: 模型协议
+    description: 目标接口协议格式（openai / anthropic / gemini）
+    type: select
+    default: openai
+    options:
+      - openai
+      - anthropic
+      - gemini
+  - key: api_base
+    name: API 地址
+    description: 完整接口地址（需位于 permissions.http.allow-hosts 白名单内）
+    type: string
+    default: https://api.openai.com/v1/chat/completions
+  - key: api_key
+    name: API Key
+    description: 用户自备大模型 API Key（留空时插件自动原样透传，不拦截请求）
+    type: secret
+    default: ""
+  - key: model
+    name: 模型名称
+    description: 目标模型标识，例如 gpt-4o、claude-sonnet-4-5、deepseek-chat、gemini-2.5-pro
+    type: string
+    default: gpt-4o
+  - key: system_prompt
+    name: 系统提示词
+    description: 可选系统提示词，控制回复风格与简洁度
+    type: string
+    default: 你是运行在 Apple 设备上的智能助手，请用简洁准确的中文回答。
+
+rewrites:
+  - name: 国行 Apple AI 文本问答与撰写模型替换
+    url:
+      - https://dashscope.aliyuncs.com/api/v1/services/aigc/text-generation/generation
+      - https://dashscope.aliyuncs.com:443/api/v1/services/aigc/text-generation/generation
+      - https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+      - https://dashscope.aliyuncs.com:443/compatible-mode/v1/chat/completions
+      - https://qianwen.aliyun.com/api/v1/chat/completions
+      - https://qianwen.aliyun.com:443/api/v1/chat/completions
+      - https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/**
+      - https://aip.baidubce.com:443/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/**
+    phase: request
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriLLM/siri_llm.js

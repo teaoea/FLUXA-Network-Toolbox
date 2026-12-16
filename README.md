@@ -2,7 +2,7 @@
 
 为 FLUXA 提供独立维护的网络分流规则集和内容处理插件。想决定连接走直连还是代理，选[规则集](#规则集)。想调整特定应用的请求或响应，选[插件](#插件)。
 
-**28 个规则集** · 944 条分流规则　｜　**11 个插件** · 50 条复写规则
+**28 个规则集** · 944 条分流规则　｜　**12 个插件** · 51 条复写规则
 
 按各 YAML 文件中的条目累加，跨集合重复项分别计数，复写规则包含默认关闭的可选项。
 
@@ -68,6 +68,7 @@ rule-providers:
 | [哔哩哔哩去广告](plugin/Bilibili/README.md) | 开屏、首页推荐、视频详情和评论区广告 | 9 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/Bilibili.plugin.yaml` |
 | [京东去广告](plugin/JD/README.md) | 开屏、推广追踪、首页推荐和搜索广告 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/JD/JD.plugin.yaml` |
 | [网易云音乐去广告](plugin/NetEaseCloudMusic/README.md) | 开屏、广告素材、曝光上报和发现页横幅 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/NetEaseCloudMusic.plugin.yaml` |
+| [Apple AI 模型替换（SiriLLM）](plugin/SiriLLM/README.md) | 在受控权限下将国行 Apple AI / 大模型问答接口转发至自定义模型 | 1 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriLLM/SiriLLM.plugin.yaml` |
 | [淘宝去广告](plugin/Taobao/README.md) | 开屏、埋点追踪、首页弹窗和搜索推广 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/Taobao.plugin.yaml` |
 | [微博去广告](plugin/Weibo/README.md) | 开屏、关注与推荐流、发现页和评论区推广 | 5 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Weibo/Weibo.plugin.yaml` |
 | [X 去广告](plugin/X/README.md) | 时间线、搜索和回复区推广以及曝光上报 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/X.plugin.yaml` |
