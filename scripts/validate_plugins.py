@@ -2,8 +2,8 @@
 """FLUXA Network Toolbox 插件校验与离线回归测试工具。
 
 与 FLUXA Core (`Core/src/configuration/models/plugins.rs`、`Core/src/configuration/rewrites/mod.rs`、
-`Core/src/traffic/rewrite/json_actions.rs`) 及 Apple App (`KernelPluginProvider.Metadata`)
-保持一致的语法、元数据、安全边界与声明式 JSON 复写语义校验，零外部依赖，供本地与 CI 共用。
+`Core/src/traffic/script/http.rs`) 及 Apple App (`KernelPluginProvider.Metadata`)
+保持一致的语法、元数据、安全边界、复写声明与 `$fluxa` 脚本/控件运行时语义校验，零外部依赖，供本地与 CI 共用。
 """
 
 from __future__ import annotations
@@ -36,6 +36,7 @@ def _run_js_script(
     case: dict[str, Any],
     phase: str,
     plugin_args: dict[str, Any] | None = None,
+    plugin_controls: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     source = js_path.read_text(encoding="utf-8")
     input_body = str(case.get("input_json", case.get("input_body", "")))
@@ -59,15 +60,26 @@ def _run_js_script(
                 "body": "",
             },
         }
+    if "input_body_base64" in case:
+        payload["bodyBase64"] = str(case["input_body_base64"])
     merged_args = dict(plugin_args or {})
     if isinstance(case.get("args"), dict):
         merged_args.update(case["args"])
+    merged_controls: dict[str, dict[str, Any]] = {
+        kind: dict(group) for kind, group in (plugin_controls or {}).items()
+    }
+    if isinstance(case.get("controls"), dict):
+        for kind, group in case["controls"].items():
+            if isinstance(group, dict):
+                merged_controls.setdefault(kind, {}).update(group)
     mock_http = case.get("mock_http")
     payload_js = json.dumps(payload, ensure_ascii=False)
     args_js = json.dumps(merged_args, ensure_ascii=False)
+    controls_js = json.dumps(merged_controls, ensure_ascii=False)
     mock_js = json.dumps(mock_http, ensure_ascii=False) if mock_http is not None else "null"
     preamble = (
         f"const __args = Object.freeze({args_js});"
+        f"const __controls = {controls_js};"
         f"const __mock = {mock_js};"
         "const __req = (opts) => {"
         "  if (!__mock) return Object.freeze({ok:false,status:0,headers:[],body:'',error:'permission_denied'});"
@@ -77,8 +89,35 @@ def _run_js_script(
         "};"
         "const __short = (m) => (u, o) => __req(typeof u === 'string' ? Object.assign({}, o||{}, {url:u, method:m}) : Object.assign({}, u||{}, {method:m}));"
         "const __http = Object.freeze({request:__req,get:__short('GET'),post:__short('POST'),put:__short('PUT'),delete:__short('DELETE'),patch:__short('PATCH')});"
+        "const __noop = () => {};"
+        "const __log = Object.freeze({log:__noop,debug:__noop,info:__noop,warn:__noop,error:__noop});"
+        "const __tables = new Map();"
+        "const __makeTable = (tname) => {"
+        "  if (!__tables.has(tname)) __tables.set(tname, new Map());"
+        "  const __m = __tables.get(tname);"
+        "  const __k = (key) => JSON.stringify(key);"
+        "  const __rm = (key) => __m.delete(__k(key));"
+        "  return Object.freeze({"
+        "    read(key){const s = __k(key); return __m.has(s) ? __m.get(s) : null;},"
+        "    write(val, key){__m.set(__k(key), String(val)); return true;},"
+        "    remove:__rm,"
+        "    delete:__rm,"
+        "    clear(){const had = __m.size > 0; __m.clear(); return had;},"
+        "  });"
+        "};"
+        "const __defaultStore = __makeTable('default');"
+        "const __storage = Object.freeze({"
+        "  read:__defaultStore.read, write:__defaultStore.write,"
+        "  remove:__defaultStore.remove, delete:__defaultStore.delete,"
+        "  clear:__defaultStore.clear, table:(n) => __makeTable(String(n||'default')),"
+        "});"
+        "const __fluxa = {args:__args,http:__http,log:__log,storage:__storage};"
+        "for (const __k of ['input','select','switch','number','multiselect']) {"
+        "  const __g = (__controls && typeof __controls[__k] === 'object' && __controls[__k]) || {};"
+        "  __fluxa[__k] = Object.freeze({name(n){if (typeof n !== 'string' || !Object.prototype.hasOwnProperty.call(__g, n)) return undefined; const v = __g[n]; return Array.isArray(v) ? Object.freeze(v.slice()) : v;}});"
+        "}"
+        "Object.defineProperty(globalThis,'$fluxa',{value:Object.freeze(__fluxa)});"
     )
-    preamble += "Object.defineProperty(globalThis,'$fluxa',{value:Object.freeze({args:__args,http:__http})});"
     if shutil.which("node"):
         runner = f"{preamble} const fn = ({source}); const out = fn({payload_js}); process.stdout.write(JSON.stringify(out));"
         proc = subprocess.run(["node", "-e", runner], capture_output=True, text=True, check=True)
@@ -103,7 +142,7 @@ METADATA_ALIASES = {
     "license": "license",
 }
 
-ALLOWED_TOP_KEYS = frozenset({"mitm", "permissions", "arguments", "rewrites"})
+ALLOWED_TOP_KEYS = frozenset({"mitm", "permissions", "arguments", "fluxa", "rules", "rewrites"})
 ALLOWED_ACTIONS = frozenset(
     {"direct", "proxy", "respond", "reject", "abort", "modify-request", "modify-response", "redirect", "pass", "script"}
 )
@@ -756,6 +795,122 @@ def _validate_arguments(args: Any, plugin_file: Path, errors: list[str]) -> dict
     return defaults
 
 
+def _validate_fluxa_controls(
+    controls: Any, plugin_file: Path, errors: list[str]
+) -> dict[str, dict[str, Any]]:
+    resolved: dict[str, dict[str, Any]] = {}
+    if not isinstance(controls, list):
+        errors.append(f"{plugin_file}: fluxa 必须为控件列表")
+        return resolved
+    if len(controls) > 64:
+        errors.append(f"{plugin_file}: fluxa 最多声明 64 个控件")
+    allowed_keys = {
+        "type", "name", "description", "placeholder", "secret",
+        "options", "min", "max", "step", "default",
+    }
+    seen_controls: set[tuple[str, str]] = set()
+    for idx, item in enumerate(controls):
+        cctx = f"{plugin_file}:fluxa[{idx}]"
+        if not isinstance(item, dict):
+            errors.append(f"{cctx}: 必须为映射")
+            continue
+        unk = set(item.keys()) - allowed_keys
+        if unk:
+            errors.append(f"{cctx}: 包含未知键 {sorted(unk)}")
+        kind = item.get("type")
+        if kind not in ("input", "select", "switch", "number", "multiselect"):
+            errors.append(f"{cctx}: 不支持的控件 type: {kind!r}")
+            continue
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip() or len(name.strip()) > 128:
+            errors.append(f"{cctx}: name 必须为 1..128 字符的非空字符串: {name!r}")
+            continue
+        trimmed = name.strip()
+        if (kind, trimmed) in seen_controls:
+            errors.append(f"{cctx}: 同一插件内 ({kind}, {trimmed!r}) 控件名重复")
+            continue
+        seen_controls.add((kind, trimmed))
+        bucket = resolved.setdefault(kind, {})
+        if "description" in item and not isinstance(item["description"], str):
+            errors.append(f"{cctx}.description: 必须为字符串")
+        if "placeholder" in item and not isinstance(item["placeholder"], (str, int, float)):
+            errors.append(f"{cctx}.placeholder: 必须为字符串或数字")
+        if "secret" in item and not isinstance(item["secret"], bool):
+            errors.append(f"{cctx}.secret: 必须为布尔值")
+        if kind == "input":
+            max_items = item.get("max")
+            if max_items is not None:
+                if isinstance(max_items, bool) or not isinstance(max_items, int) or max_items < 1:
+                    errors.append(f"{cctx}.max: input.max 必须为正整数: {max_items!r}")
+                    max_items = None
+            raw_def = item.get("default", [])
+            if not isinstance(raw_def, list) or not all(isinstance(v, str) for v in raw_def):
+                errors.append(f"{cctx}.default: input.default 必须为字符串数组")
+                continue
+            if max_items is not None and len(raw_def) > max_items:
+                errors.append(f"{cctx}.default: 默认数组长度 {len(raw_def)} 超过 max={max_items}")
+                continue
+            bucket[trimmed] = list(raw_def)
+        elif kind == "select":
+            opts = item.get("options")
+            if not isinstance(opts, dict) or not opts or not all(
+                isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
+                for k, v in opts.items()
+            ):
+                errors.append(f"{cctx}.options: select.options 必须为非空「显示名: 值」字符串映射")
+                continue
+            valid_vals = list(opts.values())
+            raw_def = item.get("default")
+            if raw_def is None:
+                bucket[trimmed] = valid_vals[0]
+            elif not isinstance(raw_def, str) or raw_def not in valid_vals:
+                errors.append(f"{cctx}.default: select.default {raw_def!r} 不在 options 值 {valid_vals!r} 中")
+            else:
+                bucket[trimmed] = raw_def
+        elif kind == "switch":
+            raw_def = item.get("default", False)
+            if not isinstance(raw_def, bool):
+                errors.append(f"{cctx}.default: switch.default 必须为布尔值")
+            else:
+                bucket[trimmed] = raw_def
+        elif kind == "number":
+            min_v = item.get("min")
+            max_v = item.get("max")
+            step_v = item.get("step")
+            if min_v is not None and (isinstance(min_v, bool) or not isinstance(min_v, (int, float))):
+                errors.append(f"{cctx}.min: 必须为数字")
+                min_v = None
+            if max_v is not None and (isinstance(max_v, bool) or not isinstance(max_v, (int, float))):
+                errors.append(f"{cctx}.max: 必须为数字")
+                max_v = None
+            if min_v is not None and max_v is not None and min_v > max_v:
+                errors.append(f"{cctx}: min ({min_v}) 不能大于 max ({max_v})")
+            if step_v is not None and (isinstance(step_v, bool) or not isinstance(step_v, (int, float)) or step_v <= 0):
+                errors.append(f"{cctx}.step: 必须为正数")
+            raw_def = item.get("default", min_v if min_v is not None else 0)
+            if isinstance(raw_def, bool) or not isinstance(raw_def, (int, float)):
+                errors.append(f"{cctx}.default: number.default 必须为数字")
+            else:
+                bucket[trimmed] = raw_def
+        elif kind == "multiselect":
+            opts = item.get("options")
+            if not isinstance(opts, dict) or not opts or not all(
+                isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
+                for k, v in opts.items()
+            ):
+                errors.append(f"{cctx}.options: multiselect.options 必须为非空「显示名: 值」字符串映射")
+                continue
+            valid_vals = set(opts.values())
+            raw_def = item.get("default", [])
+            if not isinstance(raw_def, list) or not all(isinstance(v, str) for v in raw_def):
+                errors.append(f"{cctx}.default: multiselect.default 必须为字符串数组")
+            elif any(v not in valid_vals for v in raw_def):
+                errors.append(f"{cctx}.default: multiselect.default 包含不在 options 中的值: {raw_def!r}")
+            else:
+                bucket[trimmed] = list(raw_def)
+    return resolved
+
+
 ALLOWED_PROTOBUF_FORMATS = frozenset({"message", "grpc", "grpc-stream"})
 ALLOWED_PROTOBUF_KEYS = frozenset(
     {"format", "remove-fields", "remove-paths", "set-fields", "filter-messages"}
@@ -848,7 +1003,11 @@ def _validate_rewrite_fields(rule: dict[str, Any], ctx: str, errors: list[str]) 
     action = rule.get("action")
     extra = {"script": {"js"}, "reject": {"status"}, "redirect": {"status", "location"},
              "modify-request": {"request"}, "modify-response": {"response"}, "respond": {"response"}}
-    fields(rule, ctx, {"url", "phase", "name", "enable", "when", "action"} | extra.get(action, set()))
+    fields(rule, ctx, {"url", "phase", "name", "description", "type", "enable", "when", "action"} | extra.get(action, set()))
+    if "type" in rule and rule["type"] != "button":
+        errors.append(f"{ctx}.type: 不支持的复写类型 {rule['type']!r}（仅允许 'button'）")
+    if "description" in rule and not isinstance(rule["description"], str):
+        errors.append(f"{ctx}.description: 必须为字符串")
     if "when" in rule:
         allowed = {"method", "query", "content-type", "request-headers"}
         if rule.get("phase") == "response" or action == "modify-response":
@@ -902,7 +1061,7 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
 
     unknown_top = set(doc.keys()) - ALLOWED_TOP_KEYS
     if unknown_top:
-        errors.append(f"{plugin_file}: 插件正文仅允许 mitm 与 rewrites，发现多余顶层字段: {sorted(unknown_top)}")
+        errors.append(f"{plugin_file}: 插件正文仅允许 {sorted(ALLOWED_TOP_KEYS)}，发现多余顶层字段: {sorted(unknown_top)}")
 
     mitm = doc.get("mitm")
     mitm_hosts: list[str] = []
@@ -913,6 +1072,9 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
             errors.append(f"{plugin_file}: 插件禁止设置 mitm.skip-server-cert-verify: true")
         if mitm.get("capture-body") is True:
             errors.append(f"{plugin_file}: 插件禁止设置 mitm.capture-body: true")
+        for forbidden_key in ("http2", "http3", "quic-fallback"):
+            if forbidden_key in mitm:
+                errors.append(f"{plugin_file}: 插件禁止设置 mitm.{forbidden_key}")
         if mitm.get("enabled") is not True:
             errors.append(f"{plugin_file}: mitm.enabled 必须为 true")
         hosts = mitm.get("hosts")
@@ -930,10 +1092,17 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
                 mitm_hosts.append(h)
 
     plugin_args: dict[str, Any] = {}
+    plugin_controls: dict[str, dict[str, Any]] = {}
     if "permissions" in doc:
         _validate_permissions(doc["permissions"], plugin_file, errors)
     if "arguments" in doc:
         plugin_args = _validate_arguments(doc["arguments"], plugin_file, errors)
+    if "fluxa" in doc:
+        plugin_controls = _validate_fluxa_controls(doc["fluxa"], plugin_file, errors)
+    if "rules" in doc:
+        plugin_rules = doc["rules"]
+        if not isinstance(plugin_rules, list) or not all(isinstance(r, str) and r.strip() for r in plugin_rules):
+            errors.append(f"{plugin_file}: rules 必须为非空字符串列表")
 
     rewrites = doc.get("rewrites")
     compiled_rules: list[tuple[dict[str, Any], list[ParsedUrlPattern]]] = []
@@ -990,13 +1159,25 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
 
             if action == "reject":
                 status = rule.get("status")
-                if not isinstance(status, int) or not (200 <= status <= 599) or status == 206:
+                if not isinstance(status, int) or isinstance(status, bool) or not (200 <= status <= 599) or status == 206:
                     errors.append(f"{rctx}: reject 的 status 必须为 200..599 且不为 206")
+            elif action == "redirect":
+                status = rule.get("status")
+                if isinstance(status, bool) or status not in (301, 302, 303, 307, 308):
+                    errors.append(f"{rctx}: redirect 的 status 必须为 301/302/303/307/308")
+                location = rule.get("location")
+                if not isinstance(location, str) or not location.strip():
+                    errors.append(f"{rctx}: redirect 必须声明非空 location")
             elif action == "respond":
                 resp = rule.get("response")
-                if not isinstance(resp, dict) or not isinstance(resp.get("status"), int):
+                if not isinstance(resp, dict) or not isinstance(resp.get("status"), int) or isinstance(resp.get("status"), bool):
                     errors.append(f"{rctx}: respond 必须声明 response.status")
                 else:
+                    rstatus = resp["status"]
+                    if not (200 <= rstatus <= 599) or rstatus == 206:
+                        errors.append(f"{rctx}: respond 的 response.status 必须为 200..599 且不为 206")
+                    if rstatus in (204, 205, 304) and "body" in resp:
+                        errors.append(f"{rctx}: status={rstatus} 不允许声明 response.body")
                     body = resp.get("body")
                     if isinstance(body, dict) and isinstance(body.get("text"), str):
                         ct = ((resp.get("headers") or {}).get("set") or {}).get("Content-Type", "")
@@ -1016,11 +1197,19 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
                 else:
                     if "json" in resp or "text" in resp:
                         errors.append(f"{rctx}: Core 已移除声明式 response.json / response.text，请改用 action: script")
+                    rstatus = resp.get("status")
+                    if rstatus is not None and (isinstance(rstatus, bool) or not isinstance(rstatus, int) or not (200 <= rstatus <= 599)):
+                        errors.append(f"{rctx}: modify-response 的 response.status 必须为 200..599")
                     body_modes = [k for k in ("body", "protobuf") if k in resp]
                     if len(body_modes) > 1:
                         errors.append(f"{rctx}: response.{body_modes} 互斥，单条规则只能选择一种正文复写方式")
+                    if rstatus in (204, 205, 304) and body_modes:
+                        errors.append(f"{rctx}: status={rstatus} 不允许声明 response.{body_modes[0]}")
                     if "protobuf" in resp:
                         _validate_protobuf_ops(resp["protobuf"], rctx, errors)
+                        if isinstance(resp["protobuf"], dict) and resp["protobuf"].get("format") == "grpc-stream":
+                            if "status" in resp or "headers" in resp:
+                                errors.append(f"{rctx}: protobuf grpc-stream 不允许同时修改 status 或 headers")
             elif action == "script":
                 js_ref = rule.get("js")
                 if not isinstance(js_ref, str) or not js_ref.strip():
@@ -1053,7 +1242,7 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
             cases = None
 
         if isinstance(cases, dict):
-            _run_cases(cases, cases_file, plugin_dir, compiled_rules, errors, plugin_args)
+            _run_cases(cases, cases_file, plugin_dir, compiled_rules, errors, plugin_args, plugin_controls)
 
     summary = (
         f"[插件] {name} ({metadata.get('name', '?')} v{metadata.get('version', '?')}): "
@@ -1089,6 +1278,7 @@ def _run_cases(
     compiled_rules: list[tuple[dict[str, Any], list[ParsedUrlPattern]]],
     errors: list[str],
     plugin_args: dict[str, Any] | None = None,
+    plugin_controls: dict[str, dict[str, Any]] | None = None,
 ) -> None:
     for idx, case in enumerate(cases.get("should_match") or []):
         phase = case.get("phase", "request")
@@ -1136,7 +1326,7 @@ def _run_cases(
             errors.append(f"{cases_file}:script_cases[{idx}]: 无法定位本地脚本文件 {matched.get('js')!r}")
             continue
         try:
-            out = _run_js_script(js_path, case, phase, plugin_args)
+            out = _run_js_script(js_path, case, phase, plugin_args, plugin_controls)
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{cases_file}:script_cases[{idx}]: JS 执行失败: {exc}")
             continue

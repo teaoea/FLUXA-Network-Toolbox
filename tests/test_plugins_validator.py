@@ -215,6 +215,76 @@ class ValidatePluginsTests(unittest.TestCase):
         self.assertEqual(valid_errors, [])
         self.assertEqual(defaults, {"provider": "openai"})
 
+    def test_fluxa_controls_validation(self) -> None:
+        valid_errors: list[str] = []
+        resolved = vp._validate_fluxa_controls(
+            [
+                {
+                    "type": "input",
+                    "name": "API Key",
+                    "description": "密钥",
+                    "placeholder": "sk-...",
+                    "max": 1,
+                    "secret": True,
+                    "default": [],
+                },
+                {
+                    "type": "select",
+                    "name": "模型协议",
+                    "options": {"OpenAI": "openai", "Claude": "anthropic"},
+                    "default": "openai",
+                },
+                {"type": "switch", "name": "启用调试", "default": True},
+                {"type": "number", "name": "数量", "min": 1, "max": 100, "step": 1, "default": 20},
+                {
+                    "type": "multiselect",
+                    "name": "隐藏分类",
+                    "options": {"公告": "notice", "活动": "event"},
+                    "default": ["event"],
+                },
+            ],
+            Path("test.plugin.yaml"),
+            valid_errors,
+        )
+        self.assertEqual(valid_errors, [])
+        self.assertEqual(resolved["input"]["API Key"], [])
+        self.assertEqual(resolved["select"]["模型协议"], "openai")
+        self.assertEqual(resolved["switch"]["启用调试"], True)
+        self.assertEqual(resolved["number"]["数量"], 20)
+        self.assertEqual(resolved["multiselect"]["隐藏分类"], ["event"])
+
+        bad_errors: list[str] = []
+        vp._validate_fluxa_controls(
+            [
+                {"type": "input", "name": "K", "max": 1, "default": ["a", "b"]},
+                {"type": "input", "name": "K", "default": []},
+                {"type": "select", "name": "S", "options": {"A": "a"}, "default": "b"},
+                {"type": "multiselect", "name": "M", "options": {"A": "a"}, "default": ["x"]},
+                {"type": "number", "name": "N", "min": 10, "max": 5},
+                {"type": "unknown", "name": "U"},
+            ],
+            Path("test.plugin.yaml"),
+            bad_errors,
+        )
+        joined = "\n".join(bad_errors)
+        self.assertIn("超过 max=1", joined)
+        self.assertIn("控件名重复", joined)
+        self.assertIn("select.default", joined)
+        self.assertIn("multiselect.default", joined)
+        self.assertIn("不能大于 max", joined)
+        self.assertIn("不支持的控件 type", joined)
+
+    def test_rewrite_button_type_and_description(self) -> None:
+        for rule, valid in [
+            ({"action": "script", "js": "https://example.com/a.js", "type": "button", "description": "按钮"}, True),
+            ({"action": "script", "js": "https://example.com/a.js", "type": "invalid"}, False),
+            ({"action": "script", "js": "https://example.com/a.js", "description": 123}, False),
+        ]:
+            with self.subTest(rule=rule):
+                errors: list[str] = []
+                vp._validate_rewrite_fields(rule, "rule", errors)
+                self.assertEqual(not errors, valid, errors)
+
     def test_repository_plugins_pass(self) -> None:
         self.assertEqual(vp.main(["--root", str(ROOT)]), 0)
 
