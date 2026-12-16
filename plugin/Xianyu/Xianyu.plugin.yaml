@@ -1,7 +1,19 @@
 # name: 闲鱼去广告
-# description: 移除闲鱼客户端开屏广告、首页弹窗推广、信息流广告卡片及搜索结果推广商品
-# version: 1.0.0
+# description: 移除闲鱼客户端开屏广告、首页弹窗推广、信息流广告卡片及搜索结果推广商品，支持搜索推广开关与关键词屏蔽
+# version: 1.1.0
 # license: MIT
+
+fluxa:
+  - type: switch
+    name: 移除搜索推广商品
+    description: 过滤搜索结果中的广告推广商品
+    default: true
+
+  - type: input
+    name: 屏蔽关键词
+    description: 隐藏首页信息流与搜索结果中标题或卖家命中关键词的商品
+    placeholder: 输入商品或卖家关键词
+    default: []
 
 mitm:
   enabled: true
