@@ -1,7 +1,24 @@
 # name: YouTube 去广告
-# description: 移除 YouTube 视频流广告位（Protobuf 与 JSON）、插播广告接口、首页/搜索/播放页推广卡片，并开启后台播放与画中画
-# version: 1.1.0
+# description: 移除 YouTube 视频流广告位（Protobuf 与 JSON）、插播广告接口、首页/搜索/播放页推广卡片，支持后台播放与画中画、Shorts 隐藏及关键词屏蔽
+# version: 1.2.0
 # license: MIT
+
+fluxa:
+  - type: switch
+    name: 启用后台播放与画中画
+    description: 在 JSON 播放器响应中补齐后台播放、小窗与画中画字段
+    default: true
+
+  - type: switch
+    name: 移除 Shorts 短视频推荐
+    description: 过滤首页与搜索流中的 Shorts 货架卡片
+    default: false
+
+  - type: input
+    name: 屏蔽关键词
+    description: 按标题或频道名称屏蔽首页、搜索与播放页相关推荐中的视频
+    placeholder: 输入视频标题或频道关键词
+    default: []
 
 mitm:
   enabled: true
