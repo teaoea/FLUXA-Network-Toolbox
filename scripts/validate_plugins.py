@@ -1229,7 +1229,7 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
     # 校验 README 必要章节
     if readme_file.is_file():
         readme_text = readme_file.read_text(encoding="utf-8")
-        for required_topic in ("受影响域名", "HTTPS 解密", "已知限制", "停用方式", "回归样例"):
+        for required_topic in ("使用方式", "受影响域名", "HTTPS 解密", "已知限制", "停用方式", "回归样例"):
             if required_topic not in readme_text:
                 errors.append(f"{readme_file}: 文档缺少规范要求的章节或说明: {required_topic!r}")
 

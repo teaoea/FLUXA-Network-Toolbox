@@ -40,7 +40,7 @@ class ValidatePluginsTests(unittest.TestCase):
             pdir = Path(tmp) / "BadPlugin"
             pdir.mkdir()
             (pdir / "README.md").write_text(
-                "受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
+                "使用方式 受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
             )
             (pdir / "cases.yaml").write_text("should_match: []\n", encoding="utf-8")
             (pdir / "BadPlugin.plugin.yaml").write_text(
@@ -70,7 +70,7 @@ class ValidatePluginsTests(unittest.TestCase):
             pdir = Path(tmp) / "Uncovered"
             pdir.mkdir()
             (pdir / "README.md").write_text(
-                "受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
+                "使用方式 受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
             )
             (pdir / "cases.yaml").write_text("should_match: []\n", encoding="utf-8")
             (pdir / "Uncovered.plugin.yaml").write_text(
@@ -131,7 +131,7 @@ class ValidatePluginsTests(unittest.TestCase):
                 pdir = Path(tmp) / "RemovedDsl"
                 pdir.mkdir()
                 (pdir / "README.md").write_text(
-                    "受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
+                    "使用方式 受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
                 )
                 (pdir / "cases.yaml").write_text("should_match: []\n", encoding="utf-8")
                 (pdir / "RemovedDsl.plugin.yaml").write_text(
