@@ -1,7 +1,24 @@
 # name: 微博去广告
-# description: 移除微博客户端开屏广告、首页关注/推荐信息流推广、发现页广告卡片及评论区推广
-# version: 1.0.0
+# description: 移除微博客户端开屏广告、首页关注/推荐信息流推广、发现页广告卡片及评论区推广，支持分项开关与关键词屏蔽
+# version: 1.1.0
 # license: MIT
+
+fluxa:
+  - type: switch
+    name: 移除发现与搜索推广
+    description: 过滤发现页与搜索结果中的广告卡片
+    default: true
+
+  - type: switch
+    name: 移除评论区推广
+    description: 过滤微博评论区中的广告与推广内容
+    default: true
+
+  - type: input
+    name: 屏蔽关键词
+    description: 隐藏信息流与发现页中正文或作者命中关键词的微博
+    placeholder: 输入正文或作者关键词
+    default: []
 
 mitm:
   enabled: true
