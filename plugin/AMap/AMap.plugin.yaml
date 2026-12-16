@@ -1,7 +1,19 @@
 # name: 高德地图去广告
-# description: 移除高德地图开屏广告、阿里妈妈推广素材、首页运营横幅及推广浮窗通知
-# version: 1.0.0
+# description: 移除高德地图开屏广告、阿里妈妈推广素材、首页运营横幅及推广浮窗通知，支持公告开关与关键词屏蔽
+# version: 1.1.0
 # license: MIT
+
+fluxa:
+  - type: switch
+    name: 移除首页推广公告
+    description: 过滤首页通知列表中的广告与营销公告
+    default: true
+
+  - type: input
+    name: 屏蔽关键词
+    description: 隐藏首页通知列表中标题或内容命中关键词的公告
+    placeholder: 输入公告关键词
+    default: []
 
 mitm:
   enabled: true
