@@ -1,3 +1,4 @@
+/** @type {FluxaResponseHandler} */
 (input) => {
   if (!input || typeof input.body !== "string" || !input.body) {
     return {};
@@ -5,10 +6,15 @@
   const raw = input.body;
   // 常规正文使用快速路径。大整数从原始字面量读取，写回时保持数字类型。
   const exact = /\d{16}/.test(raw);
+  /** @param {unknown} obj */
   const stringifyExact = (obj) =>
     exact
       ? JSON.stringify(obj, (_, v) => (typeof v === "bigint" ? JSON.rawJSON(String(v)) : v))
       : JSON.stringify(obj);
+  /** @param {unknown} v @returns {v is Record<string, unknown>} */
+  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+  /** @type {unknown} */
   let doc;
   try {
     doc = exact
@@ -21,9 +27,10 @@
   } catch (_) {
     return {};
   }
-  if (!doc || typeof doc !== "object" || doc.code !== 0) {
+  if (!isObj(doc) || doc.code !== 0) {
     return {};
   }
+  /** @param {string} name @param {boolean} fallback */
   const readSwitch = (name, fallback) => {
     const v = typeof $fluxa !== "undefined" && $fluxa.switch ? $fluxa.switch.name(name) : undefined;
     return typeof v === "boolean" ? v : fallback;
@@ -36,18 +43,20 @@
   };
   const removeSearchAd = readSwitch("移除搜索结果广告", true);
   const keywords = readKeywords();
+  /** @param {...unknown} fields */
   const hitsKeyword = (...fields) =>
     keywords.length > 0 &&
     fields.some((f) => typeof f === "string" && keywords.some((k) => f.toLowerCase().includes(k)));
 
-  const isNonEmptyObj = (v) =>
-    v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0;
+  /** @param {unknown} v */
+  const isNonEmptyObj = (v) => isObj(v) && Object.keys(v).length > 0;
+  /** @param {unknown} v */
   const isTruthyAd = (v) => v === true || v === 1 || v === "1";
   let changed = false;
 
   if (Array.isArray(doc.data)) {
     const filtered = doc.data.filter((item) => {
-      if (!item || typeof item !== "object") return true;
+      if (!isObj(item)) return true;
       if (isTruthyAd(item.is_ads) || isNonEmptyObj(item.ads_info)) return false;
       if (hitsKeyword(item.title, item.display_title, item.desc)) return false;
       return true;
@@ -56,20 +65,21 @@
       doc.data = filtered;
       changed = true;
     }
-  } else if (doc.data && Array.isArray(doc.data.items)) {
-    const filtered = doc.data.items.filter((item) => {
-      if (!item || typeof item !== "object") return true;
+  } else if (isObj(doc.data) && Array.isArray(doc.data.items)) {
+    const items = doc.data.items;
+    const filtered = items.filter((item) => {
+      if (!isObj(item)) return true;
       if (
         removeSearchAd &&
         (item.model_type === "ads" || isNonEmptyObj(item.ads) || isTruthyAd(item.is_ads))
       ) {
         return false;
       }
-      const note = item.note && typeof item.note === "object" ? item.note : item;
+      const note = isObj(item.note) ? item.note : item;
       if (hitsKeyword(note.title, note.display_title, note.desc)) return false;
       return true;
     });
-    if (filtered.length !== doc.data.items.length) {
+    if (filtered.length !== items.length) {
       doc.data.items = filtered;
       changed = true;
     }

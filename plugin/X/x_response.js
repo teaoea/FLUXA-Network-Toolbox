@@ -1,3 +1,4 @@
+/** @type {FluxaResponseHandler} */
 (input) => {
   if (!input || typeof input.body !== "string" || !input.body) {
     return {};
@@ -5,10 +6,15 @@
   const raw = input.body;
   // 常规正文使用快速路径。大整数从原始字面量读取，写回时保持数字类型。
   const exact = /\d{16}/.test(raw);
+  /** @param {unknown} obj */
   const stringifyExact = (obj) =>
     exact
       ? JSON.stringify(obj, (_, v) => (typeof v === "bigint" ? JSON.rawJSON(String(v)) : v))
       : JSON.stringify(obj);
+  /** @param {unknown} v @returns {v is Record<string, unknown>} */
+  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+  /** @type {unknown} */
   let doc;
   try {
     doc = exact
@@ -21,9 +27,11 @@
   } catch (_) {
     return {};
   }
-  if (!doc || typeof doc !== "object" || !doc.data || typeof doc.data !== "object") {
+  if (!isObj(doc) || !isObj(doc.data)) {
     return {};
   }
+  const d = doc.data;
+  /** @param {string} name @param {boolean} fallback */
   const readSwitch = (name, fallback) => {
     const v = typeof $fluxa !== "undefined" && $fluxa.switch ? $fluxa.switch.name(name) : undefined;
     return typeof v === "boolean" ? v : fallback;
@@ -37,51 +45,46 @@
   const removeReplyPromo = readSwitch("移除回复区推广", true);
   const keywords = readKeywords();
 
-  const isNonEmptyObj = (v) =>
-    v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0;
+  /** @param {unknown} v */
+  const isNonEmptyObj = (v) => isObj(v) && Object.keys(v).length > 0;
+  /** @param {unknown} entry */
   const isPromotedEntry = (entry) => {
-    if (!entry || typeof entry !== "object") return false;
-    const content = entry.content;
-    if (!content || typeof content !== "object") return false;
-    if (content.itemContent && isNonEmptyObj(content.itemContent.promotedMetadata)) {
+    if (!isObj(entry)) return false;
+    const content = isObj(entry.content) ? entry.content : null;
+    if (!content) return false;
+    if (isObj(content.itemContent) && isNonEmptyObj(content.itemContent.promotedMetadata)) {
       return true;
     }
-    const injectionType =
-      content.clientEventInfo &&
-      content.clientEventInfo.details &&
-      content.clientEventInfo.details.timelinesDetails &&
-      content.clientEventInfo.details.timelinesDetails.injectionType;
+    const eventInfo = isObj(content.clientEventInfo) ? content.clientEventInfo : null;
+    const details = eventInfo && isObj(eventInfo.details) ? eventInfo.details : null;
+    const tlDetails = details && isObj(details.timelinesDetails) ? details.timelinesDetails : null;
+    const injectionType = tlDetails ? tlDetails.injectionType : undefined;
     return injectionType === "Promoted" || injectionType === "Ads";
   };
+  /** @param {unknown} entry */
   const hitsKeywordEntry = (entry) => {
-    if (keywords.length === 0 || !entry || typeof entry !== "object") return false;
-    const result =
-      entry.content &&
-      entry.content.itemContent &&
-      entry.content.itemContent.tweet_results &&
-      entry.content.itemContent.tweet_results.result;
-    if (!result || typeof result !== "object") return false;
+    if (keywords.length === 0 || !isObj(entry)) return false;
+    const content = isObj(entry.content) ? entry.content : null;
+    const itemContent = content && isObj(content.itemContent) ? content.itemContent : null;
+    const tweetResults = itemContent && isObj(itemContent.tweet_results) ? itemContent.tweet_results : null;
+    const result = tweetResults && isObj(tweetResults.result) ? tweetResults.result : null;
+    if (!result) return false;
+    const legacy = isObj(result.legacy) ? result.legacy : null;
+    const noteTweet = isObj(result.note_tweet) ? result.note_tweet : null;
+    const noteResults = noteTweet && isObj(noteTweet.note_tweet_results) ? noteTweet.note_tweet_results : null;
+    const noteResult = noteResults && isObj(noteResults.result) ? noteResults.result : null;
     const text =
-      (result.legacy && typeof result.legacy.full_text === "string" ? result.legacy.full_text : "") ||
-      (result.note_tweet &&
-      result.note_tweet.note_tweet_results &&
-      result.note_tweet.note_tweet_results.result &&
-      typeof result.note_tweet.note_tweet_results.result.text === "string"
-        ? result.note_tweet.note_tweet_results.result.text
-        : "");
+      (legacy && typeof legacy.full_text === "string" ? legacy.full_text : "") ||
+      (noteResult && typeof noteResult.text === "string" ? noteResult.text : "");
     return text.length > 0 && keywords.some((k) => text.toLowerCase().includes(k));
   };
 
   let changed = false;
+  /** @param {unknown} instructions @param {boolean} checkKeywords */
   const filterInstructions = (instructions, checkKeywords) => {
     if (!Array.isArray(instructions)) return;
     for (const inst of instructions) {
-      if (
-        inst &&
-        typeof inst === "object" &&
-        inst.type === "TimelineAddEntries" &&
-        Array.isArray(inst.entries)
-      ) {
+      if (isObj(inst) && inst.type === "TimelineAddEntries" && Array.isArray(inst.entries)) {
         const filtered = inst.entries.filter(
           (entry) => !isPromotedEntry(entry) && !(checkKeywords && hitsKeywordEntry(entry))
         );
@@ -93,18 +96,17 @@
     }
   };
 
-  const d = doc.data;
-  if (d.home && d.home.home_timeline_urt) {
+  if (isObj(d.home) && isObj(d.home.home_timeline_urt)) {
     filterInstructions(d.home.home_timeline_urt.instructions, true);
   }
   if (
-    d.search_by_raw_query &&
-    d.search_by_raw_query.search_timeline &&
-    d.search_by_raw_query.search_timeline.timeline
+    isObj(d.search_by_raw_query) &&
+    isObj(d.search_by_raw_query.search_timeline) &&
+    isObj(d.search_by_raw_query.search_timeline.timeline)
   ) {
     filterInstructions(d.search_by_raw_query.search_timeline.timeline.instructions, true);
   }
-  if (removeReplyPromo && d.threaded_conversation_with_injections_v2) {
+  if (removeReplyPromo && isObj(d.threaded_conversation_with_injections_v2)) {
     filterInstructions(d.threaded_conversation_with_injections_v2.instructions, false);
   }
 

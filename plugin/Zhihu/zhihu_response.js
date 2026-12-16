@@ -1,3 +1,4 @@
+/** @type {FluxaResponseHandler} */
 (input) => {
   if (!input || typeof input.body !== "string" || !input.body) {
     return {};
@@ -5,10 +6,15 @@
   const raw = input.body;
   // 常规正文使用快速路径。大整数从原始字面量读取，写回时保持数字类型。
   const exact = /\d{16}/.test(raw);
+  /** @param {unknown} obj */
   const stringifyExact = (obj) =>
     exact
       ? JSON.stringify(obj, (_, v) => (typeof v === "bigint" ? JSON.rawJSON(String(v)) : v))
       : JSON.stringify(obj);
+  /** @param {unknown} v @returns {v is Record<string, unknown>} */
+  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+  /** @type {unknown} */
   let doc;
   try {
     doc = exact
@@ -21,9 +27,10 @@
   } catch (_) {
     return {};
   }
-  if (!doc || typeof doc !== "object" || !Array.isArray(doc.data)) {
+  if (!isObj(doc) || !Array.isArray(doc.data)) {
     return {};
   }
+  /** @param {string} name @param {boolean} fallback */
   const readSwitch = (name, fallback) => {
     const v = typeof $fluxa !== "undefined" && $fluxa.switch ? $fluxa.switch.name(name) : undefined;
     return typeof v === "boolean" ? v : fallback;
@@ -36,40 +43,39 @@
   };
   const removeDetailAd = readSwitch("移除回答与评论广告", true);
   const keywords = readKeywords();
+  /** @param {...unknown} fields */
   const hitsKeyword = (...fields) =>
     keywords.length > 0 &&
     fields.some((f) => typeof f === "string" && keywords.some((k) => f.toLowerCase().includes(k)));
 
-  const url =
-    input.request && typeof input.request.url === "string"
-      ? input.request.url
-      : typeof input.url === "string"
-        ? input.url
-        : "";
-  const isNonEmptyObj = (v) =>
-    v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0;
+  const url = input.request && typeof input.request.url === "string" ? input.request.url : "";
+  /** @param {unknown} v */
+  const isNonEmptyObj = (v) => isObj(v) && Object.keys(v).length > 0;
+  /** @param {unknown} v */
   const isTruthyAd = (v) => v === true || v === 1 || v === "1";
   let changed = false;
 
   if (url.includes("/topstory/recommend")) {
     const filtered = doc.data.filter((item) => {
-      if (!item || typeof item !== "object") return true;
+      if (!isObj(item)) return true;
+      const extra = isObj(item.extra) ? item.extra : null;
       if (
         item.type === "feed_advert" ||
         item.type === "ad" ||
         isNonEmptyObj(item.ad_json) ||
         isNonEmptyObj(item.ad) ||
-        (item.extra && (item.extra.type === "ad" || item.extra.type === "zvideo_ad"))
+        (extra && (extra.type === "ad" || extra.type === "zvideo_ad"))
       ) {
         return false;
       }
-      const target = item.target && typeof item.target === "object" ? item.target : null;
+      const target = isObj(item.target) ? item.target : null;
+      const question = target && isObj(target.question) ? target.question : null;
       if (
         target &&
         hitsKeyword(
           target.title,
           target.excerpt,
-          target.question && target.question.title
+          question ? question.title : undefined
         )
       ) {
         return false;
@@ -87,7 +93,7 @@
       changed = true;
     }
     const filtered = doc.data.filter((item) => {
-      if (!item || typeof item !== "object") return true;
+      if (!isObj(item)) return true;
       return !(item.type === "ad" || item.type === "feed_advert" || isNonEmptyObj(item.ad_info));
     });
     if (filtered.length !== doc.data.length) {
@@ -97,7 +103,7 @@
   } else if (url.includes("/comment_v5/")) {
     if (!removeDetailAd) return {};
     const filtered = doc.data.filter((item) => {
-      if (!item || typeof item !== "object") return true;
+      if (!isObj(item)) return true;
       return !(isNonEmptyObj(item.ad_info) || isTruthyAd(item.is_ad));
     });
     if (filtered.length !== doc.data.length) {

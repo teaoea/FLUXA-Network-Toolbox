@@ -14,12 +14,130 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 REPO_RAW_PREFIX = "https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/"
+SCRIPT_DIR = Path(__file__).resolve().parent
+FLUXA_DTS_PATH = SCRIPT_DIR / "fluxa-plugin.d.ts"
+TSC_DIAG_RE = re.compile(r"^(.+?)\((\d+),(\d+)\):\s+(error|warning)\s+(TS\d+):\s+(.*)$")
+
+
+def _find_tsc_binary(repo_root: Path | None = None) -> str | None:
+    candidates: list[Path] = []
+    if repo_root is not None:
+        candidates.append(repo_root / "node_modules" / ".bin" / "tsc")
+    candidates.append(SCRIPT_DIR.parent / "node_modules" / ".bin" / "tsc")
+    for cand in candidates:
+        if cand.is_file():
+            return str(cand)
+    return shutil.which("tsc")
+
+
+def check_js_scripts_with_tsc(
+    scripts: list[tuple[Path, str]],
+    errors: list[str],
+    repo_root: Path | None = None,
+) -> None:
+    """按 TypeScript strict + checkJs 标准静态校验插件 JS 脚本与阶段签名。"""
+    unique: list[tuple[Path, str]] = []
+    seen: set[tuple[Path, str]] = set()
+    for path, phase in scripts:
+        resolved = path.resolve()
+        key = (resolved, phase)
+        if key not in seen and resolved.is_file():
+            seen.add(key)
+            unique.append(key)
+    if not unique:
+        return
+
+    tsc_bin = _find_tsc_binary(repo_root)
+    if not tsc_bin:
+        errors.append("未找到 TypeScript 编译器 (tsc)，请先在仓库根目录运行 `npm install` 后重试")
+        return
+    if not FLUXA_DTS_PATH.is_file():
+        errors.append(f"缺少 TypeScript 类型声明文件: {FLUXA_DTS_PATH}")
+        return
+
+    with tempfile.TemporaryDirectory(prefix="fluxa_tsc_") as tmp_str:
+        tmp_dir = Path(tmp_str)
+        wrapper_map: dict[Path, tuple[Path, str, int]] = {}
+        files: list[str] = [str(FLUXA_DTS_PATH)]
+
+        for idx, (js_path, phase) in enumerate(unique):
+            handler_type = "FluxaRequestHandler" if phase == "request" else "FluxaResponseHandler"
+            source = js_path.read_text(encoding="utf-8")
+            wrapper_path = tmp_dir / f"script_{idx}_{js_path.name}"
+            wrapped = (
+                f"/** @type {{{handler_type}}} */\n"
+                f"const __fluxa_handler_{idx} =\n"
+                f"{source}\n"
+                f";\n"
+                f"void __fluxa_handler_{idx};\n"
+            )
+            wrapper_path.write_text(wrapped, encoding="utf-8")
+            wrapper_map[wrapper_path.resolve()] = (js_path, phase, 2)
+            files.append(str(wrapper_path))
+
+        tsconfig = {
+            "compilerOptions": {
+                "target": "ES2023",
+                "lib": ["ES2023"],
+                "types": [],
+                "module": "ESNext",
+                "moduleResolution": "bundler",
+                "allowJs": True,
+                "checkJs": True,
+                "noEmit": True,
+                "strict": True,
+                "noUnusedLocals": True,
+                "noUnusedParameters": True,
+                "noImplicitReturns": True,
+                "noFallthroughCasesInSwitch": True,
+                "skipLibCheck": False,
+            },
+            "files": files,
+        }
+        tsconfig_path = tmp_dir / "tsconfig.json"
+        tsconfig_path.write_text(json.dumps(tsconfig, indent=2), encoding="utf-8")
+
+        proc = subprocess.run(
+            [tsc_bin, "-p", str(tsconfig_path), "--pretty", "false"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0:
+            return
+
+        output = (proc.stdout + "\n" + proc.stderr).strip()
+        matched_any = False
+        for raw_line in output.splitlines():
+            line = raw_line.strip()
+            if not line:
+                continue
+            m = TSC_DIAG_RE.match(line)
+            if not m:
+                if not matched_any:
+                    errors.append(f"TypeScript 校验失败: {line}")
+                continue
+            matched_any = True
+            diag_file = Path(m.group(1)).resolve()
+            line_no = int(m.group(2))
+            col_no = int(m.group(3))
+            ts_code = m.group(5)
+            msg = m.group(6)
+            if diag_file in wrapper_map:
+                orig_path, phase, offset = wrapper_map[diag_file]
+                mapped_line = max(1, line_no - offset)
+                errors.append(f"{orig_path}:{mapped_line}:{col_no} [{phase}] {ts_code}: {msg}")
+            else:
+                errors.append(f"{diag_file}:{line_no}:{col_no} {ts_code}: {msg}")
+        if not matched_any:
+            errors.append(f"TypeScript 校验异常退出 (code={proc.returncode})")
 
 
 def _resolve_local_js(js_ref: str, plugin_dir: Path) -> Path | None:
@@ -111,7 +229,18 @@ def _run_js_script(
         "  remove:__defaultStore.remove, delete:__defaultStore.delete,"
         "  clear:__defaultStore.clear, table:(n) => __makeTable(String(n||'default')),"
         "});"
-        "const __fluxa = {args:__args,http:__http,log:__log,storage:__storage};"
+        "const __imgFmts = {png:'image/png','image/png':'image/png',jpg:'image/jpeg',jpeg:'image/jpeg','image/jpeg':'image/jpeg','image/jpg':'image/jpeg',gif:'image/gif','image/gif':'image/gif',webp:'image/webp','image/webp':'image/webp',svg:'image/svg+xml','image/svg+xml':'image/svg+xml',bmp:'image/bmp','image/bmp':'image/bmp','image/x-ms-bmp':'image/bmp',ico:'image/x-icon','image/x-icon':'image/x-icon','image/vnd.microsoft.icon':'image/x-icon'};"
+        "const __vidFmts = {mp4:'video/mp4','video/mp4':'video/mp4',mov:'video/quicktime','video/quicktime':'video/quicktime',webm:'video/webm','video/webm':'video/webm',m3u8:'application/vnd.apple.mpegurl','application/vnd.apple.mpegurl':'application/vnd.apple.mpegurl','application/x-mpegurl':'application/vnd.apple.mpegurl','audio/mpegurl':'application/vnd.apple.mpegurl'};"
+        "const __resolveMedia = (kind, table, fmt) => {"
+        "  if (fmt === undefined || fmt === null || fmt === '') return {media: kind};"
+        "  if (typeof fmt !== 'string') throw new TypeError('Expected media format string');"
+        "  const k = fmt.trim().toLowerCase();"
+        "  if (!k) return {media: kind};"
+        "  if (!Object.prototype.hasOwnProperty.call(table, k)) throw new RangeError('Unsupported ' + kind + ' format: ' + fmt);"
+        "  return {media: table[k]};"
+        "};"
+        "const __replace = Object.freeze({image:(f)=>__resolveMedia('image',__imgFmts,f),video:(f)=>__resolveMedia('video',__vidFmts,f)});"
+        "const __fluxa = {args:__args,http:__http,log:__log,storage:__storage,replace:__replace};"
         "for (const __k of ['input','select','switch','number','multiselect']) {"
         "  const __g = (__controls && typeof __controls[__k] === 'object' && __controls[__k]) || {};"
         "  __fluxa[__k] = Object.freeze({name(n){if (typeof n !== 'string' || !Object.prototype.hasOwnProperty.call(__g, n)) return undefined; const v = __g[n]; return Array.isArray(v) ? Object.freeze(v.slice()) : v;}});"
@@ -1030,8 +1159,12 @@ def _validate_rewrite_fields(rule: dict[str, Any], ctx: str, errors: list[str]) 
             fields(config["body"], f"{ctx}.{side}.body", {"text", "file"} if action == "respond" else {"file"})
 
 
-def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
+def validate_plugin_dir(
+    plugin_dir: Path,
+    js_targets: list[tuple[Path, str]] | None = None,
+) -> tuple[list[str], str]:
     errors: list[str] = []
+    local_js_targets: list[tuple[Path, str]] = []
     name = plugin_dir.name
     plugin_file = plugin_dir / f"{name}.plugin.yaml"
     readme_file = plugin_dir / "README.md"
@@ -1223,6 +1356,8 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
                             errors.append(f"{rctx}: 引用的仓库内脚本文件不存在: {js_path}")
                         elif js_path.stat().st_size > 256 * 1024:
                             errors.append(f"{rctx}: 脚本超过 256 KiB 限制: {js_path}")
+                        elif phase in ("request", "response"):
+                            local_js_targets.append((js_path, phase))
 
             compiled_rules.append((rule, parsed_urls))
 
@@ -1232,6 +1367,11 @@ def validate_plugin_dir(plugin_dir: Path) -> tuple[list[str], str]:
         for required_topic in ("使用方式", "受影响域名", "HTTPS 解密", "已知限制", "停用方式", "回归样例"):
             if required_topic not in readme_text:
                 errors.append(f"{readme_file}: 文档缺少规范要求的章节或说明: {required_topic!r}")
+
+    if js_targets is not None:
+        js_targets.extend(local_js_targets)
+    elif local_js_targets:
+        check_js_scripts_with_tsc(local_js_targets, errors)
 
     # 执行 cases.yaml 离线回归验证
     if cases_file.is_file() and not errors:
@@ -1269,6 +1409,53 @@ def _find_matching_rule(
             if match_when(rule.get("when"), req, phase):
                 return rule
     return None
+
+
+VALID_MEDIA_SPECS = frozenset(
+    {
+        "image",
+        "video",
+        "image/png",
+        "image/jpeg",
+        "image/jpg",
+        "image/gif",
+        "image/webp",
+        "image/svg+xml",
+        "image/bmp",
+        "image/x-ms-bmp",
+        "image/x-icon",
+        "image/vnd.microsoft.icon",
+        "video/mp4",
+        "video/quicktime",
+        "video/webm",
+        "application/vnd.apple.mpegurl",
+        "application/x-mpegurl",
+        "audio/mpegurl",
+    }
+)
+
+
+def _validate_media_payload(
+    obj: dict[str, Any],
+    ctx: str,
+    effective_status: Any,
+    errors: list[str],
+) -> bool:
+    """校验 media 字段的格式、正文互斥与状态码边界；存在非法项时返回 False。"""
+    if "media" not in obj:
+        return True
+    ok = True
+    spec = obj.get("media")
+    if not isinstance(spec, str) or spec.strip().lower() not in VALID_MEDIA_SPECS:
+        errors.append(f"{ctx}: 不支持的媒体类型 media={spec!r}")
+        ok = False
+    if "body" in obj or "bodyBase64" in obj:
+        errors.append(f"{ctx}: media 与 body/bodyBase64 互斥")
+        ok = False
+    if effective_status in (204, 205, 304):
+        errors.append(f"{ctx}: 状态码 {effective_status} 禁止返回 media")
+        ok = False
+    return ok
 
 
 def _run_cases(
@@ -1330,40 +1517,99 @@ def _run_cases(
         except Exception as exc:  # noqa: BLE001
             errors.append(f"{cases_file}:script_cases[{idx}]: JS 执行失败: {exc}")
             continue
-        if case.get("expect_output_empty"):
-            if out != {}:
-                errors.append(
-                    f"{cases_file}:script_cases[{idx}] ({case.get('name', matched.get('name'))}): "
-                    f"预期返回空对象 {{}}，实际: {json.dumps(out, ensure_ascii=False)}"
-                )
+        ctx = f"{cases_file}:script_cases[{idx}] ({case.get('name', matched.get('name'))})"
+        if not isinstance(out, dict):
+            errors.append(f"{ctx}: 脚本返回值必须为对象，实际: {json.dumps(out, ensure_ascii=False)}")
             continue
-        if "expect_response_status" in case or "expect_response_json" in case:
-            resp = out.get("response") if isinstance(out, dict) else None
+        # 1. 先按阶段与实际输出做协议语义校验，再匹配用例断言，避免断言缺失导致漏检。
+        if phase == "response" and "response" in out:
+            errors.append(f"{ctx}: response 阶段禁止返回嵌套 response 对象")
+            continue
+        if phase == "request" and "media" in out:
+            errors.append(f"{ctx}: request 阶段顶层禁止直接返回 media，须置于 response 字段内")
+            continue
+
+        expects_local_resp = any(
+            k in case for k in ("expect_response_status", "expect_response_json", "expect_response_media")
+        )
+        if "response" in out:
+            resp = out.get("response")
             if not isinstance(resp, dict):
+                errors.append(f"{ctx}: response 字段必须为对象，实际: {json.dumps(resp, ensure_ascii=False)}")
+                continue
+            extra_keys = [k for k in out.keys() if k != "response"]
+            if extra_keys:
+                errors.append(f"{ctx}: 返回本地 response 时禁止同时修改顶层字段 {extra_keys!r}")
+                continue
+            raw_status = resp.get("status")
+            effective_status = 200 if (raw_status is None and "media" in resp) else raw_status
+            if (
+                isinstance(effective_status, bool)
+                or not isinstance(effective_status, int)
+                or not (200 <= effective_status <= 599)
+                or effective_status == 206
+            ):
                 errors.append(
-                    f"{cases_file}:script_cases[{idx}] ({case.get('name', matched.get('name'))}): "
-                    f"预期返回本地 response 对象，实际: {json.dumps(out, ensure_ascii=False)}"
+                    f"{ctx}.response: status 非法 ({effective_status!r})，仅允许 200–599 且不支持 206"
                 )
                 continue
-            if "expect_response_status" in case and resp.get("status") != case["expect_response_status"]:
+            if not _validate_media_payload(resp, f"{ctx}.response", effective_status, errors):
+                continue
+            if not expects_local_resp:
                 errors.append(
-                    f"{cases_file}:script_cases[{idx}]: response.status 预期 {case['expect_response_status']}，实际 {resp.get('status')}"
+                    f"{ctx}: 实际返回了本地 response，与预期断言不符（不能回退按原输入正文校验）"
+                )
+                continue
+            if "expect_response_status" in case and effective_status != case["expect_response_status"]:
+                errors.append(
+                    f"{ctx}: response.status 预期 {case['expect_response_status']}，实际 {effective_status}"
+                )
+            if "expect_response_media" in case and resp.get("media") != case["expect_response_media"]:
+                errors.append(
+                    f"{ctx}: response.media 预期 {case['expect_response_media']!r}，实际 {resp.get('media')!r}"
                 )
             if "expect_response_json" in case:
+                if "media" in resp:
+                    errors.append(f"{ctx}: response 返回了媒体替换 media={resp.get('media')!r}，不能按 JSON 校验")
+                    continue
                 actual = json.loads(resp.get("body", ""))
                 expected = json.loads(case["expect_response_json"])
                 if actual != expected:
                     errors.append(
-                        f"{cases_file}:script_cases[{idx}]: response.body JSON 不符。\n  预期: {json.dumps(expected, ensure_ascii=False)}\n  实际: {json.dumps(actual, ensure_ascii=False)}"
+                        f"{ctx}: response.body JSON 不符。\n  预期: {json.dumps(expected, ensure_ascii=False)}\n  实际: {json.dumps(actual, ensure_ascii=False)}"
                     )
+            continue
+
+        if expects_local_resp:
+            errors.append(f"{ctx}: 预期返回本地 response 对象，实际: {json.dumps(out, ensure_ascii=False)}")
+            continue
+        if "status" in out:
+            st = out.get("status")
+            if isinstance(st, bool) or not isinstance(st, int) or not (200 <= st <= 599):
+                errors.append(f"{ctx}: status 非法 ({st!r})，仅允许 200–599")
+                continue
+        effective_status = out.get("status", int(case.get("status", 200)))
+        if not _validate_media_payload(out, ctx, effective_status, errors):
+            continue
+        if case.get("expect_output_empty"):
+            if out != {}:
+                errors.append(f"{ctx}: 预期返回空对象 {{}}，实际: {json.dumps(out, ensure_ascii=False)}")
+            continue
+        if "expect_media" in case:
+            if out.get("media") != case["expect_media"]:
+                errors.append(f"{ctx}: media 预期 {case['expect_media']!r}，实际 {out.get('media')!r}")
+            continue
+        if "media" in out:
+            errors.append(
+                f"{ctx}: 实际返回了媒体替换 media={out.get('media')!r}，不能回退到 input_json 按原 JSON 校验"
+            )
             continue
         actual_body = out.get("body", case["input_json"])
         actual = json.loads(actual_body)
         expected = json.loads(case["expected_json"])
         if actual != expected:
             errors.append(
-                f"{cases_file}:script_cases[{idx}] ({case.get('name', matched.get('name'))}): "
-                f"JS 变换结果不符。\n  预期: {json.dumps(expected, ensure_ascii=False)}\n  实际: {json.dumps(actual, ensure_ascii=False)}"
+                f"{ctx}: JS 变换结果不符。\n  预期: {json.dumps(expected, ensure_ascii=False)}\n  实际: {json.dumps(actual, ensure_ascii=False)}"
             )
 
 
@@ -1390,11 +1636,14 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     all_errors: list[str] = []
+    js_targets: list[tuple[Path, str]] = []
     for pdir in plugin_dirs:
-        errs, summary = validate_plugin_dir(pdir)
+        errs, summary = validate_plugin_dir(pdir, js_targets=js_targets)
         if summary:
             print(summary)
         all_errors.extend(errs)
+
+    check_js_scripts_with_tsc(js_targets, all_errors, repo_root=args.root)
 
     if all_errors:
         print("\n校验失败：", file=sys.stderr)

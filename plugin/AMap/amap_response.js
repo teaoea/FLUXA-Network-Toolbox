@@ -1,3 +1,4 @@
+/** @type {FluxaResponseHandler} */
 (input) => {
   if (!input || typeof input.body !== "string" || !input.body) {
     return {};
@@ -5,10 +6,15 @@
   const raw = input.body;
   // 常规正文使用快速路径。大整数从原始字面量读取，写回时保持数字类型。
   const exact = /\d{16}/.test(raw);
+  /** @param {unknown} obj */
   const stringifyExact = (obj) =>
     exact
       ? JSON.stringify(obj, (_, v) => (typeof v === "bigint" ? JSON.rawJSON(String(v)) : v))
       : JSON.stringify(obj);
+  /** @param {unknown} v @returns {v is Record<string, unknown>} */
+  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+  /** @type {unknown} */
   let doc;
   try {
     doc = exact
@@ -21,9 +27,10 @@
   } catch (_) {
     return {};
   }
-  if (!doc || typeof doc !== "object" || doc.code !== 1) {
+  if (!isObj(doc) || doc.code !== 1) {
     return {};
   }
+  /** @param {string} name @param {boolean} fallback */
   const readSwitch = (name, fallback) => {
     const v = typeof $fluxa !== "undefined" && $fluxa.switch ? $fluxa.switch.name(name) : undefined;
     return typeof v === "boolean" ? v : fallback;
@@ -36,26 +43,33 @@
   };
   const removeNoticeAd = readSwitch("移除首页推广公告", true);
   const keywords = readKeywords();
+  /** @param {...unknown} fields */
   const hitsKeyword = (...fields) =>
     keywords.length > 0 &&
     fields.some((f) => typeof f === "string" && keywords.some((k) => f.toLowerCase().includes(k)));
 
-  const list = doc.data && doc.data.noticeList;
-  if (!Array.isArray(list)) {
+  const data = isObj(doc.data) ? doc.data : null;
+  const list = data ? data.noticeList : null;
+  if (!data || !Array.isArray(list)) {
     return {};
   }
-  const isNonEmptyObj = (v) =>
-    v !== null && typeof v === "object" && !Array.isArray(v) && Object.keys(v).length > 0;
+  /** @param {unknown} v */
+  const isNonEmptyObj = (v) => isObj(v) && Object.keys(v).length > 0;
   const adTypes = new Set(["ad", "promotion", "marketing"]);
   const filtered = list.filter((item) => {
-    if (!item || typeof item !== "object") return true;
-    if (removeNoticeAd && (adTypes.has(item.type) || isNonEmptyObj(item.adInfo))) return false;
+    if (!isObj(item)) return true;
+    if (
+      removeNoticeAd &&
+      ((typeof item.type === "string" && adTypes.has(item.type)) || isNonEmptyObj(item.adInfo))
+    ) {
+      return false;
+    }
     if (hitsKeyword(item.title, item.content)) return false;
     return true;
   });
   if (filtered.length === list.length) {
     return {};
   }
-  doc.data.noticeList = filtered;
+  data.noticeList = filtered;
   return { body: stringifyExact(doc) };
 }

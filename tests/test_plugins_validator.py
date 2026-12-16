@@ -285,6 +285,249 @@ class ValidatePluginsTests(unittest.TestCase):
                 vp._validate_rewrite_fields(rule, "rule", errors)
                 self.assertEqual(not errors, valid, errors)
 
+    def test_fluxa_replace_media_api_and_script_cases_validation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin_dir = Path(tmp) / "plugin" / "MediaPlugin"
+            plugin_dir.mkdir(parents=True)
+            (plugin_dir / "resp_gif.js").write_text(
+                "(input) => $fluxa.replace.image('gif')\n", encoding="utf-8"
+            )
+            (plugin_dir / "req_local_gif.js").write_text(
+                "(input) => ({ response: $fluxa.replace.image('gif') })\n", encoding="utf-8"
+            )
+            (plugin_dir / "bad_fmt.js").write_text(
+                "(input) => ({ media: 'image/avif' })\n", encoding="utf-8"
+            )
+            (plugin_dir / "bad_conflict.js").write_text(
+                "(input) => ({ ...$fluxa.replace.image('gif'), body: 'oops' })\n", encoding="utf-8"
+            )
+            (plugin_dir / "bad_204.js").write_text(
+                "(input) => ({ status: 204, ...$fluxa.replace.image('gif') })\n", encoding="utf-8"
+            )
+            (plugin_dir / "bad_req_top.js").write_text(
+                "(input) => $fluxa.replace.image('gif')\n", encoding="utf-8"
+            )
+            (plugin_dir / "bad_req_206.js").write_text(
+                "(input) => ({ response: { status: 206, ...$fluxa.replace.image('gif') } })\n",
+                encoding="utf-8",
+            )
+            (plugin_dir / "bad_req_199.js").write_text(
+                "(input) => ({ response: { status: 199, ...$fluxa.replace.image('gif') } })\n",
+                encoding="utf-8",
+            )
+
+            def make_rules(js_name: str, phase: str) -> list[tuple[dict, list]]:
+                url = "https://example.com/**"
+                rule = {
+                    "name": js_name,
+                    "phase": phase,
+                    "action": "script",
+                    "url": [url],
+                    "js": f"https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/MediaPlugin/{js_name}",
+                }
+                return [(rule, [vp.parse_url_pattern(url, "test")])]
+
+            # 1. 响应返回 GIF 媒体替换，校验器预期原 JSON 不变时必须报错（不得回退 input_json 误判通过）
+            errs: list[str] = []
+            vp._run_cases(
+                {
+                    "script_cases": [
+                        {
+                            "name": "误判回退防护",
+                            "phase": "response",
+                            "url": "https://example.com/ad",
+                            "input_json": '{"ok":true}',
+                            "expected_json": '{"ok":true}',
+                        }
+                    ]
+                },
+                plugin_dir / "cases.yaml",
+                plugin_dir,
+                make_rules("resp_gif.js", "response"),
+                errs,
+            )
+            self.assertTrue(any("媒体替换" in e for e in errs), errs)
+
+            # 2. 响应返回 GIF 且样例使用 expect_media 时通过
+            errs = []
+            vp._run_cases(
+                {
+                    "script_cases": [
+                        {
+                            "name": "响应媒体断言通过",
+                            "phase": "response",
+                            "url": "https://example.com/ad",
+                            "expect_media": "image/gif",
+                        }
+                    ]
+                },
+                plugin_dir / "cases.yaml",
+                plugin_dir,
+                make_rules("resp_gif.js", "response"),
+                errs,
+            )
+            self.assertEqual(errs, [])
+
+            # 3. 请求返回 {response: $fluxa.replace.image("gif")} 时默认 status=200，断言 200 与媒体类型均通过
+            errs = []
+            vp._run_cases(
+                {
+                    "script_cases": [
+                        {
+                            "name": "请求本地媒体默认200",
+                            "phase": "request",
+                            "url": "https://example.com/ad",
+                            "expect_response_status": 200,
+                            "expect_response_media": "image/gif",
+                        }
+                    ]
+                },
+                plugin_dir / "cases.yaml",
+                plugin_dir,
+                make_rules("req_local_gif.js", "request"),
+                errs,
+            )
+            self.assertEqual(errs, [])
+
+            # 4. 反例：未知格式、media+body 互斥、204 禁止 media、request 顶层 media 均被拒绝
+            for js_name, phase, expected_msg in [
+                ("bad_fmt.js", "response", "不支持的媒体类型"),
+                ("bad_conflict.js", "response", "互斥"),
+                ("bad_204.js", "response", "204"),
+                ("bad_req_top.js", "request", "request 阶段顶层禁止"),
+            ]:
+                errs = []
+                vp._run_cases(
+                    {
+                        "script_cases": [
+                            {
+                                "name": js_name,
+                                "phase": phase,
+                                "url": "https://example.com/ad",
+                                "expect_media": "image/gif",
+                            }
+                        ]
+                    },
+                    plugin_dir / "cases.yaml",
+                    plugin_dir,
+                    make_rules(js_name, phase),
+                    errs,
+                )
+                self.assertTrue(any(expected_msg in e for e in errs), f"{js_name}: {errs}")
+
+            # 5. 请求返回本地媒体响应但样例只断言原 JSON 不变时必须报错（不得跳过本地响应分支）
+            errs = []
+            vp._run_cases(
+                {
+                    "script_cases": [
+                        {
+                            "name": "请求本地响应防误判",
+                            "phase": "request",
+                            "url": "https://example.com/ad",
+                            "input_json": '{"ok":true}',
+                            "expected_json": '{"ok":true}',
+                        }
+                    ]
+                },
+                plugin_dir / "cases.yaml",
+                plugin_dir,
+                make_rules("req_local_gif.js", "request"),
+                errs,
+            )
+            self.assertTrue(any("本地 response" in e for e in errs), errs)
+
+            # 6. 请求返回 206 / 199 等非法本地响应状态码，即使只断言 expect_response_media 也必须拒绝
+            for js_name in ("bad_req_206.js", "bad_req_199.js"):
+                errs = []
+                vp._run_cases(
+                    {
+                        "script_cases": [
+                            {
+                                "name": js_name,
+                                "phase": "request",
+                                "url": "https://example.com/ad",
+                                "expect_response_media": "image/gif",
+                            }
+                        ]
+                    },
+                    plugin_dir / "cases.yaml",
+                    plugin_dir,
+                    make_rules(js_name, "request"),
+                    errs,
+                )
+                self.assertTrue(any("status 非法" in e for e in errs), f"{js_name}: {errs}")
+
+            # 7. response 阶段返回嵌套 response 对象必须被拒绝
+            errs = []
+            vp._run_cases(
+                {
+                    "script_cases": [
+                        {
+                            "name": "响应阶段禁止嵌套response",
+                            "phase": "response",
+                            "url": "https://example.com/ad",
+                            "expect_response_status": 200,
+                            "expect_response_media": "image/gif",
+                        }
+                    ]
+                },
+                plugin_dir / "cases.yaml",
+                plugin_dir,
+                make_rules("req_local_gif.js", "response"),
+                errs,
+            )
+            self.assertTrue(any("response 阶段禁止返回嵌套 response" in e for e in errs), errs)
+
+    def test_strict_typescript_js_typechecking(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            tdir = Path(tmp)
+
+            # 1. 合法严格类型脚本通过
+            ok_req = tdir / "ok_req.js"
+            ok_req.write_text(
+                "/** @type {FluxaRequestHandler} */\n"
+                "(input) => {\n"
+                "  const key = $fluxa.input.name('API Key');\n"
+                "  if (!key || !input.url) return {};\n"
+                "  return { response: $fluxa.replace.image('gif') };\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            ok_resp = tdir / "ok_resp.js"
+            ok_resp.write_text(
+                "/** @type {FluxaResponseHandler} */\n"
+                "(input) => {\n"
+                "  if (!input.body) return {};\n"
+                "  return { status: 200, body: input.body };\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            ok_errs: list[str] = []
+            vp.check_js_scripts_with_tsc([(ok_req, "request"), (ok_resp, "response")], ok_errs)
+            self.assertEqual(ok_errs, [])
+
+            # 2. 各类严格 TS 违规均应被拒绝并映射回原文件路径与行号
+            bad_cases = [
+                ("implicit_any.js", "response", "(input) => {\n  const fn = (x) => x;\n  return { body: String(fn(input.status)) };\n}\n", "TS7006"),
+                ("bad_status_type.js", "response", "(input) => (input.status > 0 ? { status: '200' } : {})\n", "TS2322"),
+                ("req_top_media.js", "request", "(input) => { if (input.url) return $fluxa.replace.image('gif'); return {}; }\n", "TS2322"),
+                ("bad_fluxa_api.js", "response", "(input) => { const v = $fluxa.switch.name(123); return v && input.body ? {} : {}; }\n", "TS2345"),
+                ("bad_media_fmt.js", "response", "(input) => (input.status ? $fluxa.replace.image('avif') : {})\n", "TS2345"),
+                ("node_global.js", "response", "(input) => (input.status && process.env ? {} : {})\n", "TS2591"),
+                ("dom_global.js", "response", "(input) => (input.status && window.location ? {} : {})\n", "TS2304"),
+                ("unused_local.js", "response", "(input) => { const unused = 1; return input.body ? {} : {}; }\n", "TS6133"),
+            ]
+            for filename, phase, code, expected_ts_code in bad_cases:
+                with self.subTest(case=filename):
+                    f = tdir / filename
+                    f.write_text(code, encoding="utf-8")
+                    errs: list[str] = []
+                    vp.check_js_scripts_with_tsc([(f, phase)], errs)
+                    joined = "\n".join(errs)
+                    self.assertTrue(errs, f"expected TS error for {filename}")
+                    self.assertIn(expected_ts_code, joined, joined)
+                    self.assertIn(str(f.resolve()), joined, joined)
+
     def test_repository_plugins_pass(self) -> None:
         self.assertEqual(vp.main(["--root", str(ROOT)]), 0)
 

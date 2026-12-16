@@ -1,0 +1,13 @@
+{
+  "name": "fluxa-network-toolbox",
+  "private": true,
+  "description": "FLUXA Network Toolbox 规则集、插件集与离线校验工具",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "validate:plugins": "python3 scripts/validate_plugins.py",
+    "validate:rules": "python3 scripts/validate_rules.py"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.3"
+  }
+}

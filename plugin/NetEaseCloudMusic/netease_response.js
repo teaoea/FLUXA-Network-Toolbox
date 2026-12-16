@@ -1,3 +1,4 @@
+/** @type {FluxaResponseHandler} */
 (input) => {
   if (!input || typeof input.body !== "string" || !input.body) {
     return {};
@@ -5,10 +6,15 @@
   const raw = input.body;
   // 常规正文使用快速路径。大整数从原始字面量读取，写回时保持数字类型。
   const exact = /\d{16}/.test(raw);
+  /** @param {unknown} obj */
   const stringifyExact = (obj) =>
     exact
       ? JSON.stringify(obj, (_, v) => (typeof v === "bigint" ? JSON.rawJSON(String(v)) : v))
       : JSON.stringify(obj);
+  /** @param {unknown} v @returns {v is Record<string, unknown>} */
+  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+  /** @type {unknown} */
   let doc;
   try {
     doc = exact
@@ -21,9 +27,10 @@
   } catch (_) {
     return {};
   }
-  if (!doc || typeof doc !== "object" || doc.code !== 200) {
+  if (!isObj(doc) || doc.code !== 200) {
     return {};
   }
+  /** @param {string} name @param {boolean} fallback */
   const readSwitch = (name, fallback) => {
     const v = typeof $fluxa !== "undefined" && $fluxa.switch ? $fluxa.switch.name(name) : undefined;
     return typeof v === "boolean" ? v : fallback;
@@ -36,18 +43,21 @@
   };
   const removeBannerAd = readSwitch("移除发现页广告横幅", true);
   const keywords = readKeywords();
+  /** @param {...unknown} fields */
   const hitsKeyword = (...fields) =>
     keywords.length > 0 &&
     fields.some((f) => typeof f === "string" && keywords.some((k) => f.toLowerCase().includes(k)));
 
-  const blocks = doc.data && doc.data.blocks;
-  if (!Array.isArray(blocks)) {
+  const data = isObj(doc.data) ? doc.data : null;
+  const blocks = data ? data.blocks : null;
+  if (!data || !Array.isArray(blocks)) {
     return {};
   }
   let changed = false;
+  /** @type {unknown[]} */
   const nextBlocks = [];
   for (const block of blocks) {
-    if (!block || typeof block !== "object") {
+    if (!isObj(block)) {
       nextBlocks.push(block);
       continue;
     }
@@ -55,13 +65,10 @@
       changed = true;
       continue;
     }
-    if (
-      block.blockCode === "HOMEPAGE_BANNER" &&
-      block.extInfo &&
-      Array.isArray(block.extInfo.banners)
-    ) {
-      const filtered = block.extInfo.banners.filter((banner) => {
-        if (!banner || typeof banner !== "object") return true;
+    if (block.blockCode === "HOMEPAGE_BANNER" && isObj(block.extInfo) && Array.isArray(block.extInfo.banners)) {
+      const banners = block.extInfo.banners;
+      const filtered = banners.filter((banner) => {
+        if (!isObj(banner)) return true;
         if (removeBannerAd) {
           if (banner.bannerBizType === "AD" || banner.bannerBizType === "ad") return false;
           if (Object.prototype.hasOwnProperty.call(banner, "adLocation")) return false;
@@ -69,7 +76,7 @@
         if (hitsKeyword(banner.typeTitle, banner.title)) return false;
         return true;
       });
-      if (filtered.length !== block.extInfo.banners.length) {
+      if (filtered.length !== banners.length) {
         block.extInfo.banners = filtered;
         changed = true;
       }
@@ -79,6 +86,6 @@
   if (!changed) {
     return {};
   }
-  doc.data.blocks = nextBlocks;
+  data.blocks = nextBlocks;
   return { body: stringifyExact(doc) };
 }

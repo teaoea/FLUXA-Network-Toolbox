@@ -4,11 +4,16 @@
 // 2. 若未配置「API Key」，直接返回 {} 原样透传，不影响默认服务。
 // 3. 通过 FLUXA 受控 $fluxa.http.post 仅向 permissions.http.allow-hosts 白名单内的目标接口发起 HTTPS 请求，
 //    并将返回文本封装为原接口兼容 JSON 作为本地响应返回；不外传 Apple 账号凭据或原始请求头。
+/** @type {FluxaRequestHandler} */
 (input) => {
   if (!input || typeof input.body !== "string" || input.body.length === 0) {
     return {};
   }
 
+  /** @param {unknown} v @returns {v is Record<string, unknown>} */
+  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+  /** @param {string} name */
   const readInput = (name) => {
     if (typeof $fluxa !== "object" || !$fluxa || !$fluxa.input || typeof $fluxa.input.name !== "function") {
       return "";
@@ -17,6 +22,7 @@
     return Array.isArray(items) && typeof items[0] === "string" ? items[0].trim() : "";
   };
 
+  /** @param {string} name @param {string} fallback */
   const readSelect = (name, fallback) => {
     if (typeof $fluxa !== "object" || !$fluxa || !$fluxa.select || typeof $fluxa.select.name !== "function") {
       return fallback;
@@ -30,29 +36,41 @@
     return {};
   }
 
+  /** @type {unknown} */
   let reqJson;
   try {
     reqJson = JSON.parse(input.body);
   } catch (_err) {
     return {};
   }
-  if (!reqJson || typeof reqJson !== "object") {
+  if (!isObj(reqJson)) {
     return {};
   }
 
-  // 提取对话消息（兼容 OpenAI / DashScope / 文心格式）
+  /**
+   * 提取对话消息（兼容 OpenAI / DashScope / 文心格式）
+   * @param {Record<string, unknown>} payload
+   * @returns {{ role: string; content: string }[]}
+   */
   const extractMessages = (payload) => {
+    /** @param {unknown[]} arr */
+    const mapMessages = (arr) => {
+      /** @type {{ role: string; content: string }[]} */
+      const out = [];
+      for (const m of arr) {
+        if (isObj(m) && typeof m.role === "string" && typeof m.content === "string") {
+          out.push({ role: m.role, content: m.content });
+        }
+      }
+      return out;
+    };
     if (Array.isArray(payload.messages)) {
-      return payload.messages
-        .filter((m) => m && typeof m.role === "string" && typeof m.content === "string")
-        .map((m) => ({ role: m.role, content: m.content }));
+      return mapMessages(payload.messages);
     }
-    if (payload.input && Array.isArray(payload.input.messages)) {
-      return payload.input.messages
-        .filter((m) => m && typeof m.role === "string" && typeof m.content === "string")
-        .map((m) => ({ role: m.role, content: m.content }));
+    if (isObj(payload.input) && Array.isArray(payload.input.messages)) {
+      return mapMessages(payload.input.messages);
     }
-    if (payload.input && typeof payload.input.prompt === "string") {
+    if (isObj(payload.input) && typeof payload.input.prompt === "string") {
       return [{ role: "user", content: payload.input.prompt }];
     }
     if (typeof payload.prompt === "string") {
@@ -82,7 +100,9 @@
     return {};
   }
 
-  let headers = { "Content-Type": "application/json" };
+  /** @type {Record<string, string>} */
+  const headers = { "Content-Type": "application/json" };
+  /** @type {Record<string, unknown>} */
   let bodyObj;
 
   if (provider === "anthropic") {
@@ -127,37 +147,36 @@
     return {};
   }
 
+  /** @type {unknown} */
   let parsed;
   try {
     parsed = JSON.parse(res.body);
   } catch (_err) {
     return {};
   }
+  if (!isObj(parsed)) {
+    return {};
+  }
 
   let replyText = "";
   if (provider === "anthropic" && Array.isArray(parsed.content)) {
     replyText = parsed.content
-      .filter((c) => c && c.type === "text" && typeof c.text === "string")
-      .map((c) => c.text)
+      .map((c) => (isObj(c) && c.type === "text" && typeof c.text === "string" ? c.text : ""))
       .join("");
-  } else if (
-    provider === "gemini" &&
-    Array.isArray(parsed.candidates) &&
-    parsed.candidates[0] &&
-    parsed.candidates[0].content &&
-    Array.isArray(parsed.candidates[0].content.parts)
-  ) {
-    replyText = parsed.candidates[0].content.parts
-      .filter((p) => p && typeof p.text === "string")
-      .map((p) => p.text)
-      .join("");
-  } else if (
-    Array.isArray(parsed.choices) &&
-    parsed.choices[0] &&
-    parsed.choices[0].message &&
-    typeof parsed.choices[0].message.content === "string"
-  ) {
-    replyText = parsed.choices[0].message.content;
+  } else if (provider === "gemini" && Array.isArray(parsed.candidates)) {
+    const first = isObj(parsed.candidates[0]) ? parsed.candidates[0] : null;
+    const content = first && isObj(first.content) ? first.content : null;
+    if (content && Array.isArray(content.parts)) {
+      replyText = content.parts
+        .map((p) => (isObj(p) && typeof p.text === "string" ? p.text : ""))
+        .join("");
+    }
+  } else if (Array.isArray(parsed.choices)) {
+    const first = isObj(parsed.choices[0]) ? parsed.choices[0] : null;
+    const message = first && isObj(first.message) ? first.message : null;
+    if (message && typeof message.content === "string") {
+      replyText = message.content;
+    }
   }
 
   if (!replyText) {
@@ -166,6 +185,7 @@
 
   // 按原接口形状封装返回，确保调用方无感解析
   const reqUrl = typeof input.url === "string" ? input.url : "";
+  /** @type {Record<string, unknown>} */
   let responsePayload;
   if (reqUrl.indexOf("aip.baidubce.com") !== -1) {
     responsePayload = {

@@ -3,6 +3,7 @@
 // 1. /youtubei/v1/player：移除视频流广告位，并按「启用后台播放与画中画」控件补齐后台播放、小窗与画中画字段。
 // 2. /youtubei/v1/browse、/search、/next：递归清理广告卡片，并按「移除 Shorts 短视频推荐」与「屏蔽关键词」控件过滤内容。
 // 数据流：只读取 input.body、input.request.url 与 $fluxa 控件值，不读取凭据或请求头，无外部请求与持久化写入。
+/** @type {FluxaResponseHandler} */
 (input) => {
   if (!input || typeof input.body !== "string" || input.body.length === 0) {
     return {};
@@ -10,11 +11,15 @@
 
   const raw = input.body;
   const exact = /\d{16}/.test(raw);
+  /** @param {unknown} obj */
   const stringifyExact = (obj) =>
     exact
       ? JSON.stringify(obj, (_, v) => (typeof v === "bigint" ? JSON.rawJSON(String(v)) : v))
       : JSON.stringify(obj);
+  /** @param {unknown} v @returns {v is Record<string, unknown>} */
+  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
+  /** @type {unknown} */
   let data;
   try {
     data = exact
@@ -28,10 +33,11 @@
     return {};
   }
 
-  if (!data || typeof data !== "object") {
+  if (!isObj(data)) {
     return {};
   }
 
+  /** @param {string} name @param {boolean} fallback */
   const readSwitch = (name, fallback) => {
     const v = typeof $fluxa !== "undefined" && $fluxa.switch ? $fluxa.switch.name(name) : undefined;
     return typeof v === "boolean" ? v : fallback;
@@ -75,69 +81,59 @@
     }
   }
 
+  /** @param {Record<string, unknown>} parent @param {string} key @returns {Record<string, unknown>} */
+  const ensureObj = (parent, key) => {
+    const cur = parent[key];
+    if (isObj(cur)) {
+      return cur;
+    }
+    /** @type {Record<string, unknown>} */
+    const next = {};
+    parent[key] = next;
+    changed = true;
+    return next;
+  };
+
   const reqUrl = input.request && typeof input.request.url === "string" ? input.request.url : "";
   if (reqUrl.indexOf("/youtubei/v1/player") !== -1 && enableBackground) {
-    if (!data.playabilityStatus || typeof data.playabilityStatus !== "object") {
-      data.playabilityStatus = {};
-      changed = true;
-    }
-    const ps = data.playabilityStatus;
-
-    if (!ps.backgroundability || typeof ps.backgroundability !== "object") {
-      ps.backgroundability = {};
-      changed = true;
-    }
-    if (
-      !ps.backgroundability.backgroundabilityRenderer ||
-      typeof ps.backgroundability.backgroundabilityRenderer !== "object"
-    ) {
-      ps.backgroundability.backgroundabilityRenderer = {};
-      changed = true;
-    }
-    if (ps.backgroundability.backgroundabilityRenderer.playableInBackground !== true) {
-      ps.backgroundability.backgroundabilityRenderer.playableInBackground = true;
+    const ps = ensureObj(data, "playabilityStatus");
+    const bg = ensureObj(ps, "backgroundability");
+    const bgRenderer = ensureObj(bg, "backgroundabilityRenderer");
+    if (bgRenderer.playableInBackground !== true) {
+      bgRenderer.playableInBackground = true;
       changed = true;
     }
 
-    if (!ps.miniplayer || typeof ps.miniplayer !== "object") {
-      ps.miniplayer = {};
-      changed = true;
-    }
-    if (!ps.miniplayer.miniplayerRenderer || typeof ps.miniplayer.miniplayerRenderer !== "object") {
-      ps.miniplayer.miniplayerRenderer = {};
-      changed = true;
-    }
-    if (ps.miniplayer.miniplayerRenderer.playbackMode !== "PLAYBACK_MODE_ALLOW") {
-      ps.miniplayer.miniplayerRenderer.playbackMode = "PLAYBACK_MODE_ALLOW";
+    const mini = ensureObj(ps, "miniplayer");
+    const miniRenderer = ensureObj(mini, "miniplayerRenderer");
+    if (miniRenderer.playbackMode !== "PLAYBACK_MODE_ALLOW") {
+      miniRenderer.playbackMode = "PLAYBACK_MODE_ALLOW";
       changed = true;
     }
 
-    if (!ps.pip || typeof ps.pip !== "object") {
-      ps.pip = {};
-      changed = true;
-    }
-    if (!ps.pip.pipRenderer || typeof ps.pip.pipRenderer !== "object") {
-      ps.pip.pipRenderer = {};
-      changed = true;
-    }
-    if (ps.pip.pipRenderer.playableInPip !== true) {
-      ps.pip.pipRenderer.playableInPip = true;
+    const pip = ensureObj(ps, "pip");
+    const pipRenderer = ensureObj(pip, "pipRenderer");
+    if (pipRenderer.playableInPip !== true) {
+      pipRenderer.playableInPip = true;
       changed = true;
     }
   }
 
+  /** @param {unknown} field */
   const extractText = (field) => {
     if (!field) return "";
     if (typeof field === "string") return field;
+    if (!isObj(field)) return "";
     if (typeof field.simpleText === "string") return field.simpleText;
     if (Array.isArray(field.runs)) {
-      return field.runs.map((r) => (r && typeof r.text === "string" ? r.text : "")).join("");
+      return field.runs.map((r) => (isObj(r) && typeof r.text === "string" ? r.text : "")).join("");
     }
     return "";
   };
 
+  /** @param {unknown} video */
   const matchesKeyword = (video) => {
-    if (keywords.length === 0 || !video || typeof video !== "object") return false;
+    if (keywords.length === 0 || !isObj(video)) return false;
     const text = [
       extractText(video.title),
       extractText(video.ownerText),
@@ -149,8 +145,9 @@
     return text.length > 0 && keywords.some((k) => text.includes(k));
   };
 
+  /** @param {unknown} node @returns {boolean} */
   const isFilteredCard = (node) => {
-    if (!node || typeof node !== "object" || Array.isArray(node)) {
+    if (!isObj(node)) {
       return false;
     }
     for (const k of Object.keys(node)) {
@@ -163,7 +160,7 @@
     }
     if (
       hideShorts &&
-      node.richShelfRenderer &&
+      isObj(node.richShelfRenderer) &&
       extractText(node.richShelfRenderer.title).toLowerCase().includes("shorts")
     ) {
       return true;
@@ -174,14 +171,14 @@
       }
     }
     if (
-      node.richItemRenderer &&
+      isObj(node.richItemRenderer) &&
       node.richItemRenderer.content &&
       isFilteredCard(node.richItemRenderer.content)
     ) {
       return true;
     }
     if (
-      node.richSectionRenderer &&
+      isObj(node.richSectionRenderer) &&
       node.richSectionRenderer.content &&
       isFilteredCard(node.richSectionRenderer.content)
     ) {
@@ -190,6 +187,7 @@
     return false;
   };
 
+  /** @param {unknown} node @param {number} depth */
   const pruneAds = (node, depth) => {
     if (!node || typeof node !== "object" || depth > 24) {
       return;
@@ -208,6 +206,9 @@
       if (writeIdx !== node.length) {
         node.length = writeIdx;
       }
+      return;
+    }
+    if (!isObj(node)) {
       return;
     }
     for (const key of Object.keys(node)) {
