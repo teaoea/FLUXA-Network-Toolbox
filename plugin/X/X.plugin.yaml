@@ -1,7 +1,19 @@
 # name: X 去广告
-# description: 移除 X（原 Twitter）首页时间线、搜索结果与推文详情页回复区的推广推文，并拦截推广曝光上报
-# version: 1.0.0
+# description: 移除 X（原 Twitter）首页时间线、搜索结果与推文详情页回复区的推广推文，拦截推广曝光上报，支持回复区开关与关键词屏蔽
+# version: 1.1.0
 # license: MIT
+
+fluxa:
+  - type: switch
+    name: 移除回复区推广
+    description: 过滤推文详情页回复区中的推广内容
+    default: true
+
+  - type: input
+    name: 屏蔽关键词
+    description: 隐藏时间线与搜索结果中正文命中关键词的推文
+    placeholder: 输入推文正文关键词
+    default: []
 
 mitm:
   enabled: true
