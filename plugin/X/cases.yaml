@@ -41,8 +41,8 @@ script_cases:
     method: POST
     status: 200
     content-type: application/json
-    input_json: '{"data":{"home":{"home_timeline_urt":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-1","content":{"itemContent":{"tweet_results":{"result":{"id":"1"}}}}},{"entryId":"promoted-tweet-2","content":{"itemContent":{"promotedMetadata":{"impressionId":"imp1"}}}},{"entryId":"tweet-3","content":{"clientEventInfo":{"details":{"timelinesDetails":{"injectionType":"Promoted"}}}}}]}]}}}}'
-    expected_json: '{"data":{"home":{"home_timeline_urt":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-1","content":{"itemContent":{"tweet_results":{"result":{"id":"1"}}}}}]}]}}}}'
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"data":{"home":{"home_timeline_urt":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-1","content":{"itemContent":{"tweet_results":{"result":{"id":"1"}}}}},{"entryId":"promoted-tweet-2","content":{"itemContent":{"promotedMetadata":{"impressionId":"imp1"}}}},{"entryId":"tweet-3","content":{"clientEventInfo":{"details":{"timelinesDetails":{"injectionType":"Promoted"}}}}}]}]}}}}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"data":{"home":{"home_timeline_urt":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-1","content":{"itemContent":{"tweet_results":{"result":{"id":"1"}}}}}]}]}}}}'
   - name: 推文详情页过滤回复区推广条目
     url: https://api.x.com/graphql/ghi789/TweetDetail
     method: GET

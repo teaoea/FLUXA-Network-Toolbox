@@ -37,5 +37,5 @@ script_cases:
     method: POST
     status: 200
     content-type: application/json
-    input_json: '{"code":200,"data":{"blocks":[{"blockCode":"HOMEPAGE_BLOCK_AD","extInfo":{}},{"blockCode":"HOMEPAGE_BANNER","extInfo":{"banners":[{"bannerId":"1","bannerBizType":"NEW_SONG"},{"bannerId":"2","bannerBizType":"AD"},{"bannerId":"3","adLocation":"banner_top"}]}},{"blockCode":"HOMEPAGE_BLOCK_PLAYLIST_RCMD","creatives":[{"id":1}]}]}}'
-    expected_json: '{"code":200,"data":{"blocks":[{"blockCode":"HOMEPAGE_BANNER","extInfo":{"banners":[{"bannerId":"1","bannerBizType":"NEW_SONG"}]}},{"blockCode":"HOMEPAGE_BLOCK_PLAYLIST_RCMD","creatives":[{"id":1}]}]}}'
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":200,"data":{"blocks":[{"blockCode":"HOMEPAGE_BLOCK_AD","extInfo":{}},{"blockCode":"HOMEPAGE_BANNER","extInfo":{"banners":[{"bannerId":"1","bannerBizType":"NEW_SONG"},{"bannerId":"2","bannerBizType":"AD"},{"bannerId":"3","adLocation":"banner_top"}]}},{"blockCode":"HOMEPAGE_BLOCK_PLAYLIST_RCMD","creatives":[{"id":1}]}]}}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":200,"data":{"blocks":[{"blockCode":"HOMEPAGE_BANNER","extInfo":{"banners":[{"bannerId":"1","bannerBizType":"NEW_SONG"}]}},{"blockCode":"HOMEPAGE_BLOCK_PLAYLIST_RCMD","creatives":[{"id":1}]}]}}'

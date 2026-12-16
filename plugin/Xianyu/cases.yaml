@@ -39,8 +39,8 @@ script_cases:
     method: POST
     status: 200
     content-type: application/json
-    input_json: '{"data":{"sections":[{"template":{"name":"fish_home_item_card"},"data":{"id":1}},{"template":{"name":"fish_home_ad_card"},"data":{"id":2}},{"template":{"name":"fish_home_item_card"},"data":{"id":3,"isAd":true}},{"template":{"name":"fish_home_item_card"},"data":{"id":4,"adInfo":{"slot":"feed"}}}]}}'
-    expected_json: '{"data":{"sections":[{"template":{"name":"fish_home_item_card"},"data":{"id":1}}]}}'
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"data":{"sections":[{"template":{"name":"fish_home_item_card"},"data":{"id":1}},{"template":{"name":"fish_home_ad_card"},"data":{"id":2}},{"template":{"name":"fish_home_item_card"},"data":{"id":3,"isAd":true}},{"template":{"name":"fish_home_item_card"},"data":{"id":4,"adInfo":{"slot":"feed"}}}]}}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"data":{"sections":[{"template":{"name":"fish_home_item_card"},"data":{"id":1}}]}}'
   - name: 搜索结果过滤推广商品
     url: https://acs.m.goofish.com/gw/mtop.taobao.idlemtopsearch.search/1.0/
     method: POST

@@ -39,8 +39,8 @@ script_cases:
     method: POST
     status: 200
     content-type: application/json
-    input_json: '{"ad":[{"id":99}],"advertises":[{"id":88}],"statuses":[{"id":1,"text":"正常动态"},{"id":2,"mblogtype":1,"text":"推广"},{"id":3,"promotion":{"type":"ad"}},{"id":4,"ad_state":1}]}'
-    expected_json: '{"statuses":[{"id":1,"text":"正常动态"}]}'
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"ad":[{"id":99}],"advertises":[{"id":88}],"statuses":[{"id":1,"text":"正常动态"},{"id":2,"mblogtype":1,"text":"推广"},{"id":3,"promotion":{"type":"ad"}},{"id":4,"ad_state":1}]}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"statuses":[{"id":1,"text":"正常动态"}]}'
   - name: 发现页过滤推广卡片
     url: https://api.weibo.cn/2/cardlist
     method: GET

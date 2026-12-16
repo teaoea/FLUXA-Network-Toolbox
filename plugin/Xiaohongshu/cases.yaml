@@ -39,8 +39,8 @@ script_cases:
     method: GET
     status: 200
     content-type: application/json
-    input_json: '{"code":0,"data":[{"id":"n1","title":"普通笔记"},{"id":"n2","is_ads":true},{"id":"n3","ads_info":{"ad_id":"100"}}]}'
-    expected_json: '{"code":0,"data":[{"id":"n1","title":"普通笔记"}]}'
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":0,"data":[{"id":"n1","title":"普通笔记"},{"id":"n2","is_ads":true},{"id":"n3","ads_info":{"ad_id":"100"}}]}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":0,"data":[{"id":"n1","title":"普通笔记"}]}'
   - name: 搜索结果过滤广告项
     url: https://edith.xiaohongshu.com/api/sns/v10/search/notes
     method: GET

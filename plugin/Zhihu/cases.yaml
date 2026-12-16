@@ -41,8 +41,8 @@ script_cases:
     method: GET
     status: 200
     content-type: application/json
-    input_json: '{"data":[{"id":"1","type":"feed","target":{"title":"正常回答"}},{"id":"2","type":"feed_advert"},{"id":"3","type":"feed","ad_json":{"id":10}},{"id":"4","type":"feed","extra":{"type":"ad"}}]}'
-    expected_json: '{"data":[{"id":"1","type":"feed","target":{"title":"正常回答"}}]}'
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"data":[{"id":"1","type":"feed","target":{"title":"正常回答"}},{"id":"2","type":"feed_advert"},{"id":"3","type":"feed","ad_json":{"id":10}},{"id":"4","type":"feed","extra":{"type":"ad"}}]}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"data":[{"id":"1","type":"feed","target":{"title":"正常回答"}}]}'
   - name: 问题回答列表移除外层与行内广告
     url: https://api.zhihu.com/v4/questions/123456/answers
     method: GET

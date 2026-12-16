@@ -4,7 +4,9 @@
   }
   const raw = input.body;
   const tag = "__FLUXA_BIGINT_";
-  if (raw.indexOf(tag) !== -1) {
+  // JSON 字符串和键可以用 Unicode 转义拼出占位符，遇到冲突时保留原文。
+  if (raw.includes(tag) || (raw.includes("\\u") &&
+      raw.replace(/\\u([0-9a-fA-F]{4})/g, (_, hex) => String.fromCharCode(parseInt(hex, 16))).includes(tag))) {
     return {};
   }
   const safeJson = raw.replace(

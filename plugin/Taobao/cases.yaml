@@ -39,8 +39,8 @@ script_cases:
     method: GET
     status: 200
     content-type: application/json
-    input_json: '{"data":{"containers":{"splash_home_base":{"base":{}},"main_home_pop":{"pop":1},"main_home_feed":{"items":[1]}}}}'
-    expected_json: '{"data":{"containers":{"main_home_feed":{"items":[1]}}}}'
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"data":{"containers":{"splash_home_base":{"base":{}},"main_home_pop":{"pop":1},"main_home_feed":{"items":[1]}}}}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"data":{"containers":{"main_home_feed":{"items":[1]}}}}'
   - name: 搜索结果过滤直通车推广商品
     url: https://acs.m.taobao.com/gw/mtop.taobao.wsearch.appsearch/1.0/
     method: GET
