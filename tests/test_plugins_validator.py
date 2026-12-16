@@ -315,6 +315,18 @@ class ValidatePluginsTests(unittest.TestCase):
                 "(input) => ({ response: { status: 199, ...$fluxa.replace.image('gif') } })\n",
                 encoding="utf-8",
             )
+            (plugin_dir / "resp_206_gif.js").write_text(
+                "(input) => ({ status: 206, ...$fluxa.replace.image('gif') })\n",
+                encoding="utf-8",
+            )
+            (plugin_dir / "resp_200_gif.js").write_text(
+                "(input) => ({ status: 200, ...$fluxa.replace.image('gif') })\n",
+                encoding="utf-8",
+            )
+            (plugin_dir / "resp_pass.js").write_text(
+                "(input) => ({})\n",
+                encoding="utf-8",
+            )
 
             def make_rules(js_name: str, phase: str) -> list[tuple[dict, list]]:
                 url = "https://example.com/**"
@@ -477,6 +489,52 @@ class ValidatePluginsTests(unittest.TestCase):
                 errs,
             )
             self.assertTrue(any("response 阶段禁止返回嵌套 response" in e for e in errs), errs)
+
+            # 8. response 阶段 206 部分响应约束：200->206、206->200、206 媒体替换均拒绝；非媒体 206 透传保留通过
+            for js_name, orig_status, expected_msg in [
+                ("resp_206_gif.js", 200, "206"),
+                ("resp_200_gif.js", 206, "206"),
+                ("resp_gif.js", 206, "206"),
+            ]:
+                errs = []
+                vp._run_cases(
+                    {
+                        "script_cases": [
+                            {
+                                "name": f"{js_name}_{orig_status}",
+                                "phase": "response",
+                                "status": orig_status,
+                                "url": "https://example.com/ad",
+                                "expect_media": "image/gif",
+                            }
+                        ]
+                    },
+                    plugin_dir / "cases.yaml",
+                    plugin_dir,
+                    make_rules(js_name, "response"),
+                    errs,
+                )
+                self.assertTrue(any(expected_msg in e for e in errs), f"{js_name} ({orig_status}): {errs}")
+
+            errs = []
+            vp._run_cases(
+                {
+                    "script_cases": [
+                        {
+                            "name": "合法206透传",
+                            "phase": "response",
+                            "status": 206,
+                            "url": "https://example.com/ad",
+                            "expect_output_empty": True,
+                        }
+                    ]
+                },
+                plugin_dir / "cases.yaml",
+                plugin_dir,
+                make_rules("resp_pass.js", "response"),
+                errs,
+            )
+            self.assertEqual(errs, [])
 
     def test_strict_typescript_js_typechecking(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

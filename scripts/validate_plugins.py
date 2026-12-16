@@ -1583,12 +1583,22 @@ def _run_cases(
         if expects_local_resp:
             errors.append(f"{ctx}: 预期返回本地 response 对象，实际: {json.dumps(out, ensure_ascii=False)}")
             continue
+        orig_status = int(case.get("status", 200))
         if "status" in out:
             st = out.get("status")
             if isinstance(st, bool) or not isinstance(st, int) or not (200 <= st <= 599):
                 errors.append(f"{ctx}: status 非法 ({st!r})，仅允许 200–599")
                 continue
-        effective_status = out.get("status", int(case.get("status", 200)))
+        effective_status = out.get("status", orig_status)
+        if phase == "response" and (orig_status == 206 or effective_status == 206):
+            if effective_status != orig_status:
+                errors.append(
+                    f"{ctx}: 涉及 206 部分响应时不允许修改状态码 ({orig_status} -> {effective_status})"
+                )
+                continue
+            if "media" in out:
+                errors.append(f"{ctx}: 状态码 206 部分响应不允许执行媒体替换")
+                continue
         if not _validate_media_payload(out, ctx, effective_status, errors):
             continue
         if case.get("expect_output_empty"):
