@@ -21,21 +21,25 @@ should_not_match:
     url: https://dashscope.aliyuncs.com/api/v1/tasks/123456
 
 script_cases:
-  - name: 未配置 api_key 时直接返回空对象原样透传
+  - name: 未配置 API Key 时直接返回空对象原样透传
     phase: request
     url: https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
     method: POST
     input_json: '{"messages":[{"role":"user","content":"你好"}]}'
     expect_output_empty: true
 
-  - name: 配置 OpenAI 凭据后通过受控 http.post 替换并返回兼容响应
+  - name: 配置 OpenAI 凭据后通过受控 $fluxa.http.post 替换并返回兼容响应
     phase: request
     url: https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
     method: POST
-    args:
-      provider: openai
-      api_key: sk-test-token
-      model: gpt-4o
+    controls:
+      select:
+        模型协议: openai
+      input:
+        API Key:
+          - sk-test-token
+        模型名称:
+          - gpt-4o
     mock_http:
       expect_url: https://api.openai.com/v1/chat/completions
       status: 200
@@ -48,11 +52,15 @@ script_cases:
     phase: request
     url: https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/completions_pro
     method: POST
-    args:
-      provider: anthropic
-      api_base: ""
-      api_key: ant-test-token
-      model: claude-3-7-sonnet
+    controls:
+      select:
+        模型协议: anthropic
+      input:
+        API 地址: []
+        API Key:
+          - ant-test-token
+        模型名称:
+          - claude-3-7-sonnet
     mock_http:
       expect_url: https://api.anthropic.com/v1/messages
       status: 200
