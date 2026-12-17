@@ -1,4 +1,4 @@
-# name: Apple AI 模型替换
+# name: Apple AI
 # description: 在受控权限下通过 MITM 拦截国行 Siri 千问会话的文本问答、撰写和可选图文问答请求，转发至用户自定义的 DeepSeek / OpenAI / Gemini 官方模型接口
 # version: 1.5.0
 # license: MIT
@@ -27,7 +27,6 @@ fluxa:
 
   - type: select
     name: 模型名称
-    description: 默认使用DeepSeek Flash
     options:
       - DeepSeek Flash
       - GPT-6.3 Astra
