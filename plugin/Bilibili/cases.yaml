@@ -22,21 +22,21 @@ should_match:
     status: 200
     content-type: application/grpc
     rule: 视频详情页广告（ViewUnite gRPC）
-    action: modify-response
+    action: script
   - url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
     method: POST
     phase: response
     status: 200
     content-type: application/grpc
     rule: 视频详情页下拉推荐广告（ViewUnite gRPC）
-    action: modify-response
+    action: script
   - url: https://grpc.biliapi.net/bilibili.app.view.v1.View/View
     method: POST
     phase: response
     status: 200
     content-type: application/grpc
     rule: 视频详情页广告（旧版 View gRPC）
-    action: modify-response
+    action: script
   - url: https://app.bilibili.com/x/v2/view?aid=170001
     method: GET
     phase: response
@@ -133,3 +133,24 @@ script_cases:
         移除评论区顶部广告: false
     input_json: '{"code":0,"data":{"top":{"ad":{"id":9},"upper":{"rpid":1}},"replies":[{"rpid":10}]}}'
     expect_output_empty: true
+  - name: 视频详情页 ViewUnite gRPC 移除字段 7 横幅并过滤简介 Tab 推荐广告卡且保留评论 Tab
+    url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
+    method: POST
+    status: 200
+    content-type: application/grpc
+    input_body_base64: AAAAADwKA3ZpZCoxCiESHxIdsgEaCgYIARICb2sKBwgFEgNhZDEKBwgOEgNhZDIKDBoKEghjb21tZW50czoCYWQ=
+    expect_body_base64: AAAAACYKA3ZpZCofCg8SDRILsgEICgYIARICb2sKDBoKEghjb21tZW50cw==
+  - name: 视频详情页 ViewUnite gRPC 嵌套结构不匹配时单步回退，保留前一步去横幅结果且不破坏视频与评论
+    url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
+    method: POST
+    status: 200
+    content-type: application/grpc
+    input_body_base64: AAAAAB0KA3ZpZCoSCgIQYwoMGgoSCGNvbW1lbnRzOgJhZA==
+    expect_body_base64: AAAAABkKA3ZpZCoSCgIQYwoMGgoSCGNvbW1lbnRz
+  - name: 视频详情页 ViewUnite gRPC 下拉推荐过滤 CM 广告卡
+    url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
+    method: POST
+    status: 200
+    content-type: application/grpc
+    input_body_base64: AAAAAAgKAggBCgIIBQ==
+    expect_body_base64: AAAAAAQKAggB

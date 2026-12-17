@@ -22,6 +22,10 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilib
 https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
 ```
 
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_grpc.js
+```
+
 [全部插件](../../README.md#插件)
 
 ## 使用方式
@@ -57,7 +61,8 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilib
 
 ## 处理范围与隐私说明
 
-- 声明式规则处理匹配请求的拦截或预设响应，以及 Protobuf 响应清理。
+- 声明式规则处理开屏接口的预设响应。
+- `bilibili_grpc.js` 在视频详情页 gRPC 响应上运行，通过 `$fluxa.protobuf.editBase64`（`format: "grpc"`）分步安全清理播放器下方广告横幅与相关推荐广告卡；每步独立 `try/catch`，后一步因客户端结构变更失败时自动保留前一步已完成的清理结果并原样放行视频与评论数据，不中断加载。
 - `bilibili_response.js` 在匹配的 JSON 响应上运行，仅根据接口结构移除明确的广告或推广条目。
 - 脚本仅读取请求 URL 与响应正文，不读取凭据或请求头，无外部请求与持久化存储；解析失败或未命中广告项时返回空对象保留原响应。
 

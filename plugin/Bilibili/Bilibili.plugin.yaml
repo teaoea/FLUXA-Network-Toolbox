@@ -1,6 +1,6 @@
 # name: 哔哩哔哩去广告
-# description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告、视频详情页横幅与相关推荐广告（含 gRPC 与 JSON）、评论区广告，支持关键词屏蔽与分项控制
-# version: 1.2.0
+# description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告、视频详情页横幅与相关推荐广告（gRPC 与 JSON 均由脚本安全处理）、评论区广告，支持关键词屏蔽与分项控制
+# version: 1.3.0
 # license: MIT
 
 fluxa:
@@ -85,7 +85,7 @@ rewrites:
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
 
   - name: 视频详情页广告（ViewUnite gRPC）
-    description: 清理新版 gRPC 视频详情页播放器下方广告横幅与商业推荐卡片
+    description: 通过脚本安全清理新版 gRPC 视频详情页播放器下方广告横幅与商业推荐卡片（异常自动回退，不影响视频流与评论）
     url:
       - https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
       - https://grpc.biliapi.net:443/bilibili.app.viewunite.v1.View/View
@@ -95,26 +95,11 @@ rewrites:
     when:
       status: 200
       content-type: application/grpc
-    action: modify-response
-    response:
-      protobuf:
-        format: grpc
-        # 7 = ViewReply.cm（播放器下方广告横幅）
-        remove-fields: [7]
-        # [5,1,3,2,22,1] = tab.tab_module.introduction.modules.relates.cards
-        # field 1 = RelateCard.relate_card_type (5 = CM, 14 = CM_STOCK)
-        filter-messages:
-          - path: [5, 1, 3, 2, 22, 1]
-            field: 1
-            equals: {varint: 5}
-            mode: remove-matching
-          - path: [5, 1, 3, 2, 22, 1]
-            field: 1
-            equals: {varint: 14}
-            mode: remove-matching
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_grpc.js
 
   - name: 视频详情页下拉推荐广告（ViewUnite gRPC）
-    description: 过滤新版 gRPC 视频详情页下拉推荐流中的商业推广卡片
+    description: 通过脚本过滤新版 gRPC 视频详情页下拉推荐流中的商业推广卡片
     url:
       - https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
       - https://grpc.biliapi.net:443/bilibili.app.viewunite.v1.View/RelatesFeed
@@ -124,23 +109,11 @@ rewrites:
     when:
       status: 200
       content-type: application/grpc
-    action: modify-response
-    response:
-      protobuf:
-        format: grpc
-        # [1] = RelatesFeedReply.relates (RelateCard), field 1 = relate_card_type
-        filter-messages:
-          - path: [1]
-            field: 1
-            equals: {varint: 5}
-            mode: remove-matching
-          - path: [1]
-            field: 1
-            equals: {varint: 14}
-            mode: remove-matching
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_grpc.js
 
   - name: 视频详情页广告（旧版 View gRPC）
-    description: 清理旧版 gRPC 视频详情页广告字段与相关推荐推广项
+    description: 通过脚本清理旧版 gRPC 视频详情页广告字段与相关推荐推广项
     url:
       - https://grpc.biliapi.net/bilibili.app.view.v1.View/View
       - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/View
@@ -150,34 +123,8 @@ rewrites:
     when:
       status: 200
       content-type: application/grpc
-    action: modify-response
-    response:
-      protobuf:
-        format: grpc
-        # 30 = cms, 31 = cm_config, 41 = cm_ipad
-        remove-fields: [30, 31, 41]
-        # [10] = ViewReply.relates, field 11 = Relate.goto
-        filter-messages:
-          - path: [10]
-            field: 11
-            equals: {text: cm}
-            mode: remove-matching
-          - path: [10]
-            field: 11
-            equals: {text: ad_web_s}
-            mode: remove-matching
-          - path: [10]
-            field: 11
-            equals: {text: ad_av}
-            mode: remove-matching
-          - path: [10]
-            field: 11
-            equals: {text: ad_player}
-            mode: remove-matching
-          - path: [10]
-            field: 11
-            equals: {text: ad}
-            mode: remove-matching
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_grpc.js
 
   - name: 视频详情页广告（JSON）
     description: 过滤 JSON 视频详情页响应中的商业广告与推广推荐
