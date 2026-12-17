@@ -22,6 +22,7 @@ mitm:
 
 rewrites:
   - name: 开屏广告
+    description: 返回空开屏广告配置以跳过启动页广告
     url:
       - '^https://api.zhihu.com/commercial_api/(?:launch_v2|real_time_launch_v2)$'
       - '^https://api.zhihu.com:443/commercial_api/(?:launch_v2|real_time_launch_v2)$'
@@ -39,6 +40,7 @@ rewrites:
         text: '{"launch":"{\"ads\":[]}"}'
 
   - name: 首页推荐流广告
+    description: 过滤首页推荐流中的商业广告与关键词命中项
     url:
       - https://api.zhihu.com/topstory/recommend
       - https://api.zhihu.com:443/topstory/recommend
@@ -51,6 +53,7 @@ rewrites:
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/zhihu_response.js
 
   - name: 问题回答列表广告
+    description: 过滤问题回答列表中的商业推广条目
     url:
       - '^https://api.zhihu.com/(?:v4/)?questions/[0-9]+/(?:answers|feeds)$'
       - '^https://api.zhihu.com:443/(?:v4/)?questions/[0-9]+/(?:answers|feeds)$'
@@ -63,6 +66,7 @@ rewrites:
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/zhihu_response.js
 
   - name: 评论区广告
+    description: 过滤评论区中的商业广告与推广内容
     url:
       - https://api.zhihu.com/comment_v5/**
       - https://api.zhihu.com:443/comment_v5/**
