@@ -23,6 +23,7 @@ mitm:
 
 rewrites:
   - name: 开屏广告
+    description: 返回空开屏区块以跳过启动广告
     url:
       - https://g-acs.m.goofish.com/gw/mtop.taobao.idle.home.splash.get/**
       - https://g-acs.m.goofish.com:443/gw/mtop.taobao.idle.home.splash.get/**
@@ -42,6 +43,7 @@ rewrites:
         text: '{"data":{"sections":[]},"ret":["SUCCESS::调用成功"]}'
 
   - name: 首页弹窗与浮层推广
+    description: 返回空弹窗列表以移除首页推广浮层
     url:
       - https://g-acs.m.goofish.com/gw/mtop.taobao.idle.home.pop.get/**
       - https://g-acs.m.goofish.com:443/gw/mtop.taobao.idle.home.pop.get/**
@@ -59,6 +61,7 @@ rewrites:
         text: '{"data":{"popList":[]},"ret":["SUCCESS::调用成功"]}'
 
   - name: 首页信息流广告卡片
+    description: 过滤首页信息流中的商业广告卡片与关键词命中项
     url:
       - https://g-acs.m.goofish.com/gw/mtop.taobao.idlehome.home.nextfresh/**
       - https://g-acs.m.goofish.com:443/gw/mtop.taobao.idlehome.home.nextfresh/**
@@ -72,6 +75,7 @@ rewrites:
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xianyu/xianyu_response.js
 
   - name: 搜索结果推广商品
+    description: 过滤搜索结果中的推广商品与关键词命中项
     url:
       - https://g-acs.m.goofish.com/gw/mtop.taobao.idlemtopsearch.search/**
       - https://g-acs.m.goofish.com:443/gw/mtop.taobao.idlemtopsearch.search/**
