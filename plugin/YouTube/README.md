@@ -22,6 +22,10 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTu
 https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTube/youtube_response.js
 ```
 
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTube/youtube_protobuf.js
+```
+
 [全部插件](../../README.md#插件)
 
 ## 使用方式
@@ -58,7 +62,8 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTu
 
 ## 处理范围与隐私说明
 
-- 原生规则处理广告统计、`ad_break` 请求和播放器 Protobuf 响应。
+- 原生规则处理广告统计与 `ad_break` 请求拦截。
+- `youtube_protobuf.js` 在播放器 `application/x-protobuf` 响应上运行，通过 `$fluxa.protobuf.editBase64` 清理广告字段并按开关补齐后台播放与小窗字段，异常自动回退保留原响应。
 - `youtube_response.js` 在 `player`、`browse`、`search` 和 `next` 的匹配 JSON 响应上运行。它删除播放器广告位、补齐后台播放与画中画字段，并递归过滤嵌套推广卡片。
 - 脚本仅读取请求 URL 与响应正文，不读取凭据头、不持久化数据、不发起外部请求。JSON 解析失败或内容没有变化时保留原响应。
 

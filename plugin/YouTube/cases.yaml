@@ -20,7 +20,7 @@ should_match:
     status: 200
     content-type: application/x-protobuf
     rule: 播放器视频流广告位清理与后台播放（Protobuf）
-    action: modify-response
+    action: script
   - url: https://www.youtube.com/youtubei/v1/player
     method: POST
     phase: response
@@ -90,3 +90,20 @@ script_cases:
         屏蔽关键词: ["直播回放"]
     input_json: '{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"richGridRenderer":{"contents":[{"richItemRenderer":{"content":{"videoRenderer":{"videoId":"v1","title":{"simpleText":"技术分享"}}}}},{"richItemRenderer":{"content":{"videoRenderer":{"videoId":"v2","title":{"simpleText":"昨日直播回放"}}}}},{"richSectionRenderer":{"content":{"reelShelfRenderer":{"title":{"simpleText":"Shorts"}}}}}]}}}}]}}}'
     expected_json: '{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"richGridRenderer":{"contents":[{"richItemRenderer":{"content":{"videoRenderer":{"videoId":"v1","title":{"simpleText":"技术分享"}}}}}]}}}}]}}}'
+  - name: 播放器 Protobuf 响应关闭后台播放开关时移除字段 7 广告位并保留正常字段
+    url: https://youtubei.googleapis.com/youtubei/v1/player
+    method: POST
+    status: 200
+    content-type: application/x-protobuf
+    controls:
+      switch:
+        启用后台播放与画中画: false
+    input_body_base64: CgJvazoCYWQ=
+    expect_body_base64: CgJvaw==
+  - name: 播放器 Protobuf 响应默认开启后台播放开关时移除广告字段并补齐缺失的嵌套父字段与目标字段
+    url: https://youtubei.googleapis.com/youtubei/v1/player
+    method: POST
+    status: 200
+    content-type: application/x-protobuf
+    input_body_base64: CgJvazoCYWRSAnBh
+    expect_body_base64: CgJvaxIVWgjy9NL2AQIIAaoBCPLWuMIEAggB
