@@ -1,4 +1,4 @@
-// FLUXA 受控 MITM 请求脚本：将国行 Apple AI / 第三方大模型问答请求转发至用户配置的自定义模型接口。
+// FLUXA 受控 MITM 请求脚本：将国行 Apple AI / 第三方大模型问答请求转发至用户配置的官方模型接口（DeepSeek / OpenAI / Gemini）。
 // 数据流：
 // 1. 仅读取 input.body（提取用户输入消息）与只读控件取值（$fluxa.select / $fluxa.input）。
 // 2. 若未配置「API Key」，直接返回 {} 原样透传，不影响默认服务。
@@ -85,14 +85,13 @@
   }
 
   const provider = readSelect("模型协议", "openai").toLowerCase();
-  const model = readInput("模型名称") || "deepseek-flash";
+  const model = readSelect("模型名称", "deepseek-flash");
+  const reasoningEffort = readSelect("推理级别", "medium").toLowerCase();
   const systemPrompt = readInput("系统提示词");
   const defaultBase =
-    provider === "anthropic"
-      ? "https://api.anthropic.com/v1/messages"
-      : provider === "gemini"
-        ? "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent"
-        : "https://api.deepseek.com/chat/completions";
+    provider === "gemini"
+      ? "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent"
+      : "https://api.deepseek.com/chat/completions";
   const configuredBase = readInput("API 地址");
   const endpoint = configuredBase || defaultBase;
 
@@ -105,24 +104,24 @@
   /** @type {Record<string, unknown>} */
   let bodyObj;
 
-  if (provider === "anthropic") {
-    headers["x-api-key"] = apiKey;
-    headers["anthropic-version"] = "2023-06-01";
-    bodyObj = {
-      model: model,
-      max_tokens: 2048,
-      messages: userMessages.filter((m) => m.role !== "system"),
-    };
-    if (systemPrompt) {
-      bodyObj.system = systemPrompt;
-    }
-  } else if (provider === "gemini") {
+  if (provider === "gemini") {
     headers["x-goog-api-key"] = apiKey;
+    const thinkingLevel =
+      reasoningEffort === "none"
+        ? "minimal"
+        : reasoningEffort === "max"
+          ? "high"
+          : reasoningEffort;
     bodyObj = {
       contents: userMessages.map((m) => ({
         role: m.role === "assistant" ? "model" : "user",
         parts: [{ text: m.content }],
       })),
+      generationConfig: {
+        thinkingConfig: {
+          thinkingLevel: thinkingLevel,
+        },
+      },
     };
     if (systemPrompt) {
       bodyObj.systemInstruction = { parts: [{ text: systemPrompt }] };
@@ -134,7 +133,11 @@
       model: model,
       stream: false,
       messages: msgs,
+      reasoning_effort: reasoningEffort,
     };
+    if (endpoint.indexOf("api.deepseek.com") !== -1) {
+      bodyObj.thinking = { type: reasoningEffort === "none" ? "disabled" : "enabled" };
+    }
   }
 
   const res = $fluxa.http.post(endpoint, {
@@ -159,11 +162,7 @@
   }
 
   let replyText = "";
-  if (provider === "anthropic" && Array.isArray(parsed.content)) {
-    replyText = parsed.content
-      .map((c) => (isObj(c) && c.type === "text" && typeof c.text === "string" ? c.text : ""))
-      .join("");
-  } else if (provider === "gemini" && Array.isArray(parsed.candidates)) {
+  if (provider === "gemini" && Array.isArray(parsed.candidates)) {
     const first = isObj(parsed.candidates[0]) ? parsed.candidates[0] : null;
     const content = first && isObj(first.content) ? first.content : null;
     if (content && Array.isArray(content.parts)) {

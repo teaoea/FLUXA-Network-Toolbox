@@ -1,6 +1,6 @@
 # Apple AI 模型替换（SiriLLM）
 
-在 FLUXA 受控 MITM 环境下拦截国行 Apple AI / 第三方大模型问答与撰写接口，转发至用户自定义的 OpenAI、Claude、Gemini、DeepSeek 等兼容模型接口；未填写「API Key」时自动原样透传，不影响原有服务。
+在 FLUXA 受控 MITM 环境下拦截国行 Apple AI / 第三方大模型问答与撰写接口，转发至用户自定义的 DeepSeek、OpenAI、Gemini 官方模型接口；未填写「API Key」时自动原样透传，不影响原有服务。
 
 > [!IMPORTANT]
 > 本插件需要开启 HTTPS 解密（MitM）并信任本机根证书，且会向用户显式授权的第三方大模型 API 发起 HTTPS 外发请求。请确认您了解目标模型服务商的数据处理策略。
@@ -29,34 +29,36 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriL
 
 1. 复制上方「订阅文件」代码块中的完整 HTTPS 链接。
 2. 打开 FLUXA，进入「策略 → 插件」，新增插件订阅并粘贴该链接，下载完成后打开「Apple AI 模型替换（SiriLLM）」开关。
-3. 进入该插件详情页的「设置」区域，按需填写以下控件（均为原生控件，无需手动修改 YAML；敏感项仅存本机 Keychain）：
+3. 进入该插件详情页的「设置」区域，按需配置以下控件（均为原生控件，无需手动修改 YAML；敏感项仅存本机 Keychain）：
 
 | 控件名称 | 是否必填 | 默认值 | 用途与填写示例 |
 | --- | --- | --- | --- |
-| 模型协议 | 必填 | `OpenAI 兼容` | 下拉选择 `OpenAI 兼容`、`Anthropic Claude` 或 `Google Gemini` |
+| 模型协议 | 必填 | `DeepSeek / OpenAI 兼容` | 下拉选择 `DeepSeek / OpenAI 兼容` 或 `Google Gemini` |
 | API 地址 | 选填 | `https://api.deepseek.com/chat/completions` | 目标模型完整接口地址（须在白名单内；切换协议后留空自动用对应官方默认地址） |
 | API Key | 必填 | 空（原样透传） | 密文输入，示例占位符 `<YOUR_API_KEY>`；留空时不拦截、原样放行 |
-| 模型名称 | 选填 | `deepseek-flash` | 模型标识，例如 `deepseek-flash`、`gpt-4o`、`claude-sonnet-4-5`、`gemini-2.5-pro` |
+| 模型名称 | 必填 | `deepseek-flash` | 下拉选择官方现役模型：DeepSeek（`deepseek-flash`）、OpenAI（`gpt-6.3-astra`、`gpt-6.2-astra`、`gpt-6.2-sol`、`gpt-6.1-sol`、`gpt-6-astra`、`gpt-6-sol`）、Gemini（`gemini-4-carbon`、`gemini-4-neon`、`gemini-4-hydrogen`） |
+| 推理级别 | 必填 | `中 (medium)` | 下拉选择思考与推理深度：`none`（关闭思考）、`low`、`medium`、`high`、`max` |
 | 系统提示词 | 选填 | `你是运行在 Apple 设备上的智能助手，请用简洁准确的中文回答。` | 附加的系统角色提示；留空不注入 |
 
 4. 确认主配置已开启 HTTPS 解密并信任本机 CA；若目标模型域名无法直连，确认已为其配置代理规则（如 [AI 规则集](../../rules/AI/README.md)）。控件修改保存后，在下次重连或重新发布配置时下发给 Core 生效。
-5. **验证步骤**：开启插件并填好「API Key」重连后，向受支持的文本问答接口发起一次提问（或开启插件运行日志观察命中记录）。预期请求由所选模型返回回答；清空「API Key」重连后，请求原样透传回原接口。
+5. **验证步骤**：开启插件并填好「API Key」重连后，向受支持的文本问答接口发起一次提问（或开启插件运行日志观察命中记录）。预期请求由所选模型按指定推理级别返回回答；清空「API Key」重连后，请求原样透传回原接口。
 
 ## 受影响域名
 
 - `dashscope.aliyuncs.com`：仅匹配 `/api/v1/services/aigc/text-generation/generation` 与 `/compatible-mode/v1/chat/completions`；同域名下的任务查询、模型列表等接口原样通过。
 - `qianwen.aliyun.com`：仅匹配 `/api/v1/chat/completions`。
 - `aip.baidubce.com`：仅匹配 `/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/**`。
-- 外发白名单（`permissions.http.allow-hosts`）：仅允许脚本向 `api.openai.com`、`api.anthropic.com`、`generativelanguage.googleapis.com`、`api.deepseek.com`、`api.x.ai`、`openrouter.ai` 发起 HTTPS 请求，默认禁止访问本地回环与内网地址（防 SSRF）。
+- 外发白名单（`permissions.http.allow-hosts`）：仅允许脚本向 `api.deepseek.com`、`api.openai.com`、`generativelanguage.googleapis.com`、`api.x.ai`、`openrouter.ai` 发起 HTTPS 请求，默认禁止访问本地回环与内网地址（防 SSRF）。
 
 ## 启用条件与 HTTPS 解密需求
 
 - 需要支持 FLUXA `fluxa:` 控件与受控 `$fluxa.http` 外发能力的 Core 及客户端版本，并在主配置开启 `mitm.enabled: true` 且安装信任本机 CA 证书。
 - 在插件详情页的「设置」区域配置以下控件（均为原生控件，无需手动改 YAML）：
-  - **模型协议**（下拉菜单）：`OpenAI 兼容`、`Anthropic Claude` 或 `Google Gemini`。
+  - **模型协议**（下拉菜单）：`DeepSeek / OpenAI 兼容` 或 `Google Gemini`。
   - **API 地址**（单行输入）：完整接口地址（须位于白名单内；切换协议后留空将自动使用对应官方默认地址）。
   - **API Key**（密文输入，仅存本机 Keychain）：留空时插件原样透传，不拦截请求。
-  - **模型名称**（单行输入）：默认 `deepseek-flash`，也可填写 `gpt-4o`、`claude-sonnet-4-5`、`gemini-2.5-pro` 等。
+  - **模型名称**（下拉菜单）：默认 `deepseek-flash`，对齐 DeepSeek / OpenAI / Gemini 官方现役模型。
+  - **推理级别**（下拉菜单）：默认 `medium`，可选 `none` / `low` / `medium` / `high` / `max`（DeepSeek / OpenAI 传 `reasoning_effort` 与 `thinking`；Gemini 传 `thinkingConfig.thinkingLevel`）。
   - **系统提示词**（单行输入）：可选，留空则不注入。
 - 若目标 API 在国内无法直连，请确保对应域名在分流规则中走代理策略（例如订阅本仓库的 [AI 规则集](../../rules/AI/README.md)）。
 
@@ -80,5 +82,5 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriL
 
 详见同目录 [cases.yaml](cases.yaml)：
 
-- 预期命中：`POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` 与 `POST https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/completions_pro` 均命中请求脚本；未配置「API Key」时脚本返回 `{}` 原样透传，配置后按所选协议封装返回兼容响应。
+- 预期命中：`POST https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions` 与 `POST https://aip.baidubce.com/rpc/2.0/ai_custom/v1/wenxinworkshop/chat/completions_pro` 均命中请求脚本；未配置「API Key」时脚本返回 `{}` 原样透传，配置后按所选协议、模型与推理级别封装返回兼容响应。
 - 应保持原样：`GET https://dashscope.aliyuncs.com/api/v1/tasks/123456` 不命中任何改写规则。
