@@ -1181,13 +1181,22 @@ def _validate_fluxa_controls(
             bucket[trimmed] = list(raw_def)
         elif kind == "select":
             opts = item.get("options")
-            if not isinstance(opts, dict) or not opts or not all(
+            valid_vals: list[str] | None = None
+            if isinstance(opts, dict) and opts and all(
                 isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
                 for k, v in opts.items()
             ):
-                errors.append(f"{cctx}.options: select.options 必须为非空「显示名: 值」字符串映射")
+                valid_vals = list(opts.values())
+            elif isinstance(opts, list) and opts and all(isinstance(v, str) and v.strip() for v in opts):
+                if len(set(opts)) != len(opts):
+                    errors.append(f"{cctx}.options: select.options 字符串数组包含重复项: {opts!r}")
+                    continue
+                valid_vals = list(opts)
+            else:
+                errors.append(
+                    f"{cctx}.options: select.options 必须为非空「显示名: 值」字符串映射或非空字符串数组"
+                )
                 continue
-            valid_vals = list(opts.values())
             raw_def = item.get("default")
             if raw_def is None:
                 bucket[trimmed] = valid_vals[0]
@@ -1222,17 +1231,26 @@ def _validate_fluxa_controls(
                 bucket[trimmed] = raw_def
         elif kind == "multiselect":
             opts = item.get("options")
-            if not isinstance(opts, dict) or not opts or not all(
+            valid_set: set[str] | None = None
+            if isinstance(opts, dict) and opts and all(
                 isinstance(k, str) and k.strip() and isinstance(v, str) and v.strip()
                 for k, v in opts.items()
             ):
-                errors.append(f"{cctx}.options: multiselect.options 必须为非空「显示名: 值」字符串映射")
+                valid_set = set(opts.values())
+            elif isinstance(opts, list) and opts and all(isinstance(v, str) and v.strip() for v in opts):
+                if len(set(opts)) != len(opts):
+                    errors.append(f"{cctx}.options: multiselect.options 字符串数组包含重复项: {opts!r}")
+                    continue
+                valid_set = set(opts)
+            else:
+                errors.append(
+                    f"{cctx}.options: multiselect.options 必须为非空「显示名: 值」字符串映射或非空字符串数组"
+                )
                 continue
-            valid_vals = set(opts.values())
             raw_def = item.get("default", [])
             if not isinstance(raw_def, list) or not all(isinstance(v, str) for v in raw_def):
                 errors.append(f"{cctx}.default: multiselect.default 必须为字符串数组")
-            elif any(v not in valid_vals for v in raw_def):
+            elif any(v not in valid_set for v in raw_def):
                 errors.append(f"{cctx}.default: multiselect.default 包含不在 options 中的值: {raw_def!r}")
             else:
                 bucket[trimmed] = list(raw_def)

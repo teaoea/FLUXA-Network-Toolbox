@@ -29,27 +29,27 @@ fluxa:
     name: 模型名称
     description: 选择官方现役模型标识（默认采用 DeepSeek 官方 deepseek-flash）
     options:
-        - deepseek-flash
-        - gpt-6.3-astra
-        - gpt-6.2-astra
-        - gpt-6.2-sol
-        - gpt-6.1-sol
-        - gpt-6-astra
-        - gpt-6-sol
-        - gemini-4-carbon
-        - gemini-4-neon
-        - gemini-4-hydrogen
+      - deepseek-flash
+      - gpt-6.3-astra
+      - gpt-6.2-astra
+      - gpt-6.2-sol
+      - gpt-6.1-sol
+      - gpt-6-astra
+      - gpt-6-sol
+      - gemini-4-carbon
+      - gemini-4-neon
+      - gemini-4-hydrogen
     default: deepseek-flash
 
   - type: select
     name: 推理级别
     description: 控制模型思考与推理深度（对应官方 reasoning_effort / thinkingConfig 参数）
     options:
-       - none
-       - low
-       - medium
-       - high
-       - max
+      - none
+      - low
+      - medium
+      - high
+      - max
     default: medium
 
   - type: input

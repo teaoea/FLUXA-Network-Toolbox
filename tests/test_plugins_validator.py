@@ -242,6 +242,18 @@ class ValidatePluginsTests(unittest.TestCase):
                     "options": {"公告": "notice", "活动": "event"},
                     "default": ["event"],
                 },
+                {
+                    "type": "select",
+                    "name": "模型数组",
+                    "options": ["deepseek-flash", "gpt-6.3-astra"],
+                    "default": "deepseek-flash",
+                },
+                {
+                    "type": "multiselect",
+                    "name": "标签数组",
+                    "options": ["alpha", "beta"],
+                    "default": ["beta"],
+                },
             ],
             Path("test.plugin.yaml"),
             valid_errors,
@@ -249,9 +261,11 @@ class ValidatePluginsTests(unittest.TestCase):
         self.assertEqual(valid_errors, [])
         self.assertEqual(resolved["input"]["API Key"], [])
         self.assertEqual(resolved["select"]["模型协议"], "openai")
+        self.assertEqual(resolved["select"]["模型数组"], "deepseek-flash")
         self.assertEqual(resolved["switch"]["启用调试"], True)
         self.assertEqual(resolved["number"]["数量"], 20)
         self.assertEqual(resolved["multiselect"]["隐藏分类"], ["event"])
+        self.assertEqual(resolved["multiselect"]["标签数组"], ["beta"])
 
         bad_errors: list[str] = []
         vp._validate_fluxa_controls(
@@ -259,7 +273,10 @@ class ValidatePluginsTests(unittest.TestCase):
                 {"type": "input", "name": "K", "max": 1, "default": ["a", "b"]},
                 {"type": "input", "name": "K", "default": []},
                 {"type": "select", "name": "S", "options": {"A": "a"}, "default": "b"},
+                {"type": "select", "name": "SDup", "options": ["a", "a"], "default": "a"},
+                {"type": "select", "name": "SEmpty", "options": [""], "default": ""},
                 {"type": "multiselect", "name": "M", "options": {"A": "a"}, "default": ["x"]},
+                {"type": "multiselect", "name": "MDup", "options": ["a", "a"], "default": ["a"]},
                 {"type": "number", "name": "N", "min": 10, "max": 5},
                 {"type": "unknown", "name": "U"},
             ],
@@ -270,7 +287,10 @@ class ValidatePluginsTests(unittest.TestCase):
         self.assertIn("超过 max=1", joined)
         self.assertIn("控件名重复", joined)
         self.assertIn("select.default", joined)
+        self.assertIn("select.options 字符串数组包含重复项", joined)
+        self.assertIn("select.options 必须为非空", joined)
         self.assertIn("multiselect.default", joined)
+        self.assertIn("multiselect.options 字符串数组包含重复项", joined)
         self.assertIn("不能大于 max", joined)
         self.assertIn("不支持的控件 type", joined)
 

@@ -37,7 +37,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriL
 | API 地址 | 选填 | `https://api.deepseek.com/chat/completions` | 目标模型完整接口地址（须在白名单内；切换协议后留空自动用对应官方默认地址） |
 | API Key | 必填 | 空（原样透传） | 密文输入，示例占位符 `<YOUR_API_KEY>`；留空时不拦截、原样放行 |
 | 模型名称 | 必填 | `deepseek-flash` | 下拉选择官方现役模型：DeepSeek（`deepseek-flash`）、OpenAI（`gpt-6.3-astra`、`gpt-6.2-astra`、`gpt-6.2-sol`、`gpt-6.1-sol`、`gpt-6-astra`、`gpt-6-sol`）、Gemini（`gemini-4-carbon`、`gemini-4-neon`、`gemini-4-hydrogen`） |
-| 推理级别 | 必填 | `中` | 下拉选择思考与推理深度：`关闭思考`、`低`、`中`、`高`、`极高` |
+| 推理级别 | 必填 | `medium` | 下拉选择思考与推理深度：`none`、`low`、`medium`、`high`、`max` |
 | 系统提示词 | 选填 | `你是运行在 Apple 设备上的智能助手，请用简洁准确的中文回答。` | 附加的系统角色提示；留空不注入 |
 
 4. 确认主配置已开启 HTTPS 解密并信任本机 CA；若目标模型域名无法直连，确认已为其配置代理规则（如 [AI 规则集](../../rules/AI/README.md)）。控件修改保存后，在下次重连或重新发布配置时下发给 Core 生效。
