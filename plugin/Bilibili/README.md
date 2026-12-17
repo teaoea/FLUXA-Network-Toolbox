@@ -48,10 +48,10 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilib
 
 | 主机 | 对应功能 |
 | --- | --- |
-| `app.bilibili.com` | 常规开屏广告、品牌开屏广告、首页推荐流广告、视频详情页广告（ViewUnite gRPC）、视频详情页下拉推荐广告（ViewUnite gRPC）、视频详情页广告（旧版 View gRPC）、视频详情页广告（JSON）、隐藏搜索发现页热搜与推荐（默认关闭） |
-| `app.biliapi.net` | 常规开屏广告、品牌开屏广告、首页推荐流广告、视频详情页广告（JSON）、隐藏搜索发现页热搜与推荐（默认关闭） |
-| `grpc.biliapi.net` | 视频详情页广告（ViewUnite gRPC）、视频详情页下拉推荐广告（ViewUnite gRPC）、视频详情页广告（旧版 View gRPC） |
-| `api.bilibili.com` | 评论区顶部广告（JSON） |
+| `app.bilibili.com` | 开屏广告、推荐流、详情页与评论区广告（JSON）、视频详情页广告（gRPC）、隐藏搜索发现页热搜与推荐（默认关闭） |
+| `app.biliapi.net` | 开屏广告、推荐流、详情页与评论区广告（JSON）、隐藏搜索发现页热搜与推荐（默认关闭） |
+| `grpc.biliapi.net` | 视频详情页广告（gRPC） |
+| `api.bilibili.com` | 推荐流、详情页与评论区广告（JSON） |
 
 ## 启用条件与 HTTPS 解密需求
 
@@ -80,5 +80,5 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilib
 
 | 脱敏请求 | 预期结果 |
 | --- | --- |
-| `GET https://app.bilibili.com/x/v2/splash/list?mobi_app=iphone` | 命中「常规开屏广告」，返回预设响应 |
+| `GET https://app.bilibili.com/x/v2/splash/list?mobi_app=iphone` | 命中「开屏广告」，返回预设响应 |
 | `POST https://passport.bilibili.com/x/passport-login/web/login` | 账号登录保持原样 |

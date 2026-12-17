@@ -2,54 +2,54 @@ should_match:
   - url: https://app.bilibili.com/x/v2/splash/list?mobi_app=iphone
     method: GET
     phase: request
-    rule: 常规开屏广告
+    rule: 开屏广告
     action: respond
   - url: https://app.biliapi.net:443/x/v2/splash/brand/list
     method: GET
     phase: request
-    rule: 品牌开屏广告
+    rule: 开屏广告
     action: respond
   - url: https://app.bilibili.com/x/v2/feed/index?idx=0
     method: GET
     phase: response
     status: 200
     content-type: application/json; charset=utf-8
-    rule: 首页推荐流广告
+    rule: 推荐流、详情页与评论区广告（JSON）
     action: script
   - url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
     method: POST
     phase: response
     status: 200
     content-type: application/grpc
-    rule: 视频详情页广告（ViewUnite gRPC）
+    rule: 视频详情页广告（gRPC）
     action: script
   - url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
     method: POST
     phase: response
     status: 200
     content-type: application/grpc
-    rule: 视频详情页下拉推荐广告（ViewUnite gRPC）
+    rule: 视频详情页广告（gRPC）
     action: script
   - url: https://grpc.biliapi.net/bilibili.app.view.v1.View/View
     method: POST
     phase: response
     status: 200
     content-type: application/grpc
-    rule: 视频详情页广告（旧版 View gRPC）
+    rule: 视频详情页广告（gRPC）
     action: script
   - url: https://app.bilibili.com/x/v2/view?aid=170001
     method: GET
     phase: response
     status: 200
     content-type: application/json
-    rule: 视频详情页广告（JSON）
+    rule: 推荐流、详情页与评论区广告（JSON）
     action: script
   - url: https://api.bilibili.com/x/v2/reply/wbi/main?oid=170001
     method: GET
     phase: response
     status: 200
     content-type: application/json
-    rule: 评论区顶部广告（JSON）
+    rule: 推荐流、详情页与评论区广告（JSON）
     action: script
   - url: https://app.bilibili.com/x/v2/search/square
     method: GET
