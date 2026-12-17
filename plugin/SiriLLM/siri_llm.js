@@ -85,8 +85,36 @@
   }
 
   const provider = readSelect("模型协议", "openai").toLowerCase();
-  const model = readSelect("模型名称", "deepseek-flash");
-  const reasoningEffort = readSelect("推理级别", "medium").toLowerCase();
+  /** @type {Record<string, string>} */
+  const MODEL_MAP = {
+    "DeepSeek Flash": "deepseek-flash",
+    "GPT-6.3 Astra": "gpt-6.3-astra",
+    "GPT-6.2 Astra": "gpt-6.2-astra",
+    "GPT-6.2 Sol": "gpt-6.2-sol",
+    "GPT-6.1 Sol": "gpt-6.1-sol",
+    "GPT-6 Astra": "gpt-6-astra",
+    "GPT-6 Sol": "gpt-6-sol",
+    "Gemini 4 Carbon": "gemini-4-carbon",
+    "Gemini 4 Neon": "gemini-4-neon",
+    "Gemini 4 Hydrogen": "gemini-4-hydrogen",
+  };
+  const rawModel = readSelect("模型名称", "DeepSeek Flash");
+  const model = MODEL_MAP[rawModel] || rawModel;
+  /** @type {Record<string, string>} */
+  const EFFORT_MAP = {
+    关闭: "none",
+    低: "low",
+    中: "medium",
+    高: "high",
+    极高: "max",
+    none: "none",
+    low: "low",
+    medium: "medium",
+    high: "high",
+    max: "max",
+  };
+  const rawEffort = readSelect("推理级别", "中");
+  const reasoningEffort = EFFORT_MAP[rawEffort] || EFFORT_MAP[rawEffort.toLowerCase()] || "medium";
   const systemPrompt = readInput("系统提示词");
   const defaultBase =
     provider === "gemini"

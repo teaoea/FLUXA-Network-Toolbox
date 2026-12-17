@@ -51,8 +51,8 @@ script_cases:
     controls:
       select:
         模型协议: gemini
-        模型名称: gemini-4-neon
-        推理级别: medium
+        模型名称: Gemini 4 Neon
+        推理级别: 高
       input:
         API 地址: []
         API Key:

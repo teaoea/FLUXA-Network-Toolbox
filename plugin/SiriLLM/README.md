@@ -36,8 +36,8 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriL
 | 模型协议 | 必填 | `DeepSeek / OpenAI 兼容` | 下拉选择 `DeepSeek / OpenAI 兼容` 或 `Google Gemini` |
 | API 地址 | 选填 | `https://api.deepseek.com/chat/completions` | 目标模型完整接口地址（须在白名单内；切换协议后留空自动用对应官方默认地址） |
 | API Key | 必填 | 空（原样透传） | 密文输入，示例占位符 `<YOUR_API_KEY>`；留空时不拦截、原样放行 |
-| 模型名称 | 必填 | `deepseek-flash` | 下拉选择官方现役模型：DeepSeek（`deepseek-flash`）、OpenAI（`gpt-6.3-astra`、`gpt-6.2-astra`、`gpt-6.2-sol`、`gpt-6.1-sol`、`gpt-6-astra`、`gpt-6-sol`）、Gemini（`gemini-4-carbon`、`gemini-4-neon`、`gemini-4-hydrogen`） |
-| 推理级别 | 必填 | `medium` | 下拉选择思考与推理深度：`none`、`low`、`medium`、`high`、`max` |
+| 模型名称 | 必填 | `DeepSeek Flash` | 下拉选择官方现役模型：`DeepSeek Flash`、`GPT-6.3 Astra`、`GPT-6.2 Astra`、`GPT-6.2 Sol`、`GPT-6.1 Sol`、`GPT-6 Astra`、`GPT-6 Sol`、`Gemini 4 Carbon`、`Gemini 4 Neon`、`Gemini 4 Hydrogen`（脚本内打表映射至官方模型 ID） |
+| 推理级别 | 必填 | `中` | 下拉选择思考与推理深度：`关闭`、`低`、`中`、`高`、`极高`（脚本内打表映射至官方 API 参数） |
 | 系统提示词 | 选填 | `你是运行在 Apple 设备上的智能助手，请用简洁准确的中文回答。` | 附加的系统角色提示；留空不注入 |
 
 4. 确认主配置已开启 HTTPS 解密并信任本机 CA；若目标模型域名无法直连，确认已为其配置代理规则（如 [AI 规则集](../../rules/AI/README.md)）。控件修改保存后，在下次重连或重新发布配置时下发给 Core 生效。
@@ -57,8 +57,8 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriL
   - **模型协议**（下拉菜单）：`DeepSeek / OpenAI 兼容` 或 `Google Gemini`。
   - **API 地址**（单行输入）：完整接口地址（须位于白名单内；切换协议后留空将自动使用对应官方默认地址）。
   - **API Key**（密文输入，仅存本机 Keychain）：留空时插件原样透传，不拦截请求。
-  - **模型名称**（下拉菜单）：默认 `deepseek-flash`，对齐 DeepSeek / OpenAI / Gemini 官方现役模型。
-  - **推理级别**（下拉菜单）：默认 `medium`，可选 `none` / `low` / `medium` / `high` / `max`（DeepSeek / OpenAI 传 `reasoning_effort` 与 `thinking`；Gemini 传 `thinkingConfig.thinkingLevel`）。
+  - **模型名称**（下拉菜单）：默认 `DeepSeek Flash`，对齐 DeepSeek / OpenAI / Gemini 官方现役模型（脚本内打表映射为官方模型 ID）。
+  - **推理级别**（下拉菜单）：默认 `中`，可选 `关闭` / `低` / `中` / `高` / `极高`（脚本内打表映射为 `none`/`low`/`medium`/`high`/`max`，DeepSeek / OpenAI 传 `reasoning_effort` 与 `thinking`，Gemini 传 `thinkingConfig.thinkingLevel`）。
   - **系统提示词**（单行输入）：可选，留空则不注入。
 - 若目标 API 在国内无法直连，请确保对应域名在分流规则中走代理策略（例如订阅本仓库的 [AI 规则集](../../rules/AI/README.md)）。
 
