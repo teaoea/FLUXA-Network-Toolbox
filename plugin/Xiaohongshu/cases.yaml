@@ -22,7 +22,7 @@ should_match:
     method: GET
     phase: request
     rule: 独立广告素材拦截
-    action: reject
+    action: script
 
 should_not_match:
   - url: https://edith.xiaohongshu.com/api/sns/v1/note/feed
@@ -48,3 +48,15 @@ script_cases:
     content-type: application/json
     input_json: '{"code":0,"data":{"items":[{"id":"s1","model_type":"note"},{"id":"s2","model_type":"ads"},{"id":"s3","model_type":"note","ads":{"id":1}}]}}'
     expected_json: '{"code":0,"data":{"items":[{"id":"s1","model_type":"note"}]}}'
+  - name: 独立广告 WebP 图片替换为合法空壳 WebP
+    phase: request
+    url: https://ads-img-qc.xhscdn.com/ad/banner.webp
+    method: GET
+    expect_response_status: 200
+    expect_response_media: image/webp
+  - name: 独立广告视频替换为合法空壳 MP4
+    phase: request
+    url: https://ads-video-qc.xhscdn.com/ad/splash.mp4
+    method: GET
+    expect_response_status: 200
+    expect_response_media: video/mp4

@@ -1,6 +1,6 @@
 # name: 小红书去广告
-# description: 移除小红书开屏广告、首页发现流推广笔记、搜索结果广告及独立广告素材加载，支持搜索广告开关与关键词屏蔽
-# version: 1.1.0
+# description: 移除小红书开屏广告、首页发现流推广笔记与搜索结果广告，独立广告图片/视频素材替换为合法空壳媒体，支持搜索广告开关与关键词屏蔽
+# version: 1.2.0
 # license: MIT
 
 fluxa:
@@ -24,6 +24,7 @@ mitm:
 
 rewrites:
   - name: 开屏广告配置
+    description: 返回空开屏广告分组配置
     url:
       - https://edith.xiaohongshu.com/api/sns/v2/system_service/splash_config
       - https://edith.xiaohongshu.com:443/api/sns/v2/system_service/splash_config
@@ -41,6 +42,7 @@ rewrites:
         text: '{"code":0,"success":true,"data":{"ads_groups":[]}}'
 
   - name: 首页发现流广告
+    description: 过滤首页发现流响应中的商业推广笔记与关键词命中项
     url:
       - https://edith.xiaohongshu.com/api/sns/v6/homefeed
       - https://edith.xiaohongshu.com:443/api/sns/v6/homefeed
@@ -53,6 +55,7 @@ rewrites:
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/xiaohongshu_response.js
 
   - name: 搜索结果广告
+    description: 过滤搜索结果中的广告笔记与关键词命中项
     url:
       - https://edith.xiaohongshu.com/api/sns/v10/search/notes
       - https://edith.xiaohongshu.com:443/api/sns/v10/search/notes
@@ -65,6 +68,7 @@ rewrites:
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/xiaohongshu_response.js
 
   - name: 独立广告素材拦截
+    description: 将独立广告图片与视频 CDN 素材替换为极简合法空壳媒体，避免客户端裂图或反复重试
     url:
       - https://ads-img-qc.xhscdn.com/**
       - https://ads-img-qc.xhscdn.com:443/**
@@ -73,5 +77,5 @@ rewrites:
     phase: request
     when:
       method: GET
-    action: reject
-    status: 204
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/xiaohongshu_media.js
