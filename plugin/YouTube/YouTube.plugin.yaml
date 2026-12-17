@@ -31,6 +31,7 @@ mitm:
 
 rewrites:
   - name: 广告统计与第三方广告请求拦截
+    description: 拦截 YouTube 广告统计、曝光监测与第三方广告域请求
     url:
       - https://www.youtube.com/pagead/**
       - https://www.youtube.com:443/pagead/**
@@ -53,6 +54,7 @@ rewrites:
     status: 204
 
   - name: 插播广告接口拦截
+    description: 返回空插播广告列表以跳过片头与片中插播广告
     url:
       - https://www.youtube.com/youtubei/v1/player/ad_break
       - https://www.youtube.com:443/youtubei/v1/player/ad_break
@@ -72,6 +74,7 @@ rewrites:
         text: '{"playerAds":[],"adPlacements":[],"adSlots":[]}'
 
   - name: 播放器视频流广告位清理与后台播放（Protobuf）
+    description: 清理 Protobuf 播放器响应中的广告字段并补齐后台播放与小窗字段
     url:
       - https://youtubei.googleapis.com/youtubei/v1/player
       - https://youtubei.googleapis.com:443/youtubei/v1/player
@@ -98,6 +101,7 @@ rewrites:
             value: {varint: 1}
 
   - name: 播放器与信息流去广告及后台播放（JSON 脚本）
+    description: 过滤 JSON 播放器与信息流中的广告、Shorts 货架与关键词命中项，并按需补齐后台播放字段
     url:
       - '^https://www.youtube.com/youtubei/v1/(?:player|browse|search|next)$'
       - '^https://www.youtube.com:443/youtubei/v1/(?:player|browse|search|next)$'
