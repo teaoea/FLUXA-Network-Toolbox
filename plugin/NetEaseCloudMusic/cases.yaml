@@ -8,7 +8,7 @@ should_match:
     method: GET
     phase: request
     rule: 广告素材静态资源拦截
-    action: reject
+    action: script
   - url: https://interface3.music.163.com/api/ad/report
     method: POST
     phase: request
@@ -39,3 +39,21 @@ script_cases:
     content-type: application/json
     input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":200,"data":{"blocks":[{"blockCode":"HOMEPAGE_BLOCK_AD","extInfo":{}},{"blockCode":"HOMEPAGE_BANNER","extInfo":{"banners":[{"bannerId":"1","bannerBizType":"NEW_SONG"},{"bannerId":"2","bannerBizType":"AD"},{"bannerId":"3","adLocation":"banner_top"}]}},{"blockCode":"HOMEPAGE_BLOCK_PLAYLIST_RCMD","creatives":[{"id":1}]}]}}'
     expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":200,"data":{"blocks":[{"blockCode":"HOMEPAGE_BANNER","extInfo":{"banners":[{"bannerId":"1","bannerBizType":"NEW_SONG"}]}},{"blockCode":"HOMEPAGE_BLOCK_PLAYLIST_RCMD","creatives":[{"id":1}]}]}}'
+  - name: 广告图片素材返回合法空壳图片
+    phase: request
+    url: https://iadmusicmat.music.126.net/splash/ad_01.jpg
+    method: GET
+    expect_response_status: 200
+    expect_response_media: image/jpeg
+  - name: 无后缀广告图片素材默认返回 1x1 透明 GIF
+    phase: request
+    url: https://iadmat.nosdn.127.net/splash/ad_02
+    method: GET
+    expect_response_status: 200
+    expect_response_media: image/gif
+  - name: 广告视频素材返回合法空壳 MP4
+    phase: request
+    url: https://iadmusicmatvideo.music.126.net/splash/ad_video.mp4
+    method: GET
+    expect_response_status: 200
+    expect_response_media: video/mp4

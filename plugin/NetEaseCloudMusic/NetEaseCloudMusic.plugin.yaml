@@ -1,6 +1,6 @@
 # name: 网易云音乐去广告
-# description: 移除网易云音乐开屏广告、广告素材加载、广告上报请求及首页发现页广告横幅，支持横幅开关与关键词屏蔽
-# version: 1.1.0
+# description: 移除网易云音乐开屏广告、广告曝光上报及首页发现页广告横幅，广告图片/视频素材替换为合法空壳媒体，支持横幅开关与关键词屏蔽
+# version: 1.2.0
 # license: MIT
 
 fluxa:
@@ -26,6 +26,7 @@ mitm:
 
 rewrites:
   - name: 开屏与广告位拉取拦截
+    description: 返回空广告列表以跳过开屏与广告位拉取
     url:
       - '^https://interface.music.163.com/(?:e?api)/ad/(?:get|load|info)(?:/v[0-9]+)?$'
       - '^https://interface.music.163.com:443/(?:e?api)/ad/(?:get|load|info)(?:/v[0-9]+)?$'
@@ -43,6 +44,7 @@ rewrites:
         text: '{"code":200,"data":[]}'
 
   - name: 广告素材静态资源拦截
+    description: 将广告图片与视频 CDN 素材替换为极简合法空壳媒体，避免客户端裂图或反复重试
     url:
       - https://iadmat.nosdn.127.net/**
       - https://iadmat.nosdn.127.net:443/**
@@ -53,10 +55,11 @@ rewrites:
     phase: request
     when:
       method: GET
-    action: reject
-    status: 204
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/netease_media.js
 
   - name: 广告曝光上报拦截
+    description: 拦截广告曝光统计上报请求
     url:
       - '^https://interface.music.163.com/(?:e?api)/ad/report$'
       - '^https://interface.music.163.com:443/(?:e?api)/ad/report$'
@@ -67,6 +70,7 @@ rewrites:
     status: 204
 
   - name: 首页发现页广告横幅
+    description: 过滤首页发现页响应中的广告区块、推广横幅与关键词命中项
     url:
       - https://interface.music.163.com/api/homepage/block/page
       - https://interface.music.163.com:443/api/homepage/block/page

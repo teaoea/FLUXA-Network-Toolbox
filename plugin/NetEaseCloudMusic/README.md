@@ -22,6 +22,10 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEa
 https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/netease_response.js
 ```
 
+```text
+https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/netease_media.js
+```
+
 [全部插件](../../README.md#插件)
 
 ## 使用方式
@@ -57,6 +61,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEa
 ## 处理范围与隐私说明
 
 - 声明式规则处理匹配请求的拦截或预设响应。
+- `netease_media.js` 在请求阶段将广告图片/视频 CDN 素材通过 `$fluxa.replace.image` / `$fluxa.replace.video` 替换为极简合法空壳媒体（无后缀图片默认 1×1 单帧透明 GIF），避免客户端解码失败或重复拉取。
 - `netease_response.js` 在匹配的 JSON 响应上运行，仅根据接口结构移除明确的广告或推广条目。
 - 脚本仅读取请求 URL 与响应正文，不读取凭据或请求头，无外部请求与持久化存储；解析失败或未命中广告项时返回空对象保留原响应。
 
