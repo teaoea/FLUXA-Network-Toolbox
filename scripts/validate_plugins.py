@@ -158,19 +158,25 @@ def _run_js_script(
 ) -> dict[str, Any]:
     source = js_path.read_text(encoding="utf-8")
     input_body = str(case.get("input_json", case.get("input_body", "")))
-    req_headers = [{"name": "Content-Type", "value": str(case.get("content-type", "application/json"))}]
+    ct_raw = str(case.get("content-type", "application/json"))
+    ct_base = ct_raw.split(";", 1)[0].strip().lower()
+    is_binary_ct = ct_base in (
+        "application/x-protobuf",
+        "application/protobuf",
+        "application/grpc",
+        "application/grpc+proto",
+    )
+    req_headers = [{"name": "Content-Type", "value": ct_raw}]
     if phase == "request":
         payload: dict[str, Any] = {
             "method": str(case.get("method", "POST")),
             "url": str(case["url"]),
             "headers": req_headers,
-            "body": input_body,
         }
     else:
         payload = {
             "status": int(case.get("status", 200)),
             "headers": req_headers,
-            "body": input_body,
             "request": {
                 "method": str(case.get("method", "GET")),
                 "url": str(case["url"]),
@@ -180,6 +186,12 @@ def _run_js_script(
         }
     if "input_body_base64" in case:
         payload["bodyBase64"] = str(case["input_body_base64"])
+    elif is_binary_ct:
+        import base64 as _b64
+
+        payload["bodyBase64"] = _b64.b64encode(input_body.encode("utf-8")).decode("ascii")
+    else:
+        payload["body"] = input_body
     merged_args = dict(plugin_args or {})
     if isinstance(case.get("args"), dict):
         merged_args.update(case["args"])
@@ -240,7 +252,194 @@ def _run_js_script(
         "  return {media: table[k]};"
         "};"
         "const __replace = Object.freeze({image:(f)=>__resolveMedia('image',__imgFmts,f),video:(f)=>__resolveMedia('video',__vidFmts,f)});"
-        "const __fluxa = {args:__args,http:__http,log:__log,storage:__storage,replace:__replace};"
+        "const __pbReadVarint = (buf, pos) => {"
+        "  let val = 0n, shift = 0n;"
+        "  while (pos < buf.length) {"
+        "    const b = buf[pos++];"
+        "    val |= BigInt(b & 0x7f) << shift;"
+        "    if ((b & 0x80) === 0) return [val, pos];"
+        "    shift += 7n;"
+        "  }"
+        "  throw new Error('truncated varint');"
+        "};"
+        "const __pbEncodeVarint = (n) => {"
+        "  let v = BigInt(n); const out = [];"
+        "  while (v >= 0x80n) { out.push(Number((v & 0x7fn) | 0x80n)); v >>= 7n; }"
+        "  out.push(Number(v)); return Uint8Array.from(out);"
+        "};"
+        "const __pbConcat = (parts) => {"
+        "  const total = parts.reduce((s, p) => s + p.length, 0);"
+        "  const out = new Uint8Array(total); let off = 0;"
+        "  for (const p of parts) { out.set(p, off); off += p.length; }"
+        "  return out;"
+        "};"
+        "const __pbParse = (buf) => {"
+        "  const recs = []; let pos = 0;"
+        "  while (pos < buf.length) {"
+        "    const start = pos;"
+        "    const [key, p1] = __pbReadVarint(buf, pos); pos = p1;"
+        "    const field = Number(key >> 3n), wire = Number(key & 7n);"
+        "    if (field <= 0) throw new Error('bad field');"
+        "    let val;"
+        "    if (wire === 0) { const [v, p2] = __pbReadVarint(buf, pos); pos = p2; val = v; }"
+        "    else if (wire === 1) { if (pos + 8 > buf.length) throw new Error('eof'); val = buf.slice(pos, pos + 8); pos += 8; }"
+        "    else if (wire === 2) { const [ln, p2] = __pbReadVarint(buf, pos); pos = p2; const n = Number(ln); if (pos + n > buf.length) throw new Error('eof'); val = buf.slice(pos, pos + n); pos += n; }"
+        "    else if (wire === 5) { if (pos + 4 > buf.length) throw new Error('eof'); val = buf.slice(pos, pos + 4); pos += 4; }"
+        "    else throw new Error('unsupported wire');"
+        "    recs.push({ field, wire, val, raw: buf.slice(start, pos) });"
+        "  }"
+        "  return recs;"
+        "};"
+        "const __pbScalarWire = (eq) => {"
+        "  if ('varint' in eq) return 0;"
+        "  if ('fixed64' in eq) return 1;"
+        "  if ('text' in eq) return 2;"
+        "  if ('fixed32' in eq) return 5;"
+        "  throw new Error('unsupported scalar');"
+        "};"
+        "const __pbMatchScalar = (rec, eq) => {"
+        "  if ('varint' in eq) return rec.wire === 0 && rec.val === BigInt(eq.varint);"
+        "  if ('fixed32' in eq) return rec.wire === 5 && Buffer.from(rec.val).readUInt32LE(0) === (Number(eq.fixed32) >>> 0);"
+        "  if ('fixed64' in eq) return rec.wire === 1 && Buffer.from(rec.val).readBigUInt64LE(0) === BigInt(eq.fixed64);"
+        "  if ('text' in eq) return rec.wire === 2 && Buffer.from(rec.val).toString('utf8') === String(eq.text);"
+        "  throw new Error('unsupported scalar');"
+        "};"
+        "const __pbEncodeScalar = (field, scalar) => {"
+        "  if ('varint' in scalar) return [0, __pbConcat([__pbEncodeVarint((BigInt(field) << 3n) | 0n), __pbEncodeVarint(scalar.varint)])];"
+        "  if ('fixed32' in scalar) { const b = Buffer.alloc(4); b.writeUInt32LE(Number(scalar.fixed32) >>> 0, 0); return [5, __pbConcat([__pbEncodeVarint((BigInt(field) << 3n) | 5n), new Uint8Array(b)])]; }"
+        "  if ('fixed64' in scalar) { const b = Buffer.alloc(8); b.writeBigUInt64LE(BigInt(scalar.fixed64), 0); return [1, __pbConcat([__pbEncodeVarint((BigInt(field) << 3n) | 1n), new Uint8Array(b)])]; }"
+        "  if ('text' in scalar) { const tb = new Uint8Array(Buffer.from(String(scalar.text), 'utf8')); return [2, __pbConcat([__pbEncodeVarint((BigInt(field) << 3n) | 2n), __pbEncodeVarint(tb.length), tb])]; }"
+        "  throw new Error('unsupported scalar');"
+        "};"
+        "const __pbPatchPath = (buf, path, createMissing, fn) => {"
+        "  if (path.length === 0) return fn(buf);"
+        "  const [head, ...rest] = path;"
+        "  const recs = __pbParse(buf); let changed = false, seen = false; const out = [];"
+        "  for (const r of recs) {"
+        "    if (r.field === head) {"
+        "      seen = true;"
+        "      if (r.wire !== 2) throw new Error('non-bytes container');"
+        "      const next = __pbPatchPath(r.val, rest, createMissing, fn);"
+        "      if (next !== null) { changed = true; out.push(__pbEncodeVarint((BigInt(head) << 3n) | 2n), __pbEncodeVarint(next.length), next); continue; }"
+        "    }"
+        "    out.push(r.raw);"
+        "  }"
+        "  if (!seen && createMissing) {"
+        "    const child = __pbPatchPath(new Uint8Array(0), rest, true, fn);"
+        "    if (child === null) throw new Error('createMissing failed');"
+        "    out.push(__pbEncodeVarint((BigInt(head) << 3n) | 2n), __pbEncodeVarint(child.length), child);"
+        "    return __pbConcat(out);"
+        "  }"
+        "  return changed ? __pbConcat(out) : null;"
+        "};"
+        "const __pbAllowedKeys = new Set(['format','encoding','remove-fields','remove-paths','set-fields','filter-messages']);"
+        "const __pbEditMsg = (bytes, opts) => {"
+        "  for (const k of Object.keys(opts)) { if (!__pbAllowedKeys.has(k)) throw new TypeError('Unsupported protobuf option: ' + k); }"
+        "  let cur = bytes, anyChanged = false;"
+        "  if (Array.isArray(opts['remove-fields']) && opts['remove-fields'].length) {"
+        "    const rm = new Set(opts['remove-fields']);"
+        "    const recs = __pbParse(cur); const kept = []; let ch = false;"
+        "    for (const r of recs) { if (rm.has(r.field)) ch = true; else kept.push(r.raw); }"
+        "    if (ch) { cur = __pbConcat(kept); anyChanged = true; }"
+        "  }"
+        "  if (Array.isArray(opts['remove-paths'])) {"
+        "    for (const p of opts['remove-paths']) {"
+        "      const parents = p.slice(0, -1), target = p[p.length - 1];"
+        "      const next = __pbPatchPath(cur, parents, false, (sub) => {"
+        "        const recs = __pbParse(sub); const kept = []; let ch = false;"
+        "        for (const r of recs) { if (r.field === target) ch = true; else kept.push(r.raw); }"
+        "        return ch ? __pbConcat(kept) : null;"
+        "      });"
+        "      if (next !== null) { cur = next; anyChanged = true; }"
+        "    }"
+        "  }"
+        "  if (Array.isArray(opts['set-fields'])) {"
+        "    for (const s of opts['set-fields']) {"
+        "      const parents = s.path.slice(0, -1), target = s.path[s.path.length - 1];"
+        "      const [wantWire, encoded] = __pbEncodeScalar(target, s.value);"
+        "      const next = __pbPatchPath(cur, parents, true, (sub) => {"
+        "        const recs = __pbParse(sub); let lastIdx = -1;"
+        "        for (let i = 0; i < recs.length; i++) {"
+        "          if (recs[i].field === target) {"
+        "            if (recs[i].wire !== wantWire) throw new Error('wire mismatch');"
+        "            lastIdx = i;"
+        "          }"
+        "        }"
+        "        if (lastIdx >= 0 && Buffer.from(recs[lastIdx].raw).equals(Buffer.from(encoded))) return null;"
+        "        const parts = [];"
+        "        for (let i = 0; i < recs.length; i++) { parts.push(i === lastIdx ? encoded : recs[i].raw); }"
+        "        if (lastIdx < 0) parts.push(encoded);"
+        "        return __pbConcat(parts);"
+        "      });"
+        "      if (next !== null) { cur = next; anyChanged = true; }"
+        "    }"
+        "  }"
+        "  if (Array.isArray(opts['filter-messages'])) {"
+        "    for (const f of opts['filter-messages']) {"
+        "      const wantWire = __pbScalarWire(f.equals);"
+        "      const parents = f.path.slice(0, -1), target = f.path[f.path.length - 1];"
+        "      const next = __pbPatchPath(cur, parents, false, (sub) => {"
+        "        const recs = __pbParse(sub); const kept = []; let ch = false;"
+        "        for (const r of recs) {"
+        "          if (r.field === target) {"
+        "            if (r.wire !== 2) throw new Error('non-msg filter');"
+        "            let last = null;"
+        "            for (const sr of __pbParse(r.val)) {"
+        "              if (sr.field === f.field) {"
+        "                if (sr.wire !== wantWire) throw new Error('wire mismatch');"
+        "                last = sr;"
+        "              }"
+        "            }"
+        "            const hit = last !== null && __pbMatchScalar(last, f.equals);"
+        "            const remove = f.mode === 'remove-matching' ? hit : !hit;"
+        "            if (remove) { ch = true; continue; }"
+        "          }"
+        "          kept.push(r.raw);"
+        "        }"
+        "        return ch ? __pbConcat(kept) : null;"
+        "      });"
+        "      if (next !== null) { cur = next; anyChanged = true; }"
+        "    }"
+        "  }"
+        "  return anyChanged ? cur : null;"
+        "};"
+        "const __pbEditBytes = (bytes, opts) => {"
+        "  if (!opts || typeof opts !== 'object') throw new TypeError('Invalid protobuf edit');"
+        "  const fmt = opts.format;"
+        "  if (fmt === 'message') return __pbEditMsg(bytes, opts) || bytes;"
+        "  if (fmt === 'grpc' || fmt === 'grpc-stream') {"
+        "    const rawBuf = Buffer.from(bytes);"
+        "    const out = []; let pos = 0, anyChanged = false;"
+        "    while (pos < bytes.length) {"
+        "      if (bytes.length - pos < 5) throw new Error('truncated grpc');"
+        "      const flag = bytes[pos];"
+        "      const len = rawBuf.readUInt32BE(pos + 1);"
+        "      if (len > bytes.length - pos - 5) throw new Error('truncated grpc frame');"
+        "      let payload = bytes.slice(pos + 5, pos + 5 + len);"
+        "      if (flag === 1) {"
+        "        if (String(opts.encoding || '').toLowerCase() !== 'gzip') throw new Error('unsupported grpc encoding');"
+        "        if (payload.length === 0) throw new Error('empty compressed grpc frame');"
+        "        payload = new Uint8Array(require('zlib').gunzipSync(Buffer.from(payload)));"
+        "      } else if (flag !== 0) throw new Error('bad grpc flag');"
+        "      const edited = __pbEditMsg(payload, opts);"
+        "      if (edited !== null) {"
+        "        anyChanged = true;"
+        "        const hdr = new Uint8Array(5); hdr[0] = 0;"
+        "        hdr[1] = (edited.length >>> 24) & 0xff; hdr[2] = (edited.length >>> 16) & 0xff;"
+        "        hdr[3] = (edited.length >>> 8) & 0xff; hdr[4] = edited.length & 0xff;"
+        "        out.push(hdr, edited);"
+        "      } else { out.push(bytes.slice(pos, pos + 5 + len)); }"
+        "      pos += 5 + len;"
+        "    }"
+        "    return anyChanged ? __pbConcat(out) : bytes;"
+        "  }"
+        "  throw new TypeError('Invalid protobuf format');"
+        "};"
+        "const __protobuf = Object.freeze({"
+        "  edit(bytes, opts) { return __pbEditBytes(bytes, opts); },"
+        "  editBase64(b64, opts) { const raw = new Uint8Array(Buffer.from(b64, 'base64')); const res = __pbEditBytes(raw, opts); return res === raw ? b64 : Buffer.from(res).toString('base64'); },"
+        "});"
+        "const __fluxa = {args:__args,http:__http,log:__log,storage:__storage,replace:__replace,protobuf:__protobuf};"
         "for (const __k of ['input','select','switch','number','multiselect']) {"
         "  const __g = (__controls && typeof __controls[__k] === 'object' && __controls[__k]) || {};"
         "  __fluxa[__k] = Object.freeze({name(n){if (typeof n !== 'string' || !Object.prototype.hasOwnProperty.call(__g, n)) return undefined; const v = __g[n]; return Array.isArray(v) ? Object.freeze(v.slice()) : v;}});"
@@ -249,11 +448,11 @@ def _run_js_script(
     )
     if shutil.which("node"):
         runner = f"{preamble} const fn = ({source}); const out = fn({payload_js}); process.stdout.write(JSON.stringify(out));"
-        proc = subprocess.run(["node", "-e", runner], capture_output=True, text=True, check=True)
+        proc = subprocess.run(["node", "-e", runner], capture_output=True, text=True, check=True, timeout=15)
         return json.loads(proc.stdout)
     if shutil.which("osascript"):
         runner = f"{preamble} var fn = ({source}); var out = fn({payload_js}); JSON.stringify(out);"
-        proc = subprocess.run(["osascript", "-l", "JavaScript", "-e", runner], capture_output=True, text=True, check=True)
+        proc = subprocess.run(["osascript", "-l", "JavaScript", "-e", runner], capture_output=True, text=True, check=True, timeout=15)
         return json.loads(proc.stdout.strip())
     raise RuntimeError("未找到 node 或 osascript JavaScript 运行时，无法执行 script_cases")
 REQUIRED_METADATA_KEYS = ("name", "description")
@@ -1149,8 +1348,6 @@ def _validate_rewrite_fields(rule: dict[str, Any], ctx: str, errors: list[str]) 
         if side not in rule:
             continue
         allowed = {"headers", "path", "query"} if side == "request" else {"headers", "status", "body"}
-        if action == "modify-response":
-            allowed.add("protobuf")
         config = fields(rule[side], f"{ctx}.{side}", allowed)
         for key in ("headers", "query"):
             if key in config:
@@ -1613,6 +1810,12 @@ def _run_cases(
             errors.append(
                 f"{ctx}: 实际返回了媒体替换 media={out.get('media')!r}，不能回退到 input_json 按原 JSON 校验"
             )
+            continue
+        if "expect_body_base64" in case:
+            if out.get("bodyBase64") != case["expect_body_base64"]:
+                errors.append(
+                    f"{ctx}: bodyBase64 预期 {case['expect_body_base64']!r}，实际 {out.get('bodyBase64')!r}"
+                )
             continue
         actual_body = out.get("body", case["input_json"])
         actual = json.loads(actual_body)

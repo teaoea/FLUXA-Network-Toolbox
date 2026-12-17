@@ -201,7 +201,7 @@ declare global {
     table?(name: string): FluxaStorageTable;
   }
 
-  /** `$fluxa.protobuf` 裸消息编辑能力（与 Core `traffic/rewrite/protobuf.rs` 对齐，JS 侧仅处理裸 `message`）。 */
+  /** `$fluxa.protobuf` 裸消息与 gRPC 帧编辑能力（与 Core `traffic/rewrite/protobuf.rs` 对齐）。 */
   type FluxaProtobufScalar =
     | { readonly varint: number }
     | { readonly fixed32: number }
@@ -211,7 +211,8 @@ declare global {
   type FluxaProtobufFilterMode = "remove-matching" | "keep-matching";
 
   interface FluxaProtobufEditOptions {
-    readonly format: "message";
+    readonly format: "message" | "grpc" | "grpc-stream";
+    readonly encoding?: string;
     readonly "remove-fields"?: readonly number[];
     readonly "remove-paths"?: readonly (readonly number[])[];
     readonly "set-fields"?: readonly {

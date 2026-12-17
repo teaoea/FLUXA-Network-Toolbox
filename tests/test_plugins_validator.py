@@ -598,6 +598,165 @@ class ValidatePluginsTests(unittest.TestCase):
                     self.assertIn(expected_ts_code, joined, joined)
                     self.assertIn(str(f.resolve()), joined, joined)
 
+    def test_protobuf_grpc_unsigned_frame_length_and_unsupported_ops(self) -> None:
+        import base64
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            js_grpc = Path(tmp) / "grpc_edit.js"
+            js_grpc.write_text(
+                "(input) => { if (typeof input.body !== 'undefined') throw new Error('unexpected text body'); "
+                "return { bodyBase64: $fluxa.protobuf.editBase64(input.bodyBase64, { format: 'grpc', 'remove-fields': [7] }) }; }\n",
+                encoding="utf-8",
+            )
+            valid_frame = b"\x00\x00\x00\x00\x08\x0a\x02ok\x3a\x02ad"
+            # 1. 高位为 1 的帧长 (0x80000000)、截断帧、第 2 帧截断的多帧均须立即抛解析错（排除 TimeoutExpired）且不产生部分改写
+            for bad_bytes in [
+                b"\x00\x80\x00\x00\x00\x0a\x02ok",
+                b"\x00\x00\x00\x00\x09short",
+                valid_frame + b"\x00\x00\x00\x00\x05ab",
+            ]:
+                with self.assertRaises(subprocess.CalledProcessError) as ctx:
+                    vp._run_js_script(
+                        js_grpc,
+                        {
+                            "url": "https://example.com/grpc",
+                            "content-type": "application/grpc",
+                            "input_body_base64": base64.b64encode(bad_bytes).decode(),
+                        },
+                        "response",
+                    )
+                self.assertIn("truncated grpc", ctx.exception.stderr)
+
+            # 2. 空帧 (00 00 00 00 00) 原样返回不崩溃
+            empty_frame_b64 = base64.b64encode(b"\x00\x00\x00\x00\x00").decode()
+            out_empty = vp._run_js_script(
+                js_grpc,
+                {
+                    "url": "https://example.com/grpc",
+                    "content-type": "application/grpc",
+                    "input_body_base64": empty_frame_b64,
+                },
+                "response",
+            )
+            self.assertEqual(out_empty["bodyBase64"], empty_frame_b64)
+
+            # 3. 合法多帧编辑：第 1 帧移除字段 7，第 2 帧无字段 7 原样保留
+            frame2 = b"\x00\x00\x00\x00\x04\x0a\x02hi"
+            multi_in = base64.b64encode(valid_frame + frame2).decode()
+            multi_exp = base64.b64encode(b"\x00\x00\x00\x00\x04\x0a\x02ok" + frame2).decode()
+            out_multi = vp._run_js_script(
+                js_grpc,
+                {
+                    "url": "https://example.com/grpc",
+                    "content-type": "application/grpc",
+                    "input_body_base64": multi_in,
+                },
+                "response",
+            )
+            self.assertEqual(out_multi["bodyBase64"], multi_exp)
+
+            # 4. 未知/未支持的 protobuf 选项必须显式抛错，不得静默跳过
+            js_bad_opt = Path(tmp) / "bad_opt.js"
+            js_bad_opt.write_text(
+                "(input) => ({ bodyBase64: $fluxa.protobuf.editBase64(input.bodyBase64, { format: 'message', 'unknown-op': [1] }) })\n",
+                encoding="utf-8",
+            )
+            with self.assertRaises(subprocess.CalledProcessError) as ctx:
+                vp._run_js_script(
+                    js_bad_opt,
+                    {
+                        "url": "https://example.com/pb",
+                        "content-type": "application/x-protobuf",
+                        "input_body_base64": "CgJvazoCYWQ=",
+                    },
+                    "response",
+                )
+            self.assertIn("Unsupported protobuf option", ctx.exception.stderr)
+
+            # 5. R6 回归：filter-messages 严格按最后同号标量匹配、拒绝 wire 类型冲突、支持 fixed32/fixed64
+            # 重复类型字段 [field 1 = 5, field 1 = 1] -> 最后值为 1 != 5，删除类型 5 时必须保留该卡片
+            js_last = Path(tmp) / "filter_last.js"
+            js_last.write_text(
+                "(input) => ({ bodyBase64: $fluxa.protobuf.editBase64(input.bodyBase64, "
+                "{ format: 'message', 'filter-messages': [{ path: [1], field: 1, equals: { varint: 5 }, mode: 'remove-matching' }] }) })\n",
+                encoding="utf-8",
+            )
+            last_wins_card = b"\x0a\x04\x08\x05\x08\x01"
+            last_wins_b64 = base64.b64encode(last_wins_card).decode()
+            out_last = vp._run_js_script(
+                js_last,
+                {
+                    "url": "https://example.com/pb",
+                    "content-type": "application/x-protobuf",
+                    "input_body_base64": last_wins_b64,
+                },
+                "response",
+            )
+            self.assertEqual(out_last["bodyBase64"], last_wins_b64)
+
+            # wire 类型不符（field 1 为 length-delimited 字符串而非 varint）必须抛错
+            wire_mismatch_card = b"\x0a\x04\x0a\x02ad"
+            with self.assertRaises(subprocess.CalledProcessError) as ctx:
+                vp._run_js_script(
+                    js_last,
+                    {
+                        "url": "https://example.com/pb",
+                        "content-type": "application/x-protobuf",
+                        "input_body_base64": base64.b64encode(wire_mismatch_card).decode(),
+                    },
+                    "response",
+                )
+            self.assertIn("wire mismatch", ctx.exception.stderr)
+
+            # fixed32 / fixed64 过滤匹配
+            js_fixed = Path(tmp) / "filter_fixed.js"
+            js_fixed.write_text(
+                "(input) => ({ bodyBase64: $fluxa.protobuf.editBase64(input.bodyBase64, "
+                "{ format: 'message', 'filter-messages': ["
+                "{ path: [1], field: 1, equals: { fixed32: 42 }, mode: 'remove-matching' },"
+                "{ path: [2], field: 1, equals: { fixed64: 99 }, mode: 'remove-matching' }"
+                "] }) })\n",
+                encoding="utf-8",
+            )
+            f32_hit = b"\x0a\x05\x0d" + (42).to_bytes(4, "little")
+            f32_keep = b"\x0a\x05\x0d" + (7).to_bytes(4, "little")
+            f64_hit = b"\x12\x09\x09" + (99).to_bytes(8, "little")
+            f64_keep = b"\x12\x09\x09" + (8).to_bytes(8, "little")
+            out_fixed = vp._run_js_script(
+                js_fixed,
+                {
+                    "url": "https://example.com/pb",
+                    "content-type": "application/x-protobuf",
+                    "input_body_base64": base64.b64encode(f32_hit + f32_keep + f64_hit + f64_keep).decode(),
+                },
+                "response",
+            )
+            self.assertEqual(out_fixed["bodyBase64"], base64.b64encode(f32_keep + f64_keep).decode())
+
+            # 6. R6 回归：与 Core 精确对齐 gRPC MIME（仅 application/grpc 与 application/grpc+proto 固定 bodyBase64，grpc+json 与 grpc-web 按 UTF-8 提供 body）
+            js_ct = Path(tmp) / "check_ct.js"
+            js_ct.write_text(
+                "(input) => ({ hasBody: typeof input.body === 'string', hasB64: typeof input.bodyBase64 === 'string' })\n",
+                encoding="utf-8",
+            )
+            for ct, expected in [
+                ("application/grpc", {"hasBody": False, "hasB64": True}),
+                ("application/grpc+proto", {"hasBody": False, "hasB64": True}),
+                ("application/grpc+json", {"hasBody": True, "hasB64": False}),
+                ("application/grpc-web", {"hasBody": True, "hasB64": False}),
+            ]:
+                out_ct = vp._run_js_script(
+                    js_ct,
+                    {
+                        "url": "https://example.com/grpc",
+                        "content-type": ct,
+                        "input_body": "hello",
+                    },
+                    "response",
+                )
+                self.assertEqual(out_ct, expected, ct)
+
     def test_repository_plugins_pass(self) -> None:
         self.assertEqual(vp.main(["--root", str(ROOT)]), 0)
 
