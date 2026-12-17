@@ -1,12 +1,21 @@
 // 转换千问会话的文本及用户明确启用的内嵌图片。未配置或无法处理时保留原请求。
 /** @type {FluxaRequestHandler} */
 (input) => {
-  if (!input || typeof input.body !== "string" || input.body.length === 0) {
+  if (!input) return {};
+  const selfTest = input.method === "GET" &&
+    /^https:\/\/prod-yabuli\.qianwen\.com(?::443)?\/fluxa\/appleai$/.test(input.url);
+  /** @param {string} stage */
+  const record = (stage) => {
+    if (typeof $fluxa === "object" && $fluxa) $fluxa.log?.info("[AppleAI 1.6.0] " + stage);
+  };
+  /** @param {string} reason */
+  const pass = (reason) => {
+    record("保留千问请求 · " + reason);
     return {};
-  }
+  };
 
   const route = /^https:\/\/prod-yabuli\.qianwen\.com(?::443)?\/v1\/sessions\/(?:([\w-]+)\/)?responses(?:\?.*)?$/.exec(input.url);
-  if (input.method !== "POST" || !route) return {};
+  if (!selfTest && (input.method !== "POST" || !route)) return {};
 
   /** @param {unknown} v @returns {v is Record<string, unknown>} */
   const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -30,72 +39,6 @@
   };
 
   const apiKey = readInput("API Key");
-  if (!apiKey) {
-    return {};
-  }
-
-  /** @type {unknown} */
-  let reqJson;
-  try {
-    reqJson = JSON.parse(input.body);
-  } catch (_err) {
-    return {};
-  }
-  if (!isObj(reqJson)) {
-    return {};
-  }
-
-  if (!Array.isArray(reqJson.input)) return {};
-  const allowImages = $fluxa.switch?.name("图片理解") === true;
-  /** @typedef {{text: string} | {mimeType: string, data: string}} Part */
-  /** @type {{role: string, parts: Part[], text: string, hasImages: boolean}[]} */
-  const userMessages = [];
-  for (const item of reqJson.input) {
-    if (!isObj(item) || item.type !== "message" || !isObj(item.message)) return {};
-    const { role, content } = item.message;
-    if (role !== "user" && role !== "assistant") return {};
-    const parts = typeof content === "string" ? [{ text: content }] : content;
-    if (!Array.isArray(parts)) return {};
-    /** @type {Part[]} */
-    const ordered = [];
-    const lines = [];
-    let hasImages = false;
-    for (const part of parts) {
-      if (!isObj(part)) return {};
-      if (part.type === "image_url" || part.type === "input_image") {
-        if (!allowImages || role !== "user") return {};
-        const url = isObj(part.image_url) ? part.image_url.url : part.image_url;
-        if (typeof url !== "string") return {};
-        // 不下载远程链接，也不将链接中的凭据交给模型。
-        const prefix = /^data:(image\/(?:jpeg|png|webp));base64,/i.exec(url);
-        if (!prefix || !prefix[1]) return {};
-        const data = url.slice(prefix[0].length);
-        if (!data.length || data.length % 4 || /[^A-Za-z0-9+/]/.test(data.replace(/={1,2}$/, ""))) return {};
-        ordered.push({ mimeType: prefix[1].toLowerCase(), data });
-        hasImages = true;
-        continue;
-      }
-      if (typeof part.text !== "string" ||
-          (part.type !== undefined && !["text", "input_text", "output_text"].includes(String(part.type)))) return {};
-      let line = part.text;
-      if (role === "assistant" && line.trimStart().startsWith("{")) {
-        try {
-          const prior = JSON.parse(line);
-          if (isObj(prior) && typeof prior.body === "string" && Array.isArray(prior.refinements)) line = prior.body;
-          else if (isObj(prior) && typeof prior.content === "string" && (Array.isArray(prior.suggestions) || typeof prior.summary === "string")) line = prior.content;
-        } catch (_) { /* 普通文本也可能以左花括号开头。 */ }
-      }
-      if (line.trim()) {
-        lines.push(line);
-        ordered.push({ text: line });
-      }
-    }
-    if (!ordered.length) return {};
-    userMessages.push({ role, parts: ordered, hasImages, text: lines.join("\n") });
-  }
-  const question = userMessages[userMessages.length - 1];
-  if (!question || question.role !== "user") return {};
-
   const protocol = readSelect("API 协议", "") || readSelect("模型协议", "OpenAI/DeepSeek");
   const provider = protocol === "OpenAI/DeepSeek" ? "openai" : protocol.toLowerCase();
   /** @type {Record<string, string>} */
@@ -131,21 +74,106 @@
   const systemPrompt = readInput("系统提示词");
   const configured = readInput("API 地址").replace(/\/+$/, "");
   const defaultBase = "https://api.deepseek.com/v1";
-  let endpoint;
+  const hasHttp = typeof $fluxa === "object" && !!$fluxa && typeof $fluxa.http?.post === "function";
+  let endpoint = "";
   if (provider === "gemini") {
     const base = !configured || configured === defaultBase || configured === "https://api.deepseek.com/chat/completions"
       ? "https://generativelanguage.googleapis.com/v1beta" : configured;
-    if (!/^https:\/\/generativelanguage\.googleapis\.com\/v1(?:beta)?(?:\/models\/[\w.-]+:generateContent)?$/.test(base)) return {};
-    endpoint = base.endsWith(":generateContent") ? base : base + "/models/" + encodeURIComponent(model) + ":generateContent";
+    if (/^https:\/\/generativelanguage\.googleapis\.com\/v1(?:beta)?(?:\/models\/[\w.-]+:generateContent)?$/.test(base)) endpoint = base.endsWith(":generateContent") ? base : base + "/models/" + encodeURIComponent(model) + ":generateContent";
   } else if (provider === "openai") {
     const base = configured || defaultBase;
-    if (!/^https:\/\/(?:api\.deepseek\.com|api\.openai\.com|api\.x\.ai|openrouter\.ai)(?:\/[\w-]+)*$/.test(base)) return {};
-    endpoint = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
-  } else return {};
-
-  if (typeof $fluxa.http !== "object" || !$fluxa.http || typeof $fluxa.http.post !== "function") {
-    return {};
+    if (/^https:\/\/(?:api\.deepseek\.com|api\.openai\.com|api\.x\.ai|openrouter\.ai)(?:\/[\w-]+)*$/.test(base)) endpoint = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
   }
+  if (selfTest) {
+    record("Safari 自检成功");
+    const body = [
+      "FLUXA · Apple AI 1.6.0",
+      "本地自检成功，Safari 请求已进入插件脚本。",
+      "API Key：" + (apiKey ? "已填写" : "未填写"),
+      "协议与地址格式：" + (endpoint ? "通过" : "请检查设置"),
+      "HTTP 接口：" + (hasHttp ? "可用" : "不可用"),
+      "未调用模型，未验证密钥或余额。",
+      "请用 Siri 向千问提问，再查看 Apple AI 运行日志。",
+    ].join("\n");
+    return {response: {status: 200, headers: [
+      {name: "Content-Type", value: "text/plain; charset=utf-8"},
+      {name: "Cache-Control", value: "no-store"},
+      {name: "X-Content-Type-Options", value: "nosniff"},
+    ], body}};
+  }
+  if (!route) return {};
+  record(route[1] ? "命中追问" : "命中首次提问");
+  if (!apiKey) return pass("未填写 API Key");
+  if (!endpoint) return pass("协议或地址不支持");
+  if (!hasHttp) return pass("HTTP 接口不可用");
+  if (typeof input.body !== "string" || !input.body) return pass("未收到文本正文");
+
+  /** @type {unknown} */
+  let reqJson;
+  try {
+    reqJson = JSON.parse(input.body);
+  } catch (_err) {
+    return pass("正文不是 JSON");
+  }
+  if (!isObj(reqJson)) {
+    return pass("正文结构不支持");
+  }
+
+  if (!Array.isArray(reqJson.input)) return pass("缺少 input 数组");
+  const allowImages = $fluxa.switch?.name("图片理解") === true;
+  /** @typedef {{text: string} | {mimeType: string, data: string}} Part */
+  /** @type {{role: string, parts: Part[], text: string, hasImages: boolean}[]} */
+  const userMessages = [];
+  for (const item of reqJson.input) {
+    if (!isObj(item)) return pass("消息格式不支持");
+    if (item.type === "metadata" && !("message" in item || "role" in item || "content" in item)) continue;
+    if (item.type !== undefined && item.type !== "message") return pass("消息类型不支持");
+    const message = "message" in item ? item.message : item;
+    if (!isObj(message)) return pass("消息结构不支持");
+    const { role, content } = message;
+    if (role !== "user" && role !== "assistant") return pass("角色不支持");
+    const parts = typeof content === "string" ? [{ text: content }] : content;
+    if (!Array.isArray(parts)) return pass("内容结构不支持");
+    /** @type {Part[]} */
+    const ordered = [];
+    const lines = [];
+    let hasImages = false;
+    for (const part of parts) {
+      if (!isObj(part)) return pass("内容项不支持");
+      if (part.type === "image_url" || part.type === "input_image") {
+        if (!allowImages || role !== "user") return pass("图片未开启或角色不支持");
+        const url = isObj(part.image_url) ? part.image_url.url : part.image_url;
+        if (typeof url !== "string") return pass("缺少图片数据");
+        // 不下载远程链接，也不将链接中的凭据交给模型。
+        const prefix = /^data:(image\/(?:jpeg|png|webp));base64,/i.exec(url);
+        if (!prefix || !prefix[1]) return pass("仅支持内嵌图片");
+        const data = url.slice(prefix[0].length);
+        if (!data.length || data.length % 4 || /[^A-Za-z0-9+/]/.test(data.replace(/={1,2}$/, ""))) return pass("图片编码无效");
+        ordered.push({ mimeType: prefix[1].toLowerCase(), data });
+        hasImages = true;
+        continue;
+      }
+      const value = isObj(part.text) ? part.text.value : part.text;
+      if (typeof value !== "string" ||
+          (part.type !== undefined && !["text", "input_text", "output_text"].includes(String(part.type)))) return pass("文本格式不支持");
+      let line = value;
+      if (role === "assistant" && line.trimStart().startsWith("{")) {
+        try {
+          const prior = JSON.parse(line);
+          if (isObj(prior) && typeof prior.body === "string" && Array.isArray(prior.refinements)) line = prior.body;
+          else if (isObj(prior) && typeof prior.content === "string" && (Array.isArray(prior.suggestions) || typeof prior.summary === "string")) line = prior.content;
+        } catch (_) { /* 普通文本也可能以左花括号开头。 */ }
+      }
+      if (line.trim()) {
+        lines.push(line);
+        ordered.push({ text: line });
+      }
+    }
+    if (!ordered.length) return pass("空消息");
+    userMessages.push({ role, parts: ordered, hasImages, text: lines.join("\n") });
+  }
+  const question = userMessages[userMessages.length - 1];
+  if (!question || question.role !== "user") return pass("缺少最后一条用户消息");
 
   /** @type {Record<string, string>} */
   const headers = { "Content-Type": "application/json" };
@@ -196,25 +224,34 @@
     }
   }
 
-  const res = $fluxa.http.post(endpoint, {
-    headers: headers,
-    body: JSON.stringify(bodyObj),
-    timeoutMs: 30000,
-  });
-
-  if (!res || !res.ok || res.status < 200 || res.status >= 300 || typeof res.body !== "string") {
-    return {};
+  record("解析成功 · 调用模型");
+  let res;
+  try {
+    res = $fluxa.http.post(endpoint, {
+      headers, body: JSON.stringify(bodyObj), timeoutMs: 30000,
+    });
+  } catch (_) {
+    return pass("模型请求异常");
   }
+  if (!res || !res.ok) {
+    if (res?.error === "timeout") return pass("模型请求超时");
+    if (res?.error === "permission_denied") return pass("模型请求权限不足");
+    return pass("模型请求失败");
+  }
+  if (!Number.isInteger(res.status) || res.status < 100 || res.status > 599) return pass("状态码无效");
+  record("模型 HTTP " + res.status);
+  if (res.status < 200 || res.status >= 300) return pass("模型返回错误");
+  if (typeof res.body !== "string") return pass("模型响应不是文本");
 
   /** @type {unknown} */
   let parsed;
   try {
     parsed = JSON.parse(res.body);
   } catch (_err) {
-    return {};
+    return pass("模型响应不是 JSON");
   }
   if (!isObj(parsed)) {
-    return {};
+    return pass("模型响应格式不支持");
   }
 
   let replyText = "";
@@ -235,7 +272,7 @@
   }
 
   if (!replyText) {
-    return {};
+    return pass("模型未返回文本");
   }
 
   // 模型返回完整文本后，一次性构造客户端消费的 SSE 事件。
@@ -292,6 +329,7 @@
   emit(choices + ".completed", { index: 0, choice: completed });
   emit(choices + ".done", { index: 0, choice: completed });
   emit("session.response.done", { ...response, choices: [completed] });
+  record("替换成功 · 已生成 SSE");
   return {
     response: {
       status: 200,

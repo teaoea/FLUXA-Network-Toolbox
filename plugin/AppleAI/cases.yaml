@@ -1,5 +1,11 @@
 description: Apple AI 模型替换插件离线回归样例
 should_match:
+  - name: Safari 本地自检
+    phase: request
+    method: GET
+    url: https://prod-yabuli.qianwen.com/fluxa/appleai
+    action: script
+    rule: Apple AI 本地自检
   - name: 首次提问
     phase: request
     method: POST
@@ -13,6 +19,10 @@ should_match:
     action: script
     rule: 国行 Apple AI 文本问答与撰写模型替换
 should_not_match:
+  - name: 自检不接受 POST
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/fluxa/appleai
   - name: 查询会话
     phase: request
     method: GET
@@ -26,6 +36,25 @@ should_not_match:
     method: POST
     url: https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
 script_cases:
+  - name: 无正文无密钥也能自检
+    phase: request
+    method: GET
+    url: https://prod-yabuli.qianwen.com:443/fluxa/appleai
+    input_body: ""
+    expect_response_status: 200
+  - name: 兼容直接消息和独立元数据
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"type":"metadata"},{"role":"user","content":[{"type":"text","text":{"value":"你好"}}]}]}'
+    controls:
+      input:
+        API Key: [test-only]
+    mock_http:
+      expect_url: https://api.deepseek.com/v1/chat/completions
+      status: 200
+      body: '{"choices":[{"message":{"content":"回答"}}]}'
+    expect_response_status: 200
   - name: 未配置密钥时透传
     phase: request
     method: POST

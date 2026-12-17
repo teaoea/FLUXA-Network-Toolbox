@@ -45,9 +45,23 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Apple
 
 5. 如需识图，打开「图片理解」并重连。用一张不含隐私的图片提问「图片里有什么」，或附上两张图片提问「对比两张图的差异」。仅当客户端将图片内嵌在千问会话中时，脚本才能处理。
 
+## Safari 自检与诊断日志
+
+更新到 1.6.0 后，开启首页「脚本」、Apple AI 的两条脚本规则和插件运行日志，保存并重连。使用 Safari 打开以下地址，无需密钥，不要在网址里附加参数。
+
+```text
+https://prod-yabuli.qianwen.com/fluxa/appleai
+```
+
+看到「FLUXA · Apple AI 1.6.0」和「本地自检成功」表示 GET 规则已执行。页面只显示密钥是否填写、地址格式检查和 HTTP 接口是否存在，不调用模型，也无法验证余额或密钥有效性。如果出现千问页面或 404，请检查订阅版本、脚本开关和解密设置。自检未命中时浏览器可能直接访问该域名。
+
+随后让 Siri 通过千问提问，在插件运行日志的脚本详情里查找 `[AppleAI 1.6.0]`。正常顺序为「命中首次提问」或「命中追问」→「解析成功 · 调用模型」→「模型 HTTP 200」→「替换成功 · 已生成 SSE」。最后一步仅表示脚本已生成响应。出现「保留千问请求」时，查看同条日志的原因。自检有记录、提问无记录时，单独核对会话 POST 规则是否开启。
+
+脚本新增的诊断消息只含固定阶段、原因和 HTTP 状态码，不输出密钥、请求头、会话 ID、对话或图片。宿主的请求记录和脚本详情可能另含敏感内容，分享时只复制诊断消息。
+
 ## 受影响域名
 
-插件仅声明一个解密域名 `prod-yabuli.qianwen.com`。脚本只处理 POST 到 `/v1/sessions/responses` 和 `/v1/sessions/{会话 ID}/responses` 的请求。
+插件仅声明一个解密域名 `prod-yabuli.qianwen.com`。除上述本地自检 GET 外，脚本只处理 POST 到 `/v1/sessions/responses` 和 `/v1/sessions/{会话 ID}/responses` 的请求。
 外发白名单包含 `api.deepseek.com`、`api.openai.com`、`generativelanguage.googleapis.com`、`api.x.ai`、`openrouter.ai`。Gemini 协议下若保留默认 DeepSeek 地址，脚本使用 Google 接口。
 
 ## 启用条件与 HTTPS 解密需求
@@ -64,8 +78,8 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Apple
 
 ## 停用方式
 
-关闭插件或清空 API Key，保存并重连。停用插件不会移除主配置中的解密域名。
+关闭插件并重连可停用全部功能。清空 API Key 只停用模型替换，自检仍可用。停用插件不会移除主配置中的解密域名。
 
 ## 回归样例
 
-[离线样例](cases.yaml)覆盖首次提问、追问和 API 路径补全。GET 请求和普通 DashScope 对话不命中，关闭图片理解或遇到外部图片链接时原样透传。开启后验证 DeepSeek 和 Gemini 两种图文请求。
+[离线样例](cases.yaml)覆盖首次提问、追问和 API 路径补全。自检 GET 返回本地说明，普通会话 GET 和普通 DashScope 对话不命中，关闭图片理解或遇到外部图片链接时原样透传。开启后验证 DeepSeek 和 Gemini 两种图文请求。

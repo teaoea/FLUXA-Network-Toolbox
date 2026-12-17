@@ -89,3 +89,50 @@ assert.deepEqual(calls.pop().contents,[{role:"user",parts:[
   {inlineData:{mimeType:"image/jpeg",data:"BAUG"}}
 ]}]);
 """], cwd=ROOT, check=True)
+
+    def test_local_diagnostics_and_safe_fallback(self):
+        subprocess.run(["node", "-e", r"""
+const assert = require("node:assert/strict");
+const source = require("node:fs").readFileSync("plugin/AppleAI/AppleAI.js","utf8");
+const logs = [], calls = [];
+let key = "", result;
+const handler = require("node:vm").runInNewContext(source, {$fluxa: {
+  input: {name: n => n === "API Key" ? [key] : []},
+  select: {name: () => ""}, switch: {name: () => false},
+  log: {info: line => logs.push(line)},
+  http: {post(url, opts) {
+    calls.push(JSON.parse(opts.body));
+    if (!result) throw Error("private-error");
+    return result;
+  }}
+}});
+const base = "https://prod-yabuli.qianwen.com";
+const test = () => handler({method:"GET",url:base+"/fluxa/appleai"}).response;
+const post = input => handler({method:"POST",url:base+"/v1/sessions/private-id/responses",
+  headers:[{name:"Authorization",value:"private-token"}],body:JSON.stringify({input})});
+const question = [{type:"metadata",data:"private-meta"},
+  {role:"user",content:[{type:"text",text:{value:"private-question"}}]}];
+assert.match(test().body,/未填写/);
+assert.equal(post(question).response,undefined);
+assert.match(logs.at(-1),/未填写 API Key/);
+key = "private-key";
+const page = test();
+assert.match(page.body,/已填写/);
+assert.doesNotMatch(page.body,/private-/);
+assert.ok(page.headers.some(h=>h.value==="no-store"));
+assert.equal(post([...question,{type:"file"}]).response,undefined);
+assert.equal(calls.length,0);
+assert.equal(post(question).response,undefined);
+assert.match(logs.at(-1),/请求异常/);
+assert.deepEqual(calls[0].messages,[{role:"user",content:"private-question"}]);
+result = {ok:false,error:"timeout"};
+post(question);
+assert.match(logs.at(-1),/超时/);
+result = {ok:true,status:401,body:"private-error"};
+assert.equal(post(question).response,undefined);
+assert.match(logs.at(-2),/HTTP 401/);
+result = {ok:true,status:200,body:'{"choices":[{"message":{"content":"private-answer"}}]}'};
+assert.equal(post(question).response.status,200);
+assert.match(logs.at(-1),/已生成 SSE/);
+assert.doesNotMatch(logs.join(" "),/private-/);
+"""], cwd=ROOT, check=True)
