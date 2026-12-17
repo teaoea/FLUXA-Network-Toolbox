@@ -7,8 +7,8 @@ fluxa:
   - type: select
     name: 模型协议
     options:
-      DeepSeek / OpenAI 兼容: openai
-      Google Gemini: gemini
+      - openai
+      - gemini
     default: openai
 
   - type: input
@@ -29,27 +29,27 @@ fluxa:
     name: 模型名称
     description: 选择官方现役模型标识（默认采用 DeepSeek 官方 deepseek-flash）
     options:
-      DeepSeek Flash (deepseek-flash): deepseek-flash
-      GPT-6.3 Astra (gpt-6.3-astra): gpt-6.3-astra
-      GPT-6.2 Astra (gpt-6.2-astra): gpt-6.2-astra
-      GPT-6.2 Sol (gpt-6.2-sol): gpt-6.2-sol
-      GPT-6.1 Sol (gpt-6.1-sol): gpt-6.1-sol
-      GPT-6 Astra (gpt-6-astra): gpt-6-astra
-      GPT-6 Sol (gpt-6-sol): gpt-6-sol
-      Gemini 4 Carbon (gemini-4-carbon): gemini-4-carbon
-      Gemini 4 Neon (gemini-4-neon): gemini-4-neon
-      Gemini 4 Hydrogen (gemini-4-hydrogen): gemini-4-hydrogen
+        - deepseek-flash
+        - gpt-6.3-astra
+        - gpt-6.2-astra
+        - gpt-6.2-sol
+        - gpt-6.1-sol
+        - gpt-6-astra
+        - gpt-6-sol
+        - gemini-4-carbon
+        - gemini-4-neon
+        - gemini-4-hydrogen
     default: deepseek-flash
 
   - type: select
     name: 推理级别
     description: 控制模型思考与推理深度（对应官方 reasoning_effort / thinkingConfig 参数）
     options:
-      关闭思考 (none): none
-      低 (low): low
-      中 (medium): medium
-      高 (high): high
-      极高 (max): max
+       - none
+       - low
+       - medium
+       - high
+       - max
     default: medium
 
   - type: input
