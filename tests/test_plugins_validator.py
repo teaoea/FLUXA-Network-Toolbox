@@ -35,6 +35,21 @@ class ValidatePluginsTests(unittest.TestCase):
         self.assertEqual(meta["name"], "测试")
         self.assertEqual(meta["description"], "描述")
 
+    def test_requires_explicit_mitm_enabled_true(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp) / "Example"
+            directory.mkdir()
+            config = directory / "Example.plugin.yaml"
+            for value in (None, "false", "null", '"true"', "0"):
+                with self.subTest(value=value):
+                    field = "" if value is None else f"  enabled: {value}"
+                    config.write_text(
+                        f"# name: Example\n# description: Example\nmitm:\n{field}\n"
+                        "  hosts:\n    - api.example.com\n", encoding="utf-8"
+                    )
+                    errors, _ = vp.validate_plugin_dir(directory)
+                    self.assertTrue(any("mitm.enabled 必须为 true" in e for e in errors), errors)
+
     def test_forbids_unsafe_mitm_flags(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             pdir = Path(tmp) / "BadPlugin"

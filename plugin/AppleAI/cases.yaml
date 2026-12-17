@@ -1,0 +1,171 @@
+description: Apple AI 模型替换插件离线回归样例
+should_match:
+  - name: 首次提问
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    action: script
+    rule: 国行 Apple AI 文本问答与撰写模型替换
+  - name: 已有会话追问
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com:443/v1/sessions/sess_123-abc/responses?demo=1
+    action: script
+    rule: 国行 Apple AI 文本问答与撰写模型替换
+should_not_match:
+  - name: 查询会话
+    phase: request
+    method: GET
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+  - name: 其他会话操作
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/sess_123/delete
+  - name: 普通千问接口
+    phase: request
+    method: POST
+    url: https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions
+script_cases:
+  - name: 未配置密钥时透传
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"type":"message","message":{"role":"user","content":[{"type":"text","text":"你好"}]}}]}'
+    expect_output_empty: true
+  - name: 默认地址补全路径
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"type":"message","message":{"role":"user","content":[{"type":"text","text":"你好"}]}}]}'
+    controls:
+      select:
+        API 协议: OpenAI/DeepSeek
+        思考与推理级别: 中
+      input:
+        API Key: [test-only]
+    mock_http:
+      expect_url: https://api.deepseek.com/v1/chat/completions
+      status: 200
+      body: '{"choices":[{"message":{"content":"你好"}}]}'
+    expect_response_status: 200
+  - name: 追问兼容尾斜线
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/sess_123-abc/responses?demo=1
+    input_json: '{"input":[{"type":"message","message":{"role":"user","content":[{"type":"text","text":"你好"}]}}]}'
+    controls:
+      input:
+        API Key: [test-only]
+        API 地址: [https://api.deepseek.com/v1/]
+    mock_http:
+      expect_url: https://api.deepseek.com/v1/chat/completions
+      status: 200
+      body: '{"choices":[{"message":{"content":"你好"}}]}'
+    expect_response_status: 200
+  - name: 兼容旧地址
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"type":"message","message":{"role":"user","content":[{"type":"text","text":"你好"}]}}]}'
+    controls:
+      input:
+        API Key: [test-only]
+        API 地址: [https://api.deepseek.com/chat/completions]
+    mock_http:
+      expect_url: https://api.deepseek.com/chat/completions
+      status: 200
+      body: '{"choices":[{"message":{"content":"你好"}}]}'
+    expect_response_status: 200
+  - name: 完整地址不重复补全
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"type":"message","message":{"role":"user","content":[{"type":"text","text":"你好"}]}}]}'
+    controls:
+      input:
+        API Key: [test-only]
+        API 地址: [https://api.deepseek.com/v1/chat/completions]
+    mock_http:
+      expect_url: https://api.deepseek.com/v1/chat/completions
+      status: 200
+      body: '{"choices":[{"message":{"content":"你好"}}]}'
+    expect_response_status: 200
+  - name: Gemini 不向默认 DeepSeek 地址发送密钥
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"type":"message","message":{"role":"user","content":[{"type":"text","text":"你好"}]}}]}'
+    controls:
+      select:
+        API 协议: Gemini
+        模型名称: Gemini 4 Neon
+      input:
+        API 地址: [https://api.deepseek.com/v1]
+        API Key: [test-only]
+    mock_http:
+      expect_url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent
+      status: 200
+      body: '{"candidates":[{"content":{"parts":[{"text":"Gemini 回复"}]}}]}'
+    expect_response_status: 200
+  - name: 默认不向模型发送图片
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"type":"message","message":{"role":"user","content":[{"type":"image_url","image_url":{"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="}},{"type":"text","text":"描述这张图"}]}}]}'
+    controls:
+      input:
+        API Key: [test-only]
+      select:
+        API 协议: OpenAI/DeepSeek
+        模型名称: DeepSeek Flash
+    expect_output_empty: true
+  - name: DeepSeek 图文问答
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"type":"message","message":{"role":"user","content":[{"type":"image_url","image_url":{"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="}},{"type":"text","text":"描述这张图"}]}}]}'
+    controls:
+      input:
+        API Key: [test-only]
+      select:
+        API 协议: OpenAI/DeepSeek
+        模型名称: DeepSeek Flash
+      switch:
+        图片理解: true
+    mock_http:
+      expect_url: https://api.deepseek.com/v1/chat/completions
+      status: 200
+      body: '{"choices":[{"message":{"content":"图片描述"}}]}'
+    expect_response_status: 200
+  - name: Gemini 图文问答
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"type":"message","message":{"role":"user","content":[{"type":"image_url","image_url":{"url":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII="}},{"type":"text","text":"描述这张图"}]}}]}'
+    controls:
+      input:
+        API Key: [test-only]
+      select:
+        API 协议: Gemini
+        模型名称: Gemini 4 Neon
+      switch:
+        图片理解: true
+    mock_http:
+      expect_url: https://generativelanguage.googleapis.com/v1beta/models/gemini-4-neon:generateContent
+      status: 200
+      body: '{"candidates":[{"content":{"parts":[{"text":"图片描述"}]}}]}'
+    expect_response_status: 200
+  - name: 不转发远程图片链接
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"type":"message","message":{"role":"user","content":[{"type":"image_url","image_url":{"url":"https://example.org/test.png"}},{"type":"text","text":"描述这张图"}]}}]}'
+    controls:
+      input:
+        API Key: [test-only]
+      select:
+        API 协议: OpenAI/DeepSeek
+        模型名称: DeepSeek Flash
+      switch:
+        图片理解: true
+    expect_output_empty: true

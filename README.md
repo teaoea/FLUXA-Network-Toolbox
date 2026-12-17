@@ -60,7 +60,7 @@ rule-providers:
 
 ## 插件
 
-**下列插件都需要 HTTPS 解密。** 请先查看各页的域名表。部分插件会拦截指定主机下的所有路径，可能影响同一主机承载的其他功能。YouTube 还使用 JavaScript 处理 JSON 响应。仅需网络分流时无需启用这些插件。
+**下列插件都需要 HTTPS 解密。** 请在主配置开启 `mitm.enabled: true`。启用的插件会补充各自声明的解密域名，无需在主配置重复填写。主配置的排除规则优先。部分插件会拦截指定主机下的所有路径，可能影响同一主机承载的其他功能。YouTube 还使用 JavaScript 处理 JSON 响应。仅需网络分流时无需启用这些插件。
 
 | 名称与说明 | 处理内容 | 条数 | YAML 订阅地址 |
 | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ rule-providers:
 | [哔哩哔哩去广告](plugin/Bilibili/README.md) | 开屏、首页推荐、视频详情和评论区广告 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/Bilibili.plugin.yaml` |
 | [京东去广告](plugin/JD/README.md) | 开屏、推广追踪、首页推荐和搜索广告 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/JD/JD.plugin.yaml` |
 | [网易云音乐去广告](plugin/NetEaseCloudMusic/README.md) | 开屏、广告素材、曝光上报和发现页横幅 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/NetEaseCloudMusic.plugin.yaml` |
-| [Apple AI 模型替换（SiriLLM）](plugin/SiriLLM/README.md) | 在受控权限下将国行 Apple AI / 大模型问答接口转发至自定义模型 | 1 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriLLM/SiriLLM.plugin.yaml` |
+| [Apple AI 模型替换](plugin/AppleAI/README.md) | 将国行 Siri 千问会话中的文本问答、撰写及可选图文问答转发至指定模型 | 1 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AppleAI/AppleAI.plugin.yaml` |
 | [淘宝去广告](plugin/Taobao/README.md) | 开屏、埋点追踪、首页弹窗和搜索推广 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/Taobao.plugin.yaml` |
 | [微博去广告](plugin/Weibo/README.md) | 开屏、关注与推荐流、发现页和评论区推广 | 5 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Weibo/Weibo.plugin.yaml` |
 | [X 去广告](plugin/X/README.md) | 时间线、搜索和回复区推广以及曝光上报 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/X.plugin.yaml` |

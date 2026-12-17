@@ -1,0 +1,96 @@
+# name: Apple AI 模型替换
+# description: 在受控权限下通过 MITM 拦截国行 Siri 千问会话的文本问答、撰写和可选图文问答请求，转发至用户自定义的 DeepSeek / OpenAI / Gemini 官方模型接口
+# version: 1.5.0
+# license: MIT
+
+fluxa:
+  - type: select
+    name: API 协议
+    options:
+      - OpenAI/DeepSeek
+      - Gemini
+    default: OpenAI/DeepSeek
+
+  - type: input
+    name: API 地址
+    placeholder: https://api.deepseek.com/v1
+    max: 1
+    default:
+      - https://api.deepseek.com/v1
+
+  - type: input
+    name: API Key
+    placeholder: sk-...
+    max: 1
+    secret: true
+    default: []
+
+  - type: select
+    name: 模型名称
+    description: 默认使用DeepSeek Flash
+    options:
+      - DeepSeek Flash
+      - GPT-6.3 Astra
+      - GPT-6.2 Astra
+      - GPT-6.2 Sol
+      - GPT-6.1 Sol
+      - GPT-6 Astra
+      - GPT-6 Sol
+      - Gemini 4 Carbon
+      - Gemini 4 Neon
+      - Gemini 4 Hydrogen
+    default: DeepSeek Flash
+
+  - type: select
+    name: 思考与推理级别
+    options:
+      - 关闭
+      - 低
+      - 中
+      - 高
+      - 极高
+    default: 中
+
+  - type: switch
+    name: 图片理解
+    description: 将会话中附带的图片和文本发送给所选模型，支持单图和多图。关闭时图文请求原样透传。
+    default: false
+
+  - type: input
+    name: 系统提示词
+    description: 可选系统提示词，控制回复风格与简洁度；留空则不额外注入
+    placeholder: 请输入系统提示词
+    max: 1
+    default:
+      - 你是运行在 Apple 设备上的智能助手，请用简洁准确的中文回答。
+
+mitm:
+  enabled: true
+  hosts:
+    - prod-yabuli.qianwen.com
+
+permissions:
+  http:
+    allow-hosts:
+      - api.deepseek.com
+      - api.openai.com
+      - generativelanguage.googleapis.com
+      - api.x.ai
+      - openrouter.ai
+    allow-local: false
+    max-requests: 1
+    timeout-ms: 30000
+
+rewrites:
+  - name: 国行 Apple AI 文本问答与撰写模型替换
+    description: 拦截匹配的文本问答、撰写与可选图文请求，转发至上方配置的自定义模型接口
+    url:
+      - https://prod-yabuli.qianwen.com/v1/sessions/responses
+      - https://prod-yabuli.qianwen.com:443/v1/sessions/responses
+      - https://prod-yabuli.qianwen.com/v1/sessions/*/responses
+      - https://prod-yabuli.qianwen.com:443/v1/sessions/*/responses
+    when:
+      method: POST
+    phase: request
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AppleAI/AppleAI.js
