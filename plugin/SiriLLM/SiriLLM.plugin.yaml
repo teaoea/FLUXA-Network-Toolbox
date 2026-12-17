@@ -31,11 +31,11 @@ fluxa:
 
   - type: input
     name: 模型名称
-    description: 目标模型标识，例如 DeepSeek-v4.1、gpt-4o、claude-sonnet-4-5、gemini-2.5-pro
-    placeholder: DeepSeek-v4.1
+    description: 目标模型标识，例如 deepseek-flash、gpt-4o、claude-sonnet-4-5、gemini-2.5-pro
+    placeholder: deepseek-flash
     max: 1
     default:
-      - DeepSeek-v4.1
+      - deepseek-flash
 
   - type: input
     name: 系统提示词

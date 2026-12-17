@@ -36,7 +36,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriL
 | 模型协议 | 必填 | `OpenAI 兼容` | 下拉选择 `OpenAI 兼容`、`Anthropic Claude` 或 `Google Gemini` |
 | API 地址 | 选填 | `https://api.deepseek.com/chat/completions` | 目标模型完整接口地址（须在白名单内；切换协议后留空自动用对应官方默认地址） |
 | API Key | 必填 | 空（原样透传） | 密文输入，示例占位符 `<YOUR_API_KEY>`；留空时不拦截、原样放行 |
-| 模型名称 | 选填 | `DeepSeek-v4.1` | 模型标识，例如 `DeepSeek-v4.1`、`gpt-4o`、`claude-sonnet-4-5`、`gemini-2.5-pro` |
+| 模型名称 | 选填 | `deepseek-flash` | 模型标识，例如 `deepseek-flash`、`gpt-4o`、`claude-sonnet-4-5`、`gemini-2.5-pro` |
 | 系统提示词 | 选填 | `你是运行在 Apple 设备上的智能助手，请用简洁准确的中文回答。` | 附加的系统角色提示；留空不注入 |
 
 4. 确认主配置已开启 HTTPS 解密并信任本机 CA；若目标模型域名无法直连，确认已为其配置代理规则（如 [AI 规则集](../../rules/AI/README.md)）。控件修改保存后，在下次重连或重新发布配置时下发给 Core 生效。
@@ -56,7 +56,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/SiriL
   - **模型协议**（下拉菜单）：`OpenAI 兼容`、`Anthropic Claude` 或 `Google Gemini`。
   - **API 地址**（单行输入）：完整接口地址（须位于白名单内；切换协议后留空将自动使用对应官方默认地址）。
   - **API Key**（密文输入，仅存本机 Keychain）：留空时插件原样透传，不拦截请求。
-  - **模型名称**（单行输入）：默认 `DeepSeek-v4.1`，也可填写 `gpt-4o`、`claude-sonnet-4-5`、`gemini-2.5-pro` 等。
+  - **模型名称**（单行输入）：默认 `deepseek-flash`，也可填写 `gpt-4o`、`claude-sonnet-4-5`、`gemini-2.5-pro` 等。
   - **系统提示词**（单行输入）：可选，留空则不注入。
 - 若目标 API 在国内无法直连，请确保对应域名在分流规则中走代理策略（例如订阅本仓库的 [AI 规则集](../../rules/AI/README.md)）。
 

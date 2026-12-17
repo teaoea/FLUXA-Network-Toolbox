@@ -85,7 +85,7 @@
   }
 
   const provider = readSelect("模型协议", "openai").toLowerCase();
-  const model = readInput("模型名称") || "DeepSeek-v4.1";
+  const model = readInput("模型名称") || "deepseek-flash";
   const systemPrompt = readInput("系统提示词");
   const defaultBase =
     provider === "anthropic"
