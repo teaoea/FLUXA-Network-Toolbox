@@ -34,7 +34,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Apple
 | 控件 | 默认值 | 填写方式 |
 | --- | --- | --- |
 | API 协议 | `OpenAI/DeepSeek` | 必选。DeepSeek 和 OpenAI 使用 `OpenAI/DeepSeek`，Google 使用 `Gemini` |
-| API 地址 | `https://api.deepseek.com/v1` | 可选。自动补全 `/chat/completions`，也接受旧版完整地址。OpenAI 填 `https://api.openai.com/v1`，Gemini 填 `https://generativelanguage.googleapis.com/v1beta` |
+| API 地址 | `https://api.deepseek.com/v1` | 可选。自动补全 `/chat/completions`，也可填写完整接口地址。OpenAI 填 `https://api.openai.com/v1`，Gemini 填 `https://generativelanguage.googleapis.com/v1beta` |
 | API Key | 空 | 启用替换必填，例如 `<YOUR_API_KEY>`。留空时原样透传 |
 | 模型名称 | `DeepSeek Flash` | 必选。对应 `deepseek-flash`，切换接口时选择该服务支持的模型 |
 | 思考与推理级别 | 中 | 必选。可改为关闭、低、高、极高，实际支持程度取决于模型 |
@@ -47,26 +47,26 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Apple
 
 ## Safari 自检与诊断日志
 
-更新到 1.6.0 后，开启首页「脚本」、Apple AI 的两条脚本规则和插件运行日志，保存并重连。使用 Safari 打开以下地址，无需密钥，不要在网址里附加参数。
+更新到 1.7.0 后，开启首页「脚本」、Apple AI 的两条脚本规则和插件运行日志，保存并重连。使用 Safari 打开以下地址，无需密钥，不要在网址里附加参数。
 
 ```text
 https://prod-yabuli.qianwen.com/fluxa/appleai
 ```
 
-看到「FLUXA · Apple AI 1.6.0」和「本地自检成功」表示 GET 规则已执行。页面只显示密钥是否填写、地址格式检查和 HTTP 接口是否存在，不调用模型，也无法验证余额或密钥有效性。如果出现千问页面或 404，请检查订阅版本、脚本开关和解密设置。自检未命中时浏览器可能直接访问该域名。
+看到「FLUXA · Apple AI 1.7.0」和「本地自检成功」表示 GET 规则已执行。页面只显示密钥是否填写、地址格式检查和 HTTP 接口是否存在，不调用模型，也无法验证余额或密钥有效性。如果出现千问页面或 404，请检查订阅版本、脚本开关和解密设置。自检未命中时浏览器可能直接访问该域名。
 
-随后让 Siri 通过千问提问，在插件运行日志的脚本详情里查找 `[AppleAI 1.6.0]`。正常顺序为「命中首次提问」或「命中追问」→「解析成功 · 调用模型」→「模型 HTTP 200」→「替换成功 · 已生成 SSE」。最后一步仅表示脚本已生成响应。出现「保留千问请求」时，查看同条日志的原因。自检有记录、提问无记录时，单独核对会话 POST 规则是否开启。
+随后让 Siri 通过千问提问，在插件运行日志的脚本详情里查找 `[AppleAI 1.7.0]`。正常顺序为「命中首次提问」或「命中追问」→「解析成功 · 调用模型」→「模型 HTTP 200」→「替换成功 · 已生成 SSE」。最后一步仅表示脚本已生成响应。出现「保留千问请求」时，查看同条日志的原因。自检有记录、提问无记录时，单独核对会话 POST 规则是否开启。
 
 脚本新增的诊断消息只含固定阶段、原因和 HTTP 状态码，不输出密钥、请求头、会话 ID、对话或图片。宿主的请求记录和脚本详情可能另含敏感内容，分享时只复制诊断消息。
 
 ## 受影响域名
 
 插件仅声明一个解密域名 `prod-yabuli.qianwen.com`。除上述本地自检 GET 外，脚本只处理 POST 到 `/v1/sessions/responses` 和 `/v1/sessions/{会话 ID}/responses` 的请求。
-外发白名单包含 `api.deepseek.com`、`api.openai.com`、`generativelanguage.googleapis.com`、`api.x.ai`、`openrouter.ai`。Gemini 协议下若保留默认 DeepSeek 地址，脚本使用 Google 接口。
+可填写可信的公网 HTTPS 兼容接口（例如 `https://models.example.org:8443/v1`），不支持在地址中嵌入用户名、密码、查询参数或片段。密钥和会话将发往填写的地址，请核对域名并使用匹配的密钥。Gemini 协议下若保留默认 DeepSeek 地址，脚本使用 Google 接口。
 
 ## 启用条件与 HTTPS 解密需求
 
-需要支持插件控件和受控 HTTP 请求的 FLUXA 版本。请先在主配置启用 HTTPS 解密（MitM），安装并信任本机 CA 证书，确认模型服务可达。插件已声明 `mitm.enabled: true`，无需在主配置重复填写 `prod-yabuli.qianwen.com`。主配置的排除规则仍然优先。
+1.7.0 需要默认支持脚本公网 HTTPS 请求的新版 Core。请同时更新客户端和插件。新版 Core 拒绝含 `permissions.http.allow-hosts` 或 `permissions.http.allow-local` 的订阅，旧版 Core 无法通过本版插件调用模型。请先在主配置启用 HTTPS 解密（MitM），安装并信任本机 CA 证书，确认模型服务可达。插件已声明 `mitm.enabled: true`，无需在主配置重复填写 `prod-yabuli.qianwen.com`。主配置的排除规则仍然优先。
 
 ## 处理范围与隐私说明
 
@@ -82,4 +82,4 @@ https://prod-yabuli.qianwen.com/fluxa/appleai
 
 ## 回归样例
 
-[离线样例](cases.yaml)覆盖首次提问、追问和 API 路径补全。自检 GET 返回本地说明，普通会话 GET 和普通 DashScope 对话不命中，关闭图片理解或遇到外部图片链接时原样透传。开启后验证 DeepSeek 和 Gemini 两种图文请求。
+[离线样例](cases.yaml)覆盖自定义 HTTPS 接口、首次提问、追问和 API 路径补全。自检 GET 返回本地说明，普通会话 GET 和普通 DashScope 对话不命中，关闭图片理解或遇到外部图片链接时原样透传。开启后验证 DeepSeek 和 Gemini 两种图文请求。

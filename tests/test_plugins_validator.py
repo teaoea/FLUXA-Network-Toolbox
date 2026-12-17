@@ -14,6 +14,20 @@ import validate_plugins as vp  # noqa: E402
 
 
 class ValidatePluginsTests(unittest.TestCase):
+    def test_http_limits_without_domain_list(self) -> None:
+        errors: list[str] = []
+        file = Path("Example.plugin.yaml")
+        vp._validate_permissions({}, file, errors)
+        vp._validate_permissions({"http": {"max-requests": 1, "timeout-ms": 30000}}, file, errors)
+        self.assertEqual(errors, [])
+        for key, value in (
+            ("allow-hosts", []), ("allow-local", True), ("allow-local", False),
+            ("max-requests", 0), ("timeout-ms", 0),
+        ):
+            errors.clear()
+            vp._validate_permissions({"http": {key: value}}, file, errors)
+            self.assertTrue(any(key in entry for entry in errors))
+
     def test_metadata_parsing_matches_apple_contract(self) -> None:
         yaml_text = (
             "# name: 示例插件\n"
@@ -171,6 +185,9 @@ class ValidatePluginsTests(unittest.TestCase):
     def test_rejects_invalid_forward_allow_origins(self) -> None:
         for origin in (
             "http://api.example.com",
+            "http://127.0.0.1:8080",
+            "https://localhost.",
+            "https://[::1]",
             "https://10.0.0.1",
             "https://api.example.com/v1",
             "https://api.example.com:99999",
@@ -193,7 +210,6 @@ class ValidatePluginsTests(unittest.TestCase):
                     "allow-origins": [
                         "https://api.openai.com",
                         "https://api.openai.com:8443",
-                        "http://127.0.0.1:8080",
                     ]
                 }
             },

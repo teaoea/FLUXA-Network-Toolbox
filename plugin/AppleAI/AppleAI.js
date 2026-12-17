@@ -6,7 +6,7 @@
     /^https:\/\/prod-yabuli\.qianwen\.com(?::443)?\/fluxa\/appleai$/.test(input.url);
   /** @param {string} stage */
   const record = (stage) => {
-    if (typeof $fluxa === "object" && $fluxa) $fluxa.log?.info("[AppleAI 1.6.0] " + stage);
+    if (typeof $fluxa === "object" && $fluxa) $fluxa.log?.info("[AppleAI 1.7.0] " + stage);
   };
   /** @param {string} reason */
   const pass = (reason) => {
@@ -39,8 +39,8 @@
   };
 
   const apiKey = readInput("API Key");
-  const protocol = readSelect("API 协议", "") || readSelect("模型协议", "OpenAI/DeepSeek");
-  const provider = protocol === "OpenAI/DeepSeek" ? "openai" : protocol.toLowerCase();
+  const protocol = readSelect("API 协议", "OpenAI/DeepSeek");
+  const provider = protocol === "OpenAI/DeepSeek" ? "openai" : protocol === "Gemini" ? "gemini" : "";
   /** @type {Record<string, string>} */
   const MODEL_MAP = {
     "DeepSeek Flash": "deepseek-flash",
@@ -63,31 +63,30 @@
     中: "medium",
     高: "high",
     极高: "max",
-    none: "none",
-    low: "low",
-    medium: "medium",
-    high: "high",
-    max: "max",
   };
-  const rawEffort = readSelect("思考与推理级别", "") || readSelect("推理级别", "中");
-  const reasoningEffort = EFFORT_MAP[rawEffort] || EFFORT_MAP[rawEffort.toLowerCase()] || "medium";
+  const rawEffort = readSelect("思考与推理级别", "中");
+  const reasoningEffort = EFFORT_MAP[rawEffort] || "medium";
   const systemPrompt = readInput("系统提示词");
   const configured = readInput("API 地址").replace(/\/+$/, "");
   const defaultBase = "https://api.deepseek.com/v1";
   const hasHttp = typeof $fluxa === "object" && !!$fluxa && typeof $fluxa.http?.post === "function";
+  // 只检查地址格式。实际解析结果和地址访问范围由 Core 检查。
+  const useGoogleDefault = provider === "gemini" &&
+    (!configured || configured === defaultBase || configured === "https://api.deepseek.com/chat/completions");
+  const base = useGoogleDefault ? "https://generativelanguage.googleapis.com/v1beta" : configured || defaultBase;
+  const address = /^https:\/\/(?:[\w.-]+|\[[\da-fA-F:]+\])(?::(\d{1,5}))?(?:\/[^\s?#\\]*)?$/.exec(base);
   let endpoint = "";
-  if (provider === "gemini") {
-    const base = !configured || configured === defaultBase || configured === "https://api.deepseek.com/chat/completions"
-      ? "https://generativelanguage.googleapis.com/v1beta" : configured;
-    if (/^https:\/\/generativelanguage\.googleapis\.com\/v1(?:beta)?(?:\/models\/[\w.-]+:generateContent)?$/.test(base)) endpoint = base.endsWith(":generateContent") ? base : base + "/models/" + encodeURIComponent(model) + ":generateContent";
-  } else if (provider === "openai") {
-    const base = configured || defaultBase;
-    if (/^https:\/\/(?:api\.deepseek\.com|api\.openai\.com|api\.x\.ai|openrouter\.ai)(?:\/[\w-]+)*$/.test(base)) endpoint = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
+  if (address && (!address[1] || (Number(address[1]) > 0 && Number(address[1]) <= 65535))) {
+    if (provider === "gemini") {
+      endpoint = base.endsWith(":generateContent") ? base : base + "/models/" + encodeURIComponent(model) + ":generateContent";
+    } else if (provider === "openai") {
+      endpoint = base.endsWith("/chat/completions") ? base : base + "/chat/completions";
+    }
   }
   if (selfTest) {
     record("Safari 自检成功");
     const body = [
-      "FLUXA · Apple AI 1.6.0",
+      "FLUXA · Apple AI 1.7.0",
       "本地自检成功，Safari 请求已进入插件脚本。",
       "API Key：" + (apiKey ? "已填写" : "未填写"),
       "协议与地址格式：" + (endpoint ? "通过" : "请检查设置"),
@@ -235,7 +234,8 @@
   }
   if (!res || !res.ok) {
     if (res?.error === "timeout") return pass("模型请求超时");
-    if (res?.error === "permission_denied") return pass("模型请求权限不足");
+    if (res?.error === "permission_denied") return pass("请检查 DNS 解析和目标地址策略");
+    if (res?.error === "http_unavailable") return pass("HTTP 客户端不可用");
     return pass("模型请求失败");
   }
   if (!Number.isInteger(res.status) || res.status < 100 || res.status > 599) return pass("状态码无效");

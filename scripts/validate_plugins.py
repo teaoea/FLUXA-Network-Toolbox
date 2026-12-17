@@ -953,23 +953,9 @@ def match_when(when: dict[str, Any] | None, req: dict[str, Any], phase: str) -> 
 # 规则与插件校验
 # ---------------------------------------------------------------------------
 
-def _is_loopback_host(host: str) -> bool:
-    import ipaddress
-    h = host.strip("[]").lower()
-    if h == "localhost" or h.endswith(".localhost"):
-        return True
-    try:
-        ip = ipaddress.ip_address(h)
-        if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:
-            return ip.ipv4_mapped.is_loopback
-        return ip.is_loopback
-    except ValueError:
-        return False
-
-
 def _is_non_public_host(host: str) -> bool:
     import ipaddress
-    h = host.strip("[]").lower()
+    h = host.strip("[]").rstrip(".").lower()
     if h == "localhost" or h.endswith(".localhost") or h.endswith(".local") or h == "metadata.google.internal":
         return True
     try:
@@ -993,18 +979,9 @@ def _validate_permissions(perms: Any, plugin_file: Path, errors: list[str]) -> N
         if not isinstance(http, dict):
             errors.append(f"{plugin_file}: permissions.http 必须为映射")
         else:
-            unk_h = set(http.keys()) - {"allow-hosts", "allow-local", "max-requests", "timeout-ms"}
+            unk_h = set(http.keys()) - {"max-requests", "timeout-ms"}
             if unk_h:
                 errors.append(f"{plugin_file}: permissions.http 包含未知键 {sorted(unk_h)}")
-            hosts = http.get("allow-hosts", [])
-            if not isinstance(hosts, list):
-                errors.append(f"{plugin_file}: permissions.http.allow-hosts 必须为列表")
-            else:
-                for h in hosts:
-                    if not isinstance(h, str) or not is_valid_mitm_host(h):
-                        errors.append(f"{plugin_file}: permissions.http.allow-hosts 包含非法或过宽域名: {h!r}")
-            if "allow-local" in http and not isinstance(http["allow-local"], bool):
-                errors.append(f"{plugin_file}: permissions.http.allow-local 必须为布尔值")
             if "max-requests" in http:
                 mr = http["max-requests"]
                 if not isinstance(mr, int) or isinstance(mr, bool) or not (1 <= mr <= 8):
@@ -1039,7 +1016,7 @@ def _validate_permissions(perms: Any, plugin_file: Path, errors: list[str]) -> N
                         errors.append(f"{octx}: origin 解析或端口无效 ({exc}): {origin!r}")
                         continue
                     if (
-                        sp.scheme not in ("https", "http")
+                        sp.scheme != "https"
                         or not sp.hostname
                         or (port is not None and (port < 1 or port > 65535))
                         or sp.username is not None
@@ -1050,10 +1027,8 @@ def _validate_permissions(perms: Any, plugin_file: Path, errors: list[str]) -> N
                     ):
                         errors.append(f"{octx}: 包含非法 origin: {origin!r}")
                         continue
-                    if sp.scheme == "http" and not _is_loopback_host(sp.hostname):
-                        errors.append(f"{octx}: 明文 HTTP 仅允许本机回环: {origin!r}")
-                    if sp.scheme == "https" and not _is_loopback_host(sp.hostname) and _is_non_public_host(sp.hostname):
-                        errors.append(f"{octx}: 禁止非回环内网地址: {origin!r}")
+                    if _is_non_public_host(sp.hostname):
+                        errors.append(f"{octx}: 禁止本机和局域网地址: {origin!r}")
 
 
 def _validate_arguments(args: Any, plugin_file: Path, errors: list[str]) -> dict[str, Any]:

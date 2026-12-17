@@ -91,7 +91,7 @@ script_cases:
       status: 200
       body: '{"choices":[{"message":{"content":"你好"}}]}'
     expect_response_status: 200
-  - name: 兼容旧地址
+  - name: 完整接口不强制添加版本路径
     phase: request
     method: POST
     url: https://prod-yabuli.qianwen.com/v1/sessions/responses
@@ -197,4 +197,48 @@ script_cases:
         模型名称: DeepSeek Flash
       switch:
         图片理解: true
+    expect_output_empty: true
+  - name: 自定义 OpenAI 兼容接口
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"role":"user","content":"你好"}]}'
+    controls:
+      select:
+        API 协议: OpenAI/DeepSeek
+      input:
+        API 地址: ['https://models.example.org:8443/team/v1']
+        API Key: [test-only]
+    mock_http:
+      expect_url: https://models.example.org:8443/team/v1/chat/completions
+      status: 200
+      body: '{"choices":[{"message":{"content":"ok"}}]}'
+    expect_response_status: 200
+  - name: 自定义 Gemini 完整地址
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"role":"user","content":"你好"}]}'
+    controls:
+      select:
+        API 协议: Gemini
+      input:
+        API 地址: ['https://gateway.example.net/api/models/demo:generateContent']
+        API Key: [test-only]
+    mock_http:
+      expect_url: https://gateway.example.net/api/models/demo:generateContent
+      status: 200
+      body: '{"candidates":[{"content":{"parts":[{"text":"ok"}]}}]}'
+    expect_response_status: 200
+  - name: 拒绝明文地址
+    phase: request
+    method: POST
+    url: https://prod-yabuli.qianwen.com/v1/sessions/responses
+    input_json: '{"input":[{"role":"user","content":"你好"}]}'
+    controls:
+      select:
+        API 协议: OpenAI/DeepSeek
+      input:
+        API 地址: ['http://models.example.org']
+        API Key: [test-only]
     expect_output_empty: true
