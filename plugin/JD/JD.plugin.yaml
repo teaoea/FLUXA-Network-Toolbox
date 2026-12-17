@@ -25,6 +25,7 @@ mitm:
 
 rewrites:
   - name: 开屏广告
+    description: 返回空开屏图片列表以跳过启动广告
     url:
       - https://api.m.jd.com/client.action
       - https://api.m.jd.com:443/client.action
@@ -44,6 +45,7 @@ rewrites:
         text: '{"code":"0","images":[]}'
 
   - name: 独立广告与推广追踪拦截
+    description: 拦截独立广告投放与行为追踪上报请求
     url:
       - https://dsp-x.jd.com/**
       - https://dsp-x.jd.com:443/**
@@ -56,6 +58,7 @@ rewrites:
     status: 204
 
   - name: 首页推荐流广告商品
+    description: 过滤首页推荐流中的广告商品与关键词命中项
     url:
       - https://api.m.jd.com/client.action
       - https://api.m.jd.com:443/client.action
@@ -70,6 +73,7 @@ rewrites:
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/JD/jd_response.js
 
   - name: 搜索结果推广商品
+    description: 过滤商品搜索结果中的推广商品与关键词命中项
     url:
       - https://api.m.jd.com/client.action
       - https://api.m.jd.com:443/client.action
