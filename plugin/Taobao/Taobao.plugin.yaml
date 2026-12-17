@@ -25,6 +25,7 @@ mitm:
 
 rewrites:
   - name: 开屏广告
+    description: 返回空开屏广告区块以跳过启动广告
     url:
       - https://guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.splash.awesome.get/**
       - https://guide-acs.m.taobao.com:443/gw/mtop.taobao.wireless.home.splash.awesome.get/**
@@ -44,6 +45,7 @@ rewrites:
         text: '{"api":"mtop.taobao.wireless.home.splash.awesome.get","data":{"containers":{"splash_home_base":{"base":{"sections":[]}}}},"ret":["SUCCESS::调用成功"]}'
 
   - name: 行为追踪与广告埋点拦截
+    description: 拦截客户端行为埋点与广告统计上报
     url:
       - https://adashxgc.ut.taobao.com/**
       - https://adashxgc.ut.taobao.com:443/**
@@ -54,6 +56,7 @@ rewrites:
     status: 204
 
   - name: 首页开屏与弹窗配置清理
+    description: 清理首页接口返回中的开屏与弹窗推广配置
     url:
       - https://guide-acs.m.taobao.com/gw/mtop.taobao.wireless.home.newface.awesome.get/**
       - https://guide-acs.m.taobao.com:443/gw/mtop.taobao.wireless.home.newface.awesome.get/**
@@ -67,6 +70,7 @@ rewrites:
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/taobao_response.js
 
   - name: 搜索结果推广商品
+    description: 过滤商品搜索结果中的推广商品与关键词命中项
     url:
       - https://guide-acs.m.taobao.com/gw/mtop.taobao.wsearch.appsearch/**
       - https://guide-acs.m.taobao.com:443/gw/mtop.taobao.wsearch.appsearch/**
