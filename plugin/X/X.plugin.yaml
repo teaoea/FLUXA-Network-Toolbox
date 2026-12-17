@@ -24,6 +24,7 @@ mitm:
 
 rewrites:
   - name: 推广曝光上报拦截
+    description: 拦截推广推文曝光与点击统计上报
     url:
       - https://api.x.com/1.1/promoted_content/log.json
       - https://api.x.com:443/1.1/promoted_content/log.json
@@ -36,6 +37,7 @@ rewrites:
     status: 204
 
   - name: 首页时间线推广推文
+    description: 过滤首页时间线中的推广推文与关键词命中项
     url:
       - '^https://api.x.com/(?:i/api/)?graphql/[^/]+/(?:HomeTimeline|HomeLatestTimeline)$'
       - '^https://api.x.com:443/(?:i/api/)?graphql/[^/]+/(?:HomeTimeline|HomeLatestTimeline)$'
@@ -51,6 +53,7 @@ rewrites:
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/x_response.js
 
   - name: 搜索结果推广推文
+    description: 过滤搜索结果中的推广推文与关键词命中项
     url:
       - '^https://api.x.com/(?:i/api/)?graphql/[^/]+/SearchTimeline$'
       - '^https://api.x.com:443/(?:i/api/)?graphql/[^/]+/SearchTimeline$'
@@ -66,6 +69,7 @@ rewrites:
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/x_response.js
 
   - name: 推文详情页回复区推广
+    description: 过滤推文详情页回复区中的推广内容
     url:
       - '^https://api.x.com/(?:i/api/)?graphql/[^/]+/TweetDetail$'
       - '^https://api.x.com:443/(?:i/api/)?graphql/[^/]+/TweetDetail$'
