@@ -139,7 +139,7 @@ declare global {
   type FluxaRequestHandler = (input: FluxaRequestInput) => FluxaRequestOutput;
   type FluxaResponseHandler = (input: FluxaResponseInput) => FluxaResponseOutput;
 
-  /** `$fluxa.http` 受控外发请求参数与响应结构。 */
+  /** `$fluxa.http` 外发请求统一按主配置路由，脚本不能指定出口。 */
   interface FluxaHttpRequestOptions {
     url: string;
     method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | "HEAD" | "OPTIONS" | string;
@@ -148,7 +148,6 @@ declare global {
     bodyBase64?: string;
     timeoutMs?: number;
     timeout?: number;
-    outbound?: string;
   }
 
   interface FluxaHttpShorthandOptions {
@@ -157,7 +156,6 @@ declare global {
     bodyBase64?: string;
     timeoutMs?: number;
     timeout?: number;
-    outbound?: string;
   }
 
   interface FluxaHttpResponse {

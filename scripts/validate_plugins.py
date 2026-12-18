@@ -212,6 +212,11 @@ def _run_js_script(
         f"const __controls = {controls_js};"
         f"const __mock = {mock_js};"
         "const __req = (opts) => {"
+        # 临时兼容性改动（2026-12-17）：必须在两周内（最晚 2026-12-31）移除 outbound 告警与忽略逻辑，恢复未知字段校验，仍由主配置裁决出口。
+        "  if (opts && Object.prototype.hasOwnProperty.call(opts, 'outbound')) {"
+        "    __log.warn('已忽略 outbound，按主配置路由。此临时兼容处理最晚于 2026-12-31 移除，届时请求将报 invalid_request，请删除该参数。');"
+        "    const {outbound, ...rest} = opts; opts = rest;"
+        "  }"
         "  if (!__mock) return Object.freeze({ok:false,status:0,headers:[],body:'',error:'permission_denied'});"
         "  const url = (opts && opts.url) || '';"
         "  if (__mock.expect_url && url !== __mock.expect_url) return Object.freeze({ok:false,status:0,headers:[],body:'',error:'unexpected_url'});"

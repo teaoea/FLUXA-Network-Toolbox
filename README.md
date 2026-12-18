@@ -2,7 +2,7 @@
 
 为 FLUXA 提供独立维护的网络分流规则集和内容处理插件。想决定连接走直连还是代理，选[规则集](#规则集)。想调整特定应用的请求或响应，选[插件](#插件)。
 
-**28 个规则集** · 944 条分流规则　｜　**12 个插件** · 47 条复写规则
+**28 个规则集** · 986 条分流规则　｜　**12 个插件** · 47 条复写规则
 
 按各 YAML 文件中的条目累加，跨集合重复项分别计数，复写规则包含默认关闭的可选项。
 
@@ -56,7 +56,7 @@ rule-providers:
 | [Streaming](rules/Streaming/README.md) | `proxy` | YouTube、Netflix、Spotify、Disney+、TikTok、Max、Prime Video 与 Twitch | 26 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Streaming/Streaming.yaml` |
 | [Telegram](rules/Telegram/README.md) | `proxy` | Telegram 域名、短链及官方固定 IPv4/IPv6 数据中心网段 | 21 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Telegram/Telegram.yaml` |
 | [Tencent](rules/Tencent/README.md) | `direct` | QQ、腾讯云、腾讯视频、QQ 音乐、腾讯会议与 DNSPod | 19 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Tencent/Tencent.yaml` |
-| [WeChat](rules/WeChat/README.md) | `direct` | 微信、企业微信、微信支付、公众号和头像资源 | 20 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/WeChat/WeChat.yaml` |
+| [WeChat](rules/WeChat/README.md) | `direct` | 微信、企业微信、微信支付、小程序、公众号、头像资源与直连 IP 网段 | 62 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/WeChat/WeChat.yaml` |
 
 ## 插件
 

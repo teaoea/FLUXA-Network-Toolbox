@@ -14,6 +14,20 @@ import validate_plugins as vp  # noqa: E402
 
 
 class ValidatePluginsTests(unittest.TestCase):
+    def test_outbound_is_ignored_without_mutating_options(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            script = Path(directory) / "route.js"
+            script.write_text("""input => {
+                const options = Object.freeze({url: input.url, outbound: "reject"});
+                const a = $fluxa.http.request(options);
+                const b = $fluxa.http.post(input.url, {outbound: "direct"});
+                return {a: a.status, b: b.status, unchanged: options.outbound === "reject"};
+            }""", encoding="utf-8")
+            url = "https://example.com/"
+            case = {"url": url, "mock_http": {"expect_url": url, "status": 204}}
+            result = vp._run_js_script(script, case, "request")
+            self.assertEqual(result, {"a": 204, "b": 204, "unchanged": True})
+
     def test_http_limits_without_domain_list(self) -> None:
         errors: list[str] = []
         file = Path("Example.plugin.yaml")
