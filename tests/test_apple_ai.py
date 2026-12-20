@@ -128,6 +128,19 @@ assert.deepEqual(calls[0].messages,[{role:"user",content:"private-question"}]);
 result = {ok:false,error:"timeout"};
 post(question);
 assert.match(logs.at(-1),/超时/);
+for (const [code, pattern] of [
+  ["dns_timeout", /DNS 解析超时/],
+  ["dns_nxdomain", /域名不存在/],
+  ["tls_failed", /TLS 握手失败/],
+  ["connect_failed", /连接模型服务失败/],
+  ["rejected", /规则拒绝/],
+  ["resource_limit", /资源限制/],
+  ["invalid_request", /参数无效/],
+]) {
+  result = {ok:false,error:code,errorCode:502};
+  assert.equal(post(question).response,undefined);
+  assert.match(logs.at(-1),pattern);
+}
 result = {ok:true,status:401,body:"private-error"};
 assert.equal(post(question).response,undefined);
 assert.match(logs.at(-2),/HTTP 401/);

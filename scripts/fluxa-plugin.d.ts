@@ -3,8 +3,9 @@
  *
  * 与 FLUXA Core 源码保持 1:1 对齐：
  * - Core/src/traffic/script/message.rs（输入/输出消息结构）
- * - Core/src/traffic/script/http.rs（$fluxa.args / 控件 / protobuf / replace / http）
- * - Core/src/traffic/script/mod.rs（$fluxa.log / $fluxa.storage / QuickJS ES2023+ 环境）
+ * - Core/src/outbound/script/http.rs（$fluxa.args / 控件 / protobuf / replace / http）
+ * - Core/src/outbound/script/mod.rs（$fluxa.log / $fluxa.storage / HTTP 错误分类 / QuickJS ES2023+ 环境）
+ * - Core/src/configuration/models/script_declarations.rs（权限、参数与 fluxa 控件声明）
  */
 
 declare global {
@@ -165,6 +166,7 @@ declare global {
     readonly body: string;
     readonly bodyBase64?: string;
     readonly error: string | null;
+    readonly errorCode?: number;
   }
 
   interface FluxaHttpClient {

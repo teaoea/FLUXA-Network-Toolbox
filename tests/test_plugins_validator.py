@@ -822,6 +822,164 @@ class ValidatePluginsTests(unittest.TestCase):
                 )
                 self.assertEqual(out_ct, expected, ct)
 
+    def test_rejects_top_level_rules_and_scripts_and_unknown_mitm_keys(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            pdir = Path(tmp) / "BadTop"
+            pdir.mkdir()
+            (pdir / "README.md").write_text(
+                "使用方式 受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
+            )
+            (pdir / "cases.yaml").write_text("should_match: []\n", encoding="utf-8")
+            (pdir / "BadTop.plugin.yaml").write_text(
+                "# name: BadTop\n"
+                "# description: Desc\n"
+                "mitm:\n"
+                "  enabled: true\n"
+                "  exclude-hosts:\n"
+                "    - other.example.com\n"
+                "  bypass:\n"
+                "    - '*'\n"
+                "  hosts:\n"
+                "    - api.example.com\n"
+                "rules:\n"
+                "  - DOMAIN,api.example.com,DIRECT\n"
+                "scripts:\n"
+                "  - name: legacy\n"
+                "rewrites:\n"
+                "  - name: test\n"
+                "    url: https://api.example.com/ad\n"
+                "    phase: request\n"
+                "    action: reject\n"
+                "    status: 204\n",
+                encoding="utf-8",
+            )
+            errs, _ = vp.validate_plugin_dir(pdir)
+            joined = "\n".join(errs)
+            self.assertIn("不支持顶层 rules", joined)
+            self.assertIn("不支持顶层 scripts", joined)
+            self.assertIn("mitm 包含未知字段", joined)
+            self.assertIn("mitm.bypass 包含非法域名", joined)
+
+    def test_rejects_protected_headers_and_invalid_body_and_declarative_protobuf(self) -> None:
+        for rule, expected_msg in [
+            (
+                {
+                    "action": "modify-request",
+                    "request": {"headers": {"set": {"Host": "api.example.com"}, "remove": ["Content-Length"]}},
+                },
+                "受保护",
+            ),
+            (
+                {
+                    "action": "respond",
+                    "response": {"status": 200, "body": {"text": "hi", "file": "image"}},
+                },
+                "互斥",
+            ),
+            (
+                {
+                    "action": "modify-response",
+                    "response": {"body": {"file": "audio"}},
+                },
+                "仅允许 'image' 或 'video'",
+            ),
+        ]:
+            with self.subTest(rule=rule):
+                errs: list[str] = []
+                vp._validate_rewrite_fields(rule, "rule", errs)
+                self.assertTrue(any(expected_msg in e for e in errs), errs)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pdir = Path(tmp) / "RemovedPb"
+            pdir.mkdir()
+            (pdir / "README.md").write_text(
+                "使用方式 受影响域名 HTTPS 解密 已知限制 停用方式 回归样例", encoding="utf-8"
+            )
+            (pdir / "cases.yaml").write_text("should_match: []\n", encoding="utf-8")
+            (pdir / "RemovedPb.plugin.yaml").write_text(
+                "# name: RemovedPb\n"
+                "# description: Desc\n"
+                "mitm:\n"
+                "  enabled: true\n"
+                "  hosts:\n"
+                "    - api.example.com\n"
+                "rewrites:\n"
+                "  - name: pb\n"
+                "    url: https://api.example.com/v1\n"
+                "    phase: response\n"
+                "    action: modify-response\n"
+                "    response:\n"
+                "      protobuf:\n"
+                "        format: message\n"
+                "        remove-fields: [1]\n",
+                encoding="utf-8",
+            )
+            errs, _ = vp.validate_plugin_dir(pdir)
+            self.assertTrue(any("已移除声明式 response.protobuf" in e for e in errs), errs)
+
+    def test_script_cases_enforce_core_output_and_grpc_constraints(self) -> None:
+        import base64
+
+        with tempfile.TemporaryDirectory() as tmp:
+            plugin_dir = Path(tmp) / "plugin" / "CoreStrict"
+            plugin_dir.mkdir(parents=True)
+            scripts = {
+                "unknown_key.js": "(input) => ({ bogus: 1 })\n",
+                "both_bodies.js": "(input) => ({ body: 'a', bodyBase64: 'YQ==' })\n",
+                "resp_method.js": "(input) => ({ method: 'POST' })\n",
+                "req_status.js": "(input) => ({ status: 200 })\n",
+                "protected_hdr.js": "(input) => ({ headers: [{ name: 'Content-Length', value: '5' }] })\n",
+                "grpc_text.js": "(input) => ({ body: 'nope' })\n",
+                "grpc_status.js": "(input) => ({ status: 201 })\n",
+                "grpc_bad_frame.js": f"(input) => ({{ bodyBase64: '{base64.b64encode(b'\x00\x00\x00\x00\x09hi').decode()}' }})\n",
+            }
+            for fname, code in scripts.items():
+                (plugin_dir / fname).write_text(code, encoding="utf-8")
+
+            def run_one(fname: str, phase: str, ct: str = "application/json") -> list[str]:
+                url = "https://example.com/**"
+                rule = {
+                    "name": fname,
+                    "phase": phase,
+                    "action": "script",
+                    "url": [url],
+                    "js": f"{vp.REPO_RAW_PREFIX}plugin/CoreStrict/{fname}",
+                }
+                errs: list[str] = []
+                vp._run_cases(
+                    {
+                        "script_cases": [
+                            {
+                                "name": fname,
+                                "phase": phase,
+                                "url": "https://example.com/ad",
+                                "content-type": ct,
+                                "input_json": "{}",
+                                "expected_json": "{}",
+                            }
+                        ]
+                    },
+                    plugin_dir / "cases.yaml",
+                    plugin_dir,
+                    [(rule, [vp.parse_url_pattern(url, "test")])],
+                    errs,
+                )
+                return errs
+
+            for fname, phase, ct, expected_msg in [
+                ("unknown_key.js", "response", "application/json", "未知字段"),
+                ("both_bodies.js", "response", "application/json", "互斥"),
+                ("resp_method.js", "response", "application/json", "请求专属字段"),
+                ("req_status.js", "request", "application/json", "request 阶段顶层禁止返回"),
+                ("protected_hdr.js", "response", "application/json", "受保护"),
+                ("grpc_text.js", "response", "application/grpc", "bodyBase64"),
+                ("grpc_status.js", "response", "application/grpc+proto", "状态码"),
+                ("grpc_bad_frame.js", "response", "application/grpc", "帧长度"),
+            ]:
+                with self.subTest(case=fname):
+                    errs = run_one(fname, phase, ct)
+                    self.assertTrue(any(expected_msg in e for e in errs), f"{fname}: {errs}")
+
     def test_repository_plugins_pass(self) -> None:
         self.assertEqual(vp.main(["--root", str(ROOT)]), 0)
 

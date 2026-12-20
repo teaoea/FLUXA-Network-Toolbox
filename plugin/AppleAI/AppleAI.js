@@ -233,10 +233,26 @@
     return pass("模型请求异常");
   }
   if (!res || !res.ok) {
-    if (res?.error === "timeout") return pass("模型请求超时");
-    if (res?.error === "permission_denied") return pass("请检查 DNS 解析和目标地址策略");
-    if (res?.error === "http_unavailable") return pass("HTTP 客户端不可用");
-    return pass("模型请求失败");
+    /** @type {Record<string, string>} */
+    const httpErrorMessages = {
+      timeout: "模型请求超时",
+      dns_timeout: "DNS 解析超时",
+      dns_nxdomain: "域名不存在",
+      dns_no_address: "域名无可用地址",
+      dns_failed: "DNS 解析失败",
+      tls_failed: "TLS 握手失败",
+      connect_failed: "连接模型服务失败",
+      rejected: "模型请求被规则拒绝",
+      resource_limit: "超出请求次数或资源限制",
+      cancelled: "模型请求已取消",
+      permission_denied: "请检查 DNS 解析和目标地址策略",
+      http_unavailable: "HTTP 客户端不可用",
+      invalid_request: "模型请求参数无效",
+      invalid_state: "模型请求状态无效",
+      invalid_base64: "模型请求编码无效",
+    };
+    const msg = typeof res?.error === "string" ? httpErrorMessages[res.error] : undefined;
+    return pass(msg || "模型请求失败");
   }
   if (!Number.isInteger(res.status) || res.status < 100 || res.status > 599) return pass("状态码无效");
   record("模型 HTTP " + res.status);

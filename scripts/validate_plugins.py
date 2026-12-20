@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """FLUXA Network Toolbox 插件校验与离线回归测试工具。
 
-与 FLUXA Core (`Core/src/configuration/models/plugins.rs`、`Core/src/configuration/rewrites/mod.rs`、
-`Core/src/traffic/script/http.rs`) 及 Apple App (`KernelPluginProvider.Metadata`)
+与 FLUXA Core (`Core/src/configuration/models/plugins.rs`、`Core/src/configuration/models/script_declarations.rs`、
+`Core/src/configuration/rewrites/mod.rs`、`Core/src/outbound/script/http.rs`、`Core/src/outbound/script/mod.rs`、
+`Core/src/traffic/script/message.rs`) 及 Apple App (`KernelPluginProvider.Metadata`)
 保持一致的语法、元数据、安全边界、复写声明与 `$fluxa` 脚本/控件运行时语义校验，零外部依赖，供本地与 CI 共用。
 """
 
 from __future__ import annotations
 
 import argparse
+import base64
+import struct
 import json
 import re
 import shutil
@@ -475,7 +478,29 @@ METADATA_ALIASES = {
     "license": "license",
 }
 
-ALLOWED_TOP_KEYS = frozenset({"mitm", "permissions", "arguments", "fluxa", "rules", "rewrites"})
+ALLOWED_TOP_KEYS = frozenset({"mitm", "permissions", "arguments", "fluxa", "rewrites"})
+ALLOWED_MITM_KEYS = frozenset({"enabled", "hosts", "bypass"})
+FORBIDDEN_MITM_KEYS = frozenset({"skip-server-cert-verify", "capture-body", "http2", "http3", "quic-fallback"})
+PROTECTED_HEADERS = frozenset(
+    {
+        "host",
+        "content-length",
+        "transfer-encoding",
+        "connection",
+        "content-encoding",
+        "proxy-authorization",
+        "proxy-authenticate",
+        "proxy-connection",
+        "keep-alive",
+        "upgrade",
+        "trailer",
+        "expect",
+    }
+)
+ALLOWED_SCRIPT_OUTPUT_KEYS = frozenset(
+    {"method", "url", "status", "headers", "body", "bodyBase64", "media", "request", "response"}
+)
+ALLOWED_LOCAL_RESPONSE_KEYS = frozenset({"status", "headers", "body", "bodyBase64", "media"})
 ALLOWED_ACTIONS = frozenset(
     {"direct", "proxy", "respond", "reject", "abort", "modify-request", "modify-response", "redirect", "pass", "script"}
 )
@@ -1349,9 +1374,33 @@ def _validate_rewrite_fields(rule: dict[str, Any], ctx: str, errors: list[str]) 
         config = fields(rule[side], f"{ctx}.{side}", allowed)
         for key in ("headers", "query"):
             if key in config:
-                fields(config[key], f"{ctx}.{side}.{key}", {"set", "remove"})
+                sub = fields(config[key], f"{ctx}.{side}.{key}", {"set", "remove"})
+                if key == "headers":
+                    hdr_set = sub.get("set")
+                    if isinstance(hdr_set, dict):
+                        for hname in hdr_set:
+                            if isinstance(hname, str) and hname.strip().lower() in PROTECTED_HEADERS:
+                                errors.append(f"{ctx}.{side}.headers.set: 禁止修改受保护请求/响应头 {hname!r}")
+                    hdr_rm = sub.get("remove")
+                    if isinstance(hdr_rm, list):
+                        for hname in hdr_rm:
+                            if isinstance(hname, str) and hname.strip().lower() in PROTECTED_HEADERS:
+                                errors.append(f"{ctx}.{side}.headers.remove: 禁止移除受保护请求/响应头 {hname!r}")
         if "body" in config:
-            fields(config["body"], f"{ctx}.{side}.body", {"text", "file"} if action == "respond" else {"file"})
+            body_cfg = fields(config["body"], f"{ctx}.{side}.body", {"text", "file"} if action == "respond" else {"file"})
+            if body_cfg:
+                has_text = "text" in body_cfg
+                has_file = "file" in body_cfg
+                if has_text and has_file:
+                    errors.append(f"{ctx}.{side}.body: text 与 file 互斥，不能同时声明")
+                if has_file and body_cfg.get("file") not in ("image", "video"):
+                    errors.append(f"{ctx}.{side}.body.file: 仅允许 'image' 或 'video'，当前为 {body_cfg.get('file')!r}")
+                if has_text:
+                    text_val = body_cfg.get("text")
+                    if not isinstance(text_val, str):
+                        errors.append(f"{ctx}.{side}.body.text: 必须为字符串")
+                    elif len(text_val.encode("utf-8")) > 1024 * 1024:
+                        errors.append(f"{ctx}.{side}.body.text: 正文超过 1 MiB 限制")
 
 
 def validate_plugin_dir(
@@ -1387,7 +1436,11 @@ def validate_plugin_dir(
     if not isinstance(doc, dict):
         return errors + [f"{plugin_file}: 根节点必须为 YAML 映射"], ""
 
-    unknown_top = set(doc.keys()) - ALLOWED_TOP_KEYS
+    if "rules" in doc:
+        errors.append(f"{plugin_file}: Core 插件不支持顶层 rules，请在主配置或规则集订阅中声明路由规则")
+    if "scripts" in doc:
+        errors.append(f"{plugin_file}: Core 插件不支持顶层 scripts，请在复写动作中直接引用脚本")
+    unknown_top = set(doc.keys()) - ALLOWED_TOP_KEYS - {"rules", "scripts"}
     if unknown_top:
         errors.append(f"{plugin_file}: 插件正文仅允许 {sorted(ALLOWED_TOP_KEYS)}，发现多余顶层字段: {sorted(unknown_top)}")
 
@@ -1403,6 +1456,9 @@ def validate_plugin_dir(
         for forbidden_key in ("http2", "http3", "quic-fallback"):
             if forbidden_key in mitm:
                 errors.append(f"{plugin_file}: 插件禁止设置 mitm.{forbidden_key}")
+        unknown_mitm = set(mitm.keys()) - ALLOWED_MITM_KEYS - FORBIDDEN_MITM_KEYS
+        if unknown_mitm:
+            errors.append(f"{plugin_file}: mitm 包含未知字段 {sorted(unknown_mitm)}")
         if mitm.get("enabled") is not True:
             errors.append(f"{plugin_file}: mitm.enabled 必须为 true")
         hosts = mitm.get("hosts")
@@ -1418,6 +1474,19 @@ def validate_plugin_dir(
                     errors.append(f"{plugin_file}: mitm.hosts 存在重复域名: {h!r}")
                 seen_hosts.add(h)
                 mitm_hosts.append(h)
+        if "bypass" in mitm:
+            bypass = mitm["bypass"]
+            if not isinstance(bypass, list):
+                errors.append(f"{plugin_file}: mitm.bypass 必须为域名列表")
+            else:
+                seen_bypass: set[str] = set()
+                for bh in bypass:
+                    if not isinstance(bh, str) or not is_valid_mitm_host(bh):
+                        errors.append(f"{plugin_file}: mitm.bypass 包含非法域名: {bh!r}")
+                        continue
+                    if bh in seen_bypass:
+                        errors.append(f"{plugin_file}: mitm.bypass 存在重复域名: {bh!r}")
+                    seen_bypass.add(bh)
 
     plugin_args: dict[str, Any] = {}
     plugin_controls: dict[str, dict[str, Any]] = {}
@@ -1427,10 +1496,6 @@ def validate_plugin_dir(
         plugin_args = _validate_arguments(doc["arguments"], plugin_file, errors)
     if "fluxa" in doc:
         plugin_controls = _validate_fluxa_controls(doc["fluxa"], plugin_file, errors)
-    if "rules" in doc:
-        plugin_rules = doc["rules"]
-        if not isinstance(plugin_rules, list) or not all(isinstance(r, str) and r.strip() for r in plugin_rules):
-            errors.append(f"{plugin_file}: rules 必须为非空字符串列表")
 
     rewrites = doc.get("rewrites")
     compiled_rules: list[tuple[dict[str, Any], list[ParsedUrlPattern]]] = []
@@ -1525,19 +1590,13 @@ def validate_plugin_dir(
                 else:
                     if "json" in resp or "text" in resp:
                         errors.append(f"{rctx}: Core 已移除声明式 response.json / response.text，请改用 action: script")
+                    if "protobuf" in resp:
+                        errors.append(f"{rctx}: Core 已移除声明式 response.protobuf，请改用 action: script 配合 $fluxa.protobuf")
                     rstatus = resp.get("status")
                     if rstatus is not None and (isinstance(rstatus, bool) or not isinstance(rstatus, int) or not (200 <= rstatus <= 599)):
                         errors.append(f"{rctx}: modify-response 的 response.status 必须为 200..599")
-                    body_modes = [k for k in ("body", "protobuf") if k in resp]
-                    if len(body_modes) > 1:
-                        errors.append(f"{rctx}: response.{body_modes} 互斥，单条规则只能选择一种正文复写方式")
-                    if rstatus in (204, 205, 304) and body_modes:
-                        errors.append(f"{rctx}: status={rstatus} 不允许声明 response.{body_modes[0]}")
-                    if "protobuf" in resp:
-                        _validate_protobuf_ops(resp["protobuf"], rctx, errors)
-                        if isinstance(resp["protobuf"], dict) and resp["protobuf"].get("format") == "grpc-stream":
-                            if "status" in resp or "headers" in resp:
-                                errors.append(f"{rctx}: protobuf grpc-stream 不允许同时修改 status 或 headers")
+                    if rstatus in (204, 205, 304) and "body" in resp:
+                        errors.append(f"{rctx}: status={rstatus} 不允许声明 response.body")
             elif action == "script":
                 js_ref = rule.get("js")
                 if not isinstance(js_ref, str) or not js_ref.strip():
@@ -1653,6 +1712,48 @@ def _validate_media_payload(
     return ok
 
 
+def _validate_script_headers(headers: Any, ctx: str, errors: list[str]) -> bool:
+    if not isinstance(headers, list):
+        errors.append(f"{ctx}.headers: 必须为 [{ '{name, value}' }] 数组")
+        return False
+    ok = True
+    for idx, entry in enumerate(headers):
+        if not isinstance(entry, dict) or not isinstance(entry.get("name"), str) or not isinstance(entry.get("value"), str):
+            errors.append(f"{ctx}.headers[{idx}]: 每项必须包含字符串 name 和 value")
+            ok = False
+            continue
+        if entry["name"].strip().lower() in PROTECTED_HEADERS:
+            errors.append(f"{ctx}.headers[{idx}]: 禁止修改受保护请求/响应头 {entry['name']!r}")
+            ok = False
+    return ok
+
+
+def _validate_grpc_frames(body_b64: Any, ctx: str, errors: list[str]) -> bool:
+    if not isinstance(body_b64, str):
+        errors.append(f"{ctx}: gRPC 响应 bodyBase64 必须为字符串")
+        return False
+    try:
+        raw = base64.b64decode(body_b64, validate=True)
+    except Exception as exc:  # noqa: BLE001
+        errors.append(f"{ctx}: gRPC 响应 bodyBase64 解码失败: {exc}")
+        return False
+    pos = 0
+    while pos < len(raw):
+        if len(raw) - pos < 5:
+            errors.append(f"{ctx}: gRPC 响应帧头不完整 (剩余 {len(raw) - pos} 字节)")
+            return False
+        flag = raw[pos]
+        if flag not in (0, 1):
+            errors.append(f"{ctx}: gRPC 响应帧压缩标志非法: {flag}")
+            return False
+        frame_len = struct.unpack(">I", raw[pos + 1 : pos + 5])[0]
+        if frame_len > len(raw) - pos - 5:
+            errors.append(f"{ctx}: gRPC 响应帧长度 {frame_len} 超过剩余字节 {len(raw) - pos - 5}")
+            return False
+        pos += 5 + frame_len
+    return True
+
+
 def _run_cases(
     cases: dict[str, Any],
     cases_file: Path,
@@ -1716,12 +1817,39 @@ def _run_cases(
         if not isinstance(out, dict):
             errors.append(f"{ctx}: 脚本返回值必须为对象，实际: {json.dumps(out, ensure_ascii=False)}")
             continue
-        # 1. 先按阶段与实际输出做协议语义校验，再匹配用例断言，避免断言缺失导致漏检。
-        if phase == "response" and "response" in out:
-            errors.append(f"{ctx}: response 阶段禁止返回嵌套 response 对象")
+        # 1. 先按阶段与实际输出做协议语义校验（对齐 Core traffic/script/message.rs & outbound/script/native.rs），再匹配用例断言。
+        unknown_out_keys = set(out.keys()) - ALLOWED_SCRIPT_OUTPUT_KEYS
+        if unknown_out_keys:
+            errors.append(f"{ctx}: 脚本返回未知字段 {sorted(unknown_out_keys)}")
             continue
-        if phase == "request" and "media" in out:
-            errors.append(f"{ctx}: request 阶段顶层禁止直接返回 media，须置于 response 字段内")
+        if "body" in out and "bodyBase64" in out:
+            errors.append(f"{ctx}: body 与 bodyBase64 互斥")
+            continue
+        if phase == "response":
+            if "response" in out:
+                errors.append(f"{ctx}: response 阶段禁止返回嵌套 response 对象")
+                continue
+            for req_only_key in ("method", "url"):
+                if req_only_key in out:
+                    errors.append(f"{ctx}: response 阶段禁止返回请求专属字段 {req_only_key!r}")
+                    break
+            else:
+                req_only_key = None
+            if req_only_key is not None:
+                continue
+        if phase == "request":
+            if "media" in out:
+                errors.append(f"{ctx}: request 阶段顶层禁止直接返回 media，须置于 response 字段内")
+                continue
+            for resp_only_key in ("status", "request"):
+                if resp_only_key in out:
+                    errors.append(f"{ctx}: request 阶段顶层禁止返回 {resp_only_key!r}")
+                    break
+            else:
+                resp_only_key = None
+            if resp_only_key is not None:
+                continue
+        if "headers" in out and not _validate_script_headers(out["headers"], ctx, errors):
             continue
 
         expects_local_resp = any(
@@ -1731,6 +1859,15 @@ def _run_cases(
             resp = out.get("response")
             if not isinstance(resp, dict):
                 errors.append(f"{ctx}: response 字段必须为对象，实际: {json.dumps(resp, ensure_ascii=False)}")
+                continue
+            unknown_resp_keys = set(resp.keys()) - ALLOWED_LOCAL_RESPONSE_KEYS
+            if unknown_resp_keys:
+                errors.append(f"{ctx}.response: 包含未知字段 {sorted(unknown_resp_keys)}")
+                continue
+            if "body" in resp and "bodyBase64" in resp:
+                errors.append(f"{ctx}.response: body 与 bodyBase64 互斥")
+                continue
+            if "headers" in resp and not _validate_script_headers(resp["headers"], f"{ctx}.response", errors):
                 continue
             extra_keys = [k for k in out.keys() if k != "response"]
             if extra_keys:
@@ -1793,6 +1930,19 @@ def _run_cases(
                 continue
             if "media" in out:
                 errors.append(f"{ctx}: 状态码 206 部分响应不允许执行媒体替换")
+                continue
+        ct_base = str(case.get("content-type", "application/json")).split(";", 1)[0].strip().lower()
+        if phase == "response" and ct_base in ("application/grpc", "application/grpc+proto"):
+            if "media" in out:
+                errors.append(f"{ctx}: gRPC 响应不允许执行媒体替换")
+                continue
+            if "status" in out and out["status"] != orig_status:
+                errors.append(f"{ctx}: gRPC 响应不允许修改状态码 ({orig_status} -> {out['status']})")
+                continue
+            if "body" in out:
+                errors.append(f"{ctx}: gRPC 响应必须通过 bodyBase64 返回二进制帧，禁止返回文本 body")
+                continue
+            if "bodyBase64" in out and not _validate_grpc_frames(out["bodyBase64"], ctx, errors):
                 continue
         if not _validate_media_payload(out, ctx, effective_status, errors):
             continue
