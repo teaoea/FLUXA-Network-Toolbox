@@ -55,6 +55,8 @@ rewrites:
       - https://app.bilibili.com:443/x/v2/search/square
       - https://app.biliapi.net/x/v2/search/square
       - https://app.biliapi.net:443/x/v2/search/square
+      - https://app.bilibili.com/x/v2/search/trending/ranking
+      - https://app.bilibili.com/x/v2/search/defaultwords
       - '^https://grpc.biliapi.net/bilibili\.app\.(?:viewunite\.v1\.View/(?:View|RelatesFeed)|view\.v1\.View/View)$'
       - '^https://grpc.biliapi.net:443/bilibili\.app\.(?:viewunite\.v1\.View/(?:View|RelatesFeed)|view\.v1\.View/View)$'
       - '^https://app.bilibili.com/bilibili\.app\.(?:viewunite\.v1\.View/(?:View|RelatesFeed)|view\.v1\.View/View)$'

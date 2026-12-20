@@ -40,11 +40,11 @@
     const grpcEncoding = getHeader("grpc-encoding");
 
     /**
-     * 单步安全执行 gRPC Protobuf 编辑；任何结构不匹配或版本差异均原样回退，
-     * 绝不中断视频流与评论区加载。
+     * 优先单次调用完成 gRPC Protobuf 编辑，减少大报文重复编解码与 250ms 脚本超时风险；
+     * 若复合操作因协议结构差异失败，再回退到更保守的字段清理。
      * @param {string} current
      * @param {Omit<FluxaProtobufEditOptions, "format" | "encoding">} ops
-     * @returns {string}
+     * @returns {{ ok: boolean, value: string }}
      */
     const tryEdit = (current, ops) => {
       try {
@@ -53,24 +53,28 @@
           ? Object.assign({ format: /** @type {const} */ ("grpc"), encoding: grpcEncoding }, ops)
           : Object.assign({ format: /** @type {const} */ ("grpc") }, ops);
         const next = $fluxa.protobuf.editBase64(current, options);
-        return typeof next === "string" && next.length > 0 ? next : current;
+        return typeof next === "string" && next.length > 0
+          ? { ok: true, value: next }
+          : { ok: false, value: current };
       } catch (_) {
-        return current;
+        return { ok: false, value: current };
       }
     };
 
     let bodyBase64 = input.bodyBase64;
 
     if (reqUrl.includes("/bilibili.app.viewunite.v1.View/View")) {
-      // 1. 移除 ViewReply.cm (field 7，播放器下方广告横幅)
-      bodyBase64 = tryEdit(bodyBase64, { "remove-fields": [7] });
-      // 2. 过滤简介 Tab 内相关推荐广告卡（Tab.tab_module[1].introduction[2].modules[2].relates[22].cards[1]）
-      bodyBase64 = tryEdit(bodyBase64, {
+      // 单次遍历同时移除 ViewReply.cm (field 7) 与简介 Tab 相关推荐广告卡；结构不匹配时退回仅删 field 7
+      const combined = tryEdit(bodyBase64, {
+        "remove-fields": [7],
         "filter-messages": [
           { path: [5, 1, 2, 2, 22, 1], field: 1, equals: { varint: 5 }, mode: "remove-matching" },
           { path: [5, 1, 2, 2, 22, 1], field: 1, equals: { varint: 14 }, mode: "remove-matching" },
         ],
       });
+      bodyBase64 = combined.ok
+        ? combined.value
+        : tryEdit(bodyBase64, { "remove-fields": [7] }).value;
     } else if (reqUrl.includes("/bilibili.app.viewunite.v1.View/RelatesFeed")) {
       // RelatesFeedReply.relates (field 1)，RelateCard.relate_card_type (5 = CM, 14 = CM_STOCK)
       bodyBase64 = tryEdit(bodyBase64, {
@@ -78,12 +82,11 @@
           { path: [1], field: 1, equals: { varint: 5 }, mode: "remove-matching" },
           { path: [1], field: 1, equals: { varint: 14 }, mode: "remove-matching" },
         ],
-      });
+      }).value;
     } else if (reqUrl.includes("/bilibili.app.view.v1.View/View")) {
-      // 旧版 ViewReply：30 = cms, 31 = cm_config, 41 = cm_ipad
-      bodyBase64 = tryEdit(bodyBase64, { "remove-fields": [30, 31, 41] });
-      // 旧版 ViewReply.relates (field 10)，Relate.goto (field 11)
-      bodyBase64 = tryEdit(bodyBase64, {
+      // 旧版 ViewReply：30 = cms, 31 = cm_config, 41 = cm_ipad；relates (10).goto (11)
+      const combined = tryEdit(bodyBase64, {
+        "remove-fields": [30, 31, 41],
         "filter-messages": [
           { path: [10], field: 11, equals: { text: "cm" }, mode: "remove-matching" },
           { path: [10], field: 11, equals: { text: "ad_web_s" }, mode: "remove-matching" },
@@ -92,6 +95,9 @@
           { path: [10], field: 11, equals: { text: "ad" }, mode: "remove-matching" },
         ],
       });
+      bodyBase64 = combined.ok
+        ? combined.value
+        : tryEdit(bodyBase64, { "remove-fields": [30, 31, 41] }).value;
     }
 
     return bodyBase64 !== input.bodyBase64 ? { bodyBase64 } : {};
@@ -120,10 +126,14 @@
   };
 
   // 关闭的开关对应的接口直接放行，避免无意义的 JSON 解析开销
+  const isSearchHotUrl =
+    reqUrl.includes("/x/v2/search/square") ||
+    reqUrl.includes("/x/v2/search/trending/ranking") ||
+    reqUrl.includes("/x/v2/search/default");
   if (reqUrl.includes("/x/v2/reply/") && !readSwitch("移除评论区顶部广告", true)) {
     return {};
   }
-  if (reqUrl.includes("/x/v2/search/square") && !readSwitch("隐藏搜索热搜与推荐", false)) {
+  if (isSearchHotUrl && !readSwitch("隐藏搜索热搜与推荐", false)) {
     return {};
   }
 
@@ -292,15 +302,39 @@
       }
     }
   } else if (reqUrl.includes("/x/v2/search/square")) {
-    if (!Array.isArray(doc.data)) return {};
-    const hideTypes = new Set(["trending", "recommend"]);
-    const filtered = doc.data.filter(
-      (item) => !(isObj(item) && typeof item.type === "string" && hideTypes.has(item.type))
-    );
-    if (filtered.length !== doc.data.length) {
-      doc.data = filtered;
+    if (Array.isArray(doc.data)) {
+      const filtered = doc.data.filter(
+        (item) => isObj(item) && item.type === "history"
+      );
+      if (filtered.length !== doc.data.length) {
+        doc.data = filtered;
+        changed = true;
+      }
+    } else if (isObj(doc.data)) {
+      for (const key of ["list", "top_list", "trending", "recommend"]) {
+        if (Array.isArray(doc.data[key]) && doc.data[key].length > 0) {
+          doc.data[key] = [];
+          changed = true;
+        }
+      }
+    }
+    if (Object.prototype.hasOwnProperty.call(doc, "search_discover_meta")) {
+      delete doc.search_discover_meta;
       changed = true;
     }
+  } else if (reqUrl.includes("/x/v2/search/trending/ranking")) {
+    const data = isObj(doc.data) ? doc.data : null;
+    if (!data) return {};
+    for (const key of ["list", "top_list"]) {
+      if (Array.isArray(data[key]) && data[key].length > 0) {
+        data[key] = [];
+        changed = true;
+      }
+    }
+  } else if (reqUrl.includes("/x/v2/search/default")) {
+    return {
+      body: '{"code":0,"message":"0","ttl":1,"data":{}}',
+    };
   }
 
   return changed ? { body: stringifyExact(doc) } : {};

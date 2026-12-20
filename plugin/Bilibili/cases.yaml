@@ -122,7 +122,7 @@ script_cases:
     content-type: application/json
     input_json: '{"code":0,"data":[{"type":"history","title":"历史"},{"type":"trending","title":"热搜"},{"type":"recommend","title":"猜你想搜"}]}'
     expect_output_empty: true
-  - name: 开启隐藏搜索热搜与推荐开关后移除热搜与推荐模块
+  - name: 开启隐藏搜索热搜与推荐开关后仅保留搜索历史并移除热搜与其他发现模块
     url: https://app.bilibili.com/x/v2/search/square
     method: GET
     status: 200
@@ -130,8 +130,28 @@ script_cases:
     controls:
       switch:
         隐藏搜索热搜与推荐: true
-    input_json: '{"code":0,"data":[{"type":"history","title":"历史"},{"type":"trending","title":"热搜"},{"type":"recommend","title":"猜你想搜"}]}'
+    input_json: '{"code":0,"data":[{"type":"history","title":"历史"},{"type":"trending","title":"热搜"},{"type":"recommend","title":"猜你想搜"},{"type":"hot_search","title":"热榜"}]}'
     expected_json: '{"code":0,"data":[{"type":"history","title":"历史"}]}'
+  - name: 开启隐藏搜索热搜与推荐开关后清空热搜榜单接口
+    url: https://app.bilibili.com/x/v2/search/trending/ranking
+    method: GET
+    status: 200
+    content-type: application/json
+    controls:
+      switch:
+        隐藏搜索热搜与推荐: true
+    input_json: '{"code":0,"data":{"list":[{"keyword":"热搜1"}],"top_list":[{"keyword":"置顶热搜"}]}}'
+    expected_json: '{"code":0,"data":{"list":[],"top_list":[]}}'
+  - name: 开启隐藏搜索热搜与推荐开关后清空默认搜索词接口
+    url: https://app.bilibili.com/x/v2/search/defaultwords
+    method: GET
+    status: 200
+    content-type: application/json
+    controls:
+      switch:
+        隐藏搜索热搜与推荐: true
+    input_json: '{"code":0,"data":{"show_name":"大家都在搜","name":"热词"}}'
+    expected_json: '{"code":0,"message":"0","ttl":1,"data":{}}'
   - name: 推荐流按屏蔽关键词控件过滤命中标题或 UP 主的卡片
     url: https://app.bilibili.com/x/v2/feed/index
     method: GET
