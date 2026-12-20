@@ -7,6 +7,7 @@ rules:
   - "domain-keyword,360buyimg"
   - "domain-keyword,360buy"
   - "domain-suffix,jdl.com"
+  - "domain-suffix,jdpay.com"
 
   # 拼多多
   - "domain-keyword,pinduoduo"
@@ -22,6 +23,8 @@ rules:
   # 小红书与得物
   - "domain-keyword,xiaohongshu"
   - "domain-keyword,xhscdn"
+  - "domain-suffix,xhslink.com"
+  - "domain-suffix,xhslink.cn"
   - "domain-keyword,dewu"
   - "domain-keyword,poizon"
 
@@ -37,6 +40,7 @@ rules:
   - "domain-suffix,zto.com"
   - "domain-suffix,yto.net.cn"
   - "domain-keyword,yundaex"
+  - "domain-suffix,sto.cn"
   - "domain-keyword,kuaidi100"
 
   # 其他常用消费与分类信息

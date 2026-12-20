@@ -9,6 +9,9 @@ should_match:
   - "gst.prod.dl.playstation.net"
   - "atum.hac.lp1.d4c.nintendo.net"
   - "download.epicgames.com"
+  - "epicgames-download1-1251447533.file.myqcloud.com"
+  - "dl.playstation.net"
+  - "mii-secure-lp1.cdn.nintendo.net"
 
 should_not_match:
   - "store.steampowered.com"
@@ -17,3 +20,6 @@ should_not_match:
   - "eshop.nintendo.net"
   - "store.epicgames.com"
   - "discord.com"
+  - "sub.epicgames-download1-1251447533.file.myqcloud.com"
+  - "sub.dl.playstation.net"
+  - "sub.mii-secure-lp1.cdn.nintendo.net"

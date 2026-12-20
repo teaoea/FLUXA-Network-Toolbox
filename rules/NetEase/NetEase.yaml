@@ -12,3 +12,5 @@ rules:
   - "domain-suffix,126.com"
   - "domain-suffix,126.net"
   - "domain-suffix,127.net"
+  - "domain-suffix,netease.im"
+  - "domain-suffix,icourse163.org"

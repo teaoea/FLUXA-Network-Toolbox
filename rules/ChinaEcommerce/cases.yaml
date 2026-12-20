@@ -14,6 +14,10 @@ should_match:
   - "www.sf-express.com"
   - "www.smzdm.com"
   - "www.zhipin.com"
+  - "sub.jdpay.com"
+  - "sub.xhslink.com"
+  - "sub.xhslink.cn"
+  - "sub.sto.cn"
 
 should_not_match:
   - "jd.co.uk"

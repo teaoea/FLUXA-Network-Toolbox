@@ -1,13 +1,62 @@
 # FLUXA 专属直连规则集：Bilibili（哔哩哔哩）
 # 适用策略：direct（亦可由用户按需绑定港澳台或指定节点）
 rules:
+  # 主站、API 与国际版
   - "domain-keyword,bilibili"
-  - "domain-keyword,bilivideo"
   - "domain-keyword,biliapi"
-  - "domain-keyword,biligame"
-  - "domain-keyword,bilicomic"
+  - "domain-keyword,biliintl"
+  - "domain-keyword,bilibilipay"
+
+  # 视频流与静态资源 CDN
+  - "domain-keyword,bilivideo"
   - "domain-keyword,hdslb"
-  - "domain,b23.tv"
   - "domain-keyword,acgvideo"
-  - "domain-suffix,im9.com"
   - "domain-keyword,mincdn"
+  - "domain-keyword,biliimg"
+  - "domain-suffix,bilicdn1.com"
+  - "domain-suffix,bilicdn2.com"
+  - "domain-suffix,bilicdn3.com"
+  - "domain-suffix,bilicdn4.com"
+  - "domain-suffix,bilicdn5.com"
+  - "domain-suffix,bstarstatic.com"
+  - "domain-suffix,hdslb.com.w.kunlunhuf.com"
+  - "domain-suffix,hdslb.com.w.kunlunpi.com"
+  - "domain,upos-hz-mirrorakam.akamaized.net"
+  - "domain,upos-sz-mirrorakam.akamaized.net"
+  - "domain,upos-bstar-mirrorakam.akamaized.net"
+  - "domain,upos-bstar1-mirrorakam.akamaized.net"
+  - "domain,p-bstarstatic.akamaized.net"
+  - "domain,uposdash-302-bilivideo.yfcdn.net"
+
+  # 短链与官方活动域名
+  - "domain,b23.tv"
+  - "domain-suffix,acg.tv"
+  - "domain-suffix,bili22.cn"
+  - "domain-suffix,bili23.cn"
+  - "domain-suffix,bili33.cn"
+  - "domain-suffix,bili2233.cn"
+  - "domain-suffix,biligo.com"
+
+  # 游戏与漫画
+  - "domain-keyword,biligame"
+  - "domain-keyword,bilibiligame"
+  - "domain-keyword,bilicomic"
+  - "domain-keyword,bilicomics"
+  - "domain-suffix,bigfun.cn"
+  - "domain-suffix,bigfunapp.cn"
+  - "domain-suffix,im9.com"
+  - "domain-suffix,yo9.com"
+  - "domain-suffix,sharejoytech.com"
+  - "domain-suffix,dyhgames.com"
+
+  # 猫耳 FM 与关联生态
+  - "domain-keyword,missevan"
+  - "domain-keyword,maoercdn"
+  - "domain-suffix,maoer.com"
+  - "domain-suffix,anitama.cn"
+  - "domain-suffix,anitama.net"
+  - "domain-suffix,animetamashi.cn"
+  - "domain-suffix,animetamashi.com"
+  - "domain-suffix,dreamcast.hk"
+  - "domain-suffix,corari.com"
+  - "domain-suffix,baka.im"

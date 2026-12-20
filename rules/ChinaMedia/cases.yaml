@@ -19,6 +19,10 @@ should_match:
   - "sspai.com"
   - "www.mihoyo.com"
   - "www.taptap.cn"
+  - "sub.douyutv.com"
+  - "sub.kuaishougif.com"
+  - "sub.kuaishouzt.com"
+  - "sub.t.cn"
 
 should_not_match:
   - "myiqiyi.com"

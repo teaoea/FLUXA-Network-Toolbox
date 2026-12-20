@@ -13,6 +13,12 @@ should_match:
   - "cdn.myqcloud.com"
   - "img.gtimg.cn"
   - "doh.pub"
+  - "app.tencentcs.com"
+  - "app.tencentyun.com"
+  - "sub.wegame.com.cn"
+  - "sub.qqmail.com"
+  - "sub.url.cn"
+  - "sub.iot-tencent.com"
 
 should_not_match:
   - "mytencent.com"

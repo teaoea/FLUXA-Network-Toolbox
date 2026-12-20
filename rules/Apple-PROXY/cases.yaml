@@ -17,6 +17,14 @@ should_match:
   - "guzzoni.apple.com"
   - "api.apple-cloudkit.com"
   - "www.shazam.com"
+  - "mask-t.apple-dns.net"
+  - "sub.apple-relay.mask.apple-dns.net"
+  - "mask-api.fe2.apple-dns.net"
+  - "gsp85-ssl.ls.apple.com"
+  - "aod.itunes.apple.com"
+  - "streamingaudio.itunes.apple.com"
+  - "sub.apple.co"
+  - "sub.appsto.re"
 
 should_not_match:
   - "time.apple.com"
@@ -27,3 +35,8 @@ should_not_match:
   - "is1-ssl.mzstatic.com"
   - "myshazam.com"
   - "17.57.144.2"
+  - "sub.mask-t.apple-dns.net"
+  - "sub.mask-api.fe2.apple-dns.net"
+  - "sub.gsp85-ssl.ls.apple.com"
+  - "sub.aod.itunes.apple.com"
+  - "sub.streamingaudio.itunes.apple.com"

@@ -13,6 +13,16 @@ should_match:
   - "crates.io"
   - "proxy.golang.org"
   - "pkg.go.dev"
+  - "sub.github.io"
+  - "sub.github.dev"
+  - "sub.github.blog"
+  - "sub.github.community"
+  - "sub.githubnext.com"
+  - "sub.githubpreview.dev"
+  - "sub.dependabot.com"
+  - "sub.jsr.io"
+  - "sub.packagist.org"
+  - "sub.maven.org"
 
 should_not_match:
   - "mygithub.com"

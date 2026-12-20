@@ -12,6 +12,8 @@ should_match:
   - "www.netease.com"
   - "dict.youdao.com"
   - "www.lofter.com"
+  - "sub.netease.im"
+  - "sub.icourse163.org"
 
 should_not_match:
   - "mynetease.com"

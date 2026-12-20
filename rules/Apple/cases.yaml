@@ -1,4 +1,4 @@
-# Apple 独立全量规则集测试样例（策略自选）
+# Apple 规则集测试样例
 policy: flexible
 rules_file: Apple.yaml
 
@@ -21,6 +21,16 @@ should_match:
   - "www.swift.org"
   - "17.57.144.2"
   - "2620:149:a44:2000::1"
+  - "sub.apple.co"
+  - "sub.appsto.re"
+  - "139.178.128.1"
+  - "144.178.0.1"
+  - "144.178.36.1"
+  - "144.178.48.1"
+  - "192.35.50.1"
+  - "198.183.17.1"
+  - "205.180.175.1"
+  - "2403:300::1"
 
 should_not_match:
   - "myapple.com"

@@ -13,3 +13,5 @@ rules:
   - "domain-keyword,hao123"
   - "domain-keyword,tieba"
   - "domain-keyword,yiyan"
+  - "domain-suffix,shifen.com"
+  - "domain-suffix,dwz.cn"

@@ -27,6 +27,7 @@ should_match:
   - "182.254.116.117"
   - "183.3.226.35"
   - "203.205.254.10"
+  - "sub.iot-tencent.com"
 
 should_not_match:
   - "mywechat.com"

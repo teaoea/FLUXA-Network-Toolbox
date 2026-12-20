@@ -11,6 +11,7 @@ should_match:
   - "onedrive.live.com"
   - "1drv.ms"
   - "www.skype.com"
+  - "sub.clipchamp.com"
 
 should_not_match:
   - "fe2.update.microsoft.com"

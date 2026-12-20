@@ -18,6 +18,11 @@ should_match:
   - "chat.deepseek.com"
   - "kimi.moonshot.cn"
   - "open.bigmodel.cn"
+  - "sub.dbankcloud.com"
+  - "sub.dbankcdn.com"
+  - "sub.mi.com"
+  - "sub.siliconflow.cn"
+  - "sub.modelscope.cn"
 
 should_not_match:
   - "myhuawei.com"

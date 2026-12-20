@@ -12,6 +12,8 @@ should_match:
   - "d.pcs.baidu.com"
   - "cdn.bcebos.com"
   - "yiyan.baidu.com"
+  - "sub.shifen.com"
+  - "sub.dwz.cn"
 
 should_not_match:
   - "mybaidu.com"

@@ -14,6 +14,10 @@ should_match:
   - "100.64.0.1"
   - "fe80::1"
   - "fd00::1"
+  - "sub.localhost"
+  - "224.0.0.1"
+  - "255.255.255.255"
+  - "ff00::1"
 
 should_not_match:
   - "www.google.com"

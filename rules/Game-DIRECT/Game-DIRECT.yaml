@@ -18,3 +18,6 @@ rules:
   - "domain,download.epicgames.com"
   - "domain,fastly-download.epicgames.com"
   - "domain,epicgames-download1.akamaized.net"
+  - "domain,epicgames-download1-1251447533.file.myqcloud.com"
+  - "domain,dl.playstation.net"
+  - "domain,mii-secure-lp1.cdn.nintendo.net"

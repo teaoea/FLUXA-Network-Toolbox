@@ -27,3 +27,5 @@ rules:
   - "domain-keyword,alipan"
   - "domain-keyword,1688"
   - "domain-suffix,ele.me"
+  - "domain-keyword,goofish"
+  - "domain-suffix,damai.cn"

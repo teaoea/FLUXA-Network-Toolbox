@@ -49,6 +49,8 @@ rules:
   - "domain-keyword,njcb"
   - "domain-keyword,webank"
   - "domain-suffix,mybank.cn"
+  - "domain-suffix,shrcb.com"
+  - "domain-suffix,srcb.com"
 
   # 清算、支付与常用金融行情
   - "domain-keyword,unionpay"

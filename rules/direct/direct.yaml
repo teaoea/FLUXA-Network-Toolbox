@@ -54,6 +54,9 @@ rules:
   - "domain-keyword,weixin"
   - "domain-keyword,weixinbridge"
   - "domain-keyword,wxpay"
+  - "domain-keyword,tenpay"
+  - "domain-keyword,servicewechat"
+  - "domain-keyword,wework"
 
   # 阿里系
   - "domain-keyword,alibaba"
@@ -72,6 +75,14 @@ rules:
   - "domain-keyword,youku"
   - "domain-keyword,ykimg"
   - "domain-keyword,elemecdn"
+  - "domain-suffix,ele.me"
+  - "domain-keyword,alipan"
+  - "domain-keyword,aliyundrive"
+  - "domain-keyword,alimama"
+  - "domain-keyword,1688"
+  - "domain-keyword,cainiao"
+  - "domain-keyword,autonavi"
+  - "domain-keyword,goofish"
 
   # 字节跳动系
   - "domain-keyword,bytedance"
@@ -83,6 +94,8 @@ rules:
   - "domain-keyword,feishu"
   - "domain-keyword,volces"
   - "domain-keyword,volcengine"
+  - "domain-keyword,doubao"
+  - "domain-keyword,jianying"
 
   # 电商、生活与出行
   - "domain-suffix,jd.com"
@@ -104,6 +117,11 @@ rules:
   - "domain-keyword,bilibili"
   - "domain-keyword,bilivideo"
   - "domain-keyword,hdslb"
+  - "domain-keyword,biliapi"
+  - "domain-keyword,biligame"
+  - "domain-keyword,acgvideo"
+  - "domain,b23.tv"
+  - "domain-suffix,acg.tv"
   - "domain-keyword,iqiyi"
   - "domain-keyword,qiyipic"
   - "domain-keyword,mgtv"
@@ -141,6 +159,10 @@ rules:
   - "domain-keyword,deepseek"
   - "domain-keyword,baichuan-ai"
   - "domain-keyword,npmmirror"
+  - "domain-suffix,mi.com"
+  - "domain-keyword,unionpay"
+  - "domain-suffix,ccb.com"
+  - "domain-keyword,eastmoney"
 
   # 本地与私网 IP 段
   - "ip-cidr,127.0.0.0/8"

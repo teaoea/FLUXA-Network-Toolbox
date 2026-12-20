@@ -16,3 +16,4 @@ rules:
   - "domain-suffix,skype.com"
   - "domain-suffix,xcloud.xbox.com"
   - "domain-suffix,xboxgamestreaming.com"
+  - "domain-suffix,clipchamp.com"

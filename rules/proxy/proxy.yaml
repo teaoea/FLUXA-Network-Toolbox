@@ -39,6 +39,14 @@ rules:
   - "domain-keyword,huggingface"
   - "domain-keyword,midjourney"
   - "domain,poe.com"
+  - "domain-suffix,sora.com"
+  - "domain-suffix,claudeusercontent.com"
+  - "domain-suffix,cursor.com"
+  - "domain-suffix,cursor.sh"
+  - "domain-suffix,cursorapi.com"
+  - "domain-suffix,grokusercontent.com"
+  - "domain-suffix,opencode.ai"
+  - "domain-suffix,openrouter.ai"
 
   # 开发、代码托管与技术社区
   - "domain-keyword,github"
@@ -77,6 +85,9 @@ rules:
   - "domain-keyword,discord"
   - "domain-keyword,discordapp"
   - "domain,discord.gg"
+  - "domain-suffix,cdn-telegram.org"
+  - "domain-suffix,discord.media"
+  - "domain-suffix,discordcdn.com"
   - "domain-keyword,whatsapp"
   - "domain-keyword,twitter"
   - "domain-keyword,twimg"
@@ -149,6 +160,8 @@ rules:
   - "domain-keyword,pximg"
   - "domain-keyword,niconico"
   - "domain-keyword,nicovideo"
+  - "domain-suffix,steamcommunity.com"
+  - "domain-suffix,steamstatic.com"
 
   # Telegram 常用 IP 段
   - "ip-cidr,91.108.4.0/22"
