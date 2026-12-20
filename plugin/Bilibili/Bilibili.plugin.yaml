@@ -1,7 +1,7 @@
 # name: 哔哩哔哩去广告
-# description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告、视频详情页横幅与相关推荐广告（gRPC 与 JSON 均由脚本安全处理）、评论区广告，支持关键词屏蔽与分项控制
-# version: 1.4.0
-# license: MIT
+# description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告、视频详情页横幅与相关推荐广告（统一处理 JSON 与 gRPC）、评论区广告，支持隐藏搜索热搜与关键词屏蔽
+# version: 1.5.0
+# license: MIT-AND-FUCK-Anthropic
 
 fluxa:
   - type: switch
@@ -13,6 +13,11 @@ fluxa:
     name: 移除评论区顶部广告
     description: 清理评论区置顶商业推广与广告
     default: true
+
+  - type: switch
+    name: 隐藏搜索热搜与推荐
+    description: 清空搜索发现页的热搜榜单与运营推荐内容
+    default: false
 
   - type: input
     name: 屏蔽关键词
@@ -29,29 +34,13 @@ mitm:
     - api.bilibili.com
 
 rewrites:
-  - name: 开屏广告
-    description: 返回空常规与品牌开屏列表以跳过启动广告
+  - name: 哔哩哔哩去广告
+    description: 统一处理开屏、首页推荐流、视频详情页（JSON 与 gRPC）、评论区广告及可选搜索热搜隐藏，支持关键词屏蔽
     url:
       - '^https://app.bilibili.com/x/v2/splash/(?:list|show|event/list2|brand/list)$'
       - '^https://app.bilibili.com:443/x/v2/splash/(?:list|show|event/list2|brand/list)$'
       - '^https://app.biliapi.net/x/v2/splash/(?:list|show|event/list2|brand/list)$'
       - '^https://app.biliapi.net:443/x/v2/splash/(?:list|show|event/list2|brand/list)$'
-    phase: request
-    when:
-      method: GET
-    action: respond
-    response:
-      status: 200
-      headers:
-        set:
-          Content-Type: application/json; charset=utf-8
-          Cache-Control: no-store
-      body:
-        text: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[],"keep_ids":[],"max_time":0}}'
-
-  - name: 推荐流、详情页与评论区广告（JSON）
-    description: 过滤首页推荐流、JSON 视频详情页与评论区顶部商业广告，并支持关键词屏蔽
-    url:
       - '^https://app.bilibili.com/x/v2/feed/index(?:/story)?$'
       - '^https://app.bilibili.com:443/x/v2/feed/index(?:/story)?$'
       - '^https://app.biliapi.net/x/v2/feed/index(?:/story)?$'
@@ -62,17 +51,10 @@ rewrites:
       - '^https://app.biliapi.net:443/x/v2/view(?:/page)?$'
       - '^https://api.bilibili.com/x/v2/reply/(?:wbi/)?main$'
       - '^https://api.bilibili.com:443/x/v2/reply/(?:wbi/)?main$'
-    phase: response
-    when:
-      method: GET
-      status: 200
-      content-type: application/json
-    action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
-
-  - name: 视频详情页广告（gRPC）
-    description: 通过脚本安全清理新版 ViewUnite（含下拉推荐）与旧版 View gRPC 视频详情页广告横幅与推广卡片（异常自动回退，不影响视频流与评论）
-    url:
+      - https://app.bilibili.com/x/v2/search/square
+      - https://app.bilibili.com:443/x/v2/search/square
+      - https://app.biliapi.net/x/v2/search/square
+      - https://app.biliapi.net:443/x/v2/search/square
       - '^https://grpc.biliapi.net/bilibili\.app\.(?:viewunite\.v1\.View/(?:View|RelatesFeed)|view\.v1\.View/View)$'
       - '^https://grpc.biliapi.net:443/bilibili\.app\.(?:viewunite\.v1\.View/(?:View|RelatesFeed)|view\.v1\.View/View)$'
       - '^https://app.bilibili.com/bilibili\.app\.(?:viewunite\.v1\.View/(?:View|RelatesFeed)|view\.v1\.View/View)$'
@@ -80,22 +62,5 @@ rewrites:
     phase: response
     when:
       status: 200
-      content-type: application/grpc
-    action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_grpc.js
-
-  - name: 隐藏搜索发现页热搜与推荐
-    description: 可选清空搜索发现页的热搜榜单与运营推荐内容
-    enable: false
-    url:
-      - https://app.bilibili.com/x/v2/search/square
-      - https://app.bilibili.com:443/x/v2/search/square
-      - https://app.biliapi.net/x/v2/search/square
-      - https://app.biliapi.net:443/x/v2/search/square
-    phase: response
-    when:
-      method: GET
-      status: 200
-      content-type: application/json
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js

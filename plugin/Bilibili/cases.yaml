@@ -1,75 +1,85 @@
 should_match:
   - url: https://app.bilibili.com/x/v2/splash/list?mobi_app=iphone
     method: GET
-    phase: request
-    rule: 开屏广告
-    action: respond
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 哔哩哔哩去广告
+    action: script
   - url: https://app.biliapi.net:443/x/v2/splash/brand/list
     method: GET
-    phase: request
-    rule: 开屏广告
-    action: respond
+    phase: response
+    status: 200
+    content-type: application/json
+    rule: 哔哩哔哩去广告
+    action: script
   - url: https://app.bilibili.com/x/v2/feed/index?idx=0
     method: GET
     phase: response
     status: 200
     content-type: application/json; charset=utf-8
-    rule: 推荐流、详情页与评论区广告（JSON）
+    rule: 哔哩哔哩去广告
     action: script
   - url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
     method: POST
     phase: response
     status: 200
-    content-type: application/grpc
-    rule: 视频详情页广告（gRPC）
+    content-type: application/grpc+proto
+    rule: 哔哩哔哩去广告
     action: script
   - url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
     method: POST
     phase: response
     status: 200
     content-type: application/grpc
-    rule: 视频详情页广告（gRPC）
+    rule: 哔哩哔哩去广告
     action: script
   - url: https://grpc.biliapi.net/bilibili.app.view.v1.View/View
     method: POST
     phase: response
     status: 200
-    content-type: application/grpc
-    rule: 视频详情页广告（gRPC）
+    content-type: application/grpc+proto
+    rule: 哔哩哔哩去广告
     action: script
   - url: https://app.bilibili.com/x/v2/view?aid=170001
     method: GET
     phase: response
     status: 200
     content-type: application/json
-    rule: 推荐流、详情页与评论区广告（JSON）
+    rule: 哔哩哔哩去广告
     action: script
   - url: https://api.bilibili.com/x/v2/reply/wbi/main?oid=170001
     method: GET
     phase: response
     status: 200
     content-type: application/json
-    rule: 推荐流、详情页与评论区广告（JSON）
+    rule: 哔哩哔哩去广告
     action: script
   - url: https://app.bilibili.com/x/v2/search/square
     method: GET
     phase: response
     status: 200
     content-type: application/json
-    include_disabled: true
-    rule: 隐藏搜索发现页热搜与推荐
+    rule: 哔哩哔哩去广告
     action: script
 
 should_not_match:
   - url: https://passport.bilibili.com/x/passport-login/web/login
     method: POST
     phase: request
-  - url: https://app.bilibili.com/x/v2/search/square
-    method: GET
+  - url: https://passport.bilibili.com/x/passport-login/web/login
+    method: POST
     phase: response
     status: 200
 
 script_cases:
+  - name: 开屏接口返回清空后的开屏列表
+    url: https://app.bilibili.com/x/v2/splash/list?mobi_app=iphone
+    method: GET
+    status: 200
+    content-type: application/json
+    input_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[{"id":1,"thumb":"x"}],"show":[{"id":2}],"event_list":[{"id":3}],"max_time":120}}'
+    expected_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[],"keep_ids":[],"max_time":0}}'
   - name: 推荐流过滤明确广告卡片与横幅广告子项并保留大整数精度
     url: https://app.bilibili.com/x/v2/feed/index
     method: GET
@@ -105,12 +115,21 @@ script_cases:
     content-type: application/json
     input_json: '{"code":-400,"data":{"items":[{"id":2,"is_ad":true}]}}'
     expected_json: '{"code":-400,"data":{"items":[{"id":2,"is_ad":true}]}}'
-  - name: 搜索发现页启用后移除热搜与推荐模块
+  - name: 搜索发现页默认关闭开关时原样保留响应
     url: https://app.bilibili.com/x/v2/search/square
     method: GET
     status: 200
     content-type: application/json
-    include_disabled: true
+    input_json: '{"code":0,"data":[{"type":"history","title":"历史"},{"type":"trending","title":"热搜"},{"type":"recommend","title":"猜你想搜"}]}'
+    expect_output_empty: true
+  - name: 开启隐藏搜索热搜与推荐开关后移除热搜与推荐模块
+    url: https://app.bilibili.com/x/v2/search/square
+    method: GET
+    status: 200
+    content-type: application/json
+    controls:
+      switch:
+        隐藏搜索热搜与推荐: true
     input_json: '{"code":0,"data":[{"type":"history","title":"历史"},{"type":"trending","title":"热搜"},{"type":"recommend","title":"猜你想搜"}]}'
     expected_json: '{"code":0,"data":[{"type":"history","title":"历史"}]}'
   - name: 推荐流按屏蔽关键词控件过滤命中标题或 UP 主的卡片
@@ -133,11 +152,11 @@ script_cases:
         移除评论区顶部广告: false
     input_json: '{"code":0,"data":{"top":{"ad":{"id":9},"upper":{"rpid":1}},"replies":[{"rpid":10}]}}'
     expect_output_empty: true
-  - name: 视频详情页 ViewUnite gRPC 移除字段 7 横幅并过滤简介 Tab 推荐广告卡且保留评论 Tab
+  - name: 视频详情页 ViewUnite gRPC（application/grpc+proto）移除字段 7 横幅并过滤简介 Tab 推荐广告卡且保留评论 Tab
     url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
     method: POST
     status: 200
-    content-type: application/grpc
+    content-type: application/grpc+proto
     input_body_base64: AAAAADwKA3ZpZCoxCiESHxIdsgEaCgYIARICb2sKBwgFEgNhZDEKBwgOEgNhZDIKDBoKEghjb21tZW50czoCYWQ=
     expect_body_base64: AAAAACYKA3ZpZCofCg8SDRILsgEICgYIARICb2sKDBoKEghjb21tZW50cw==
   - name: 视频详情页 ViewUnite gRPC 嵌套结构不匹配时单步回退，保留前一步去横幅结果且不破坏视频与评论
@@ -151,6 +170,6 @@ script_cases:
     url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
     method: POST
     status: 200
-    content-type: application/grpc
+    content-type: application/grpc+proto
     input_body_base64: AAAAAAgKAggBCgIIBQ==
     expect_body_base64: AAAAAAQKAggB
