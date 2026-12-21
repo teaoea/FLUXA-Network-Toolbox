@@ -2,7 +2,7 @@
 
 为 FLUXA 提供独立维护的网络分流规则集和内容处理插件。想决定连接走直连还是代理，选[规则集](#规则集)。想调整特定应用的请求或响应，选[插件](#插件)。
 
-**28 个规则集** · 1316 条分流规则　｜　**12 个插件** · 47 条复写规则
+**28 个规则集** · 1316 条分流规则　｜　**13 个插件** · 49 条复写规则
 
 按各 YAML 文件中的条目累加，跨集合重复项分别计数，复写规则包含默认关闭的可选项。
 
@@ -60,7 +60,7 @@ rule-providers:
 
 ## 插件
 
-**下列插件都需要 HTTPS 解密。** 请在主配置开启 `mitm.enabled: true`。启用的插件会补充各自声明的解密域名，无需在主配置重复填写。主配置的排除规则优先。部分插件会拦截指定主机下的所有路径，可能影响同一主机承载的其他功能。YouTube 还使用 JavaScript 处理 JSON 响应。仅需网络分流时无需启用这些插件。
+**企业应用内容检查只处理自有应用内部 HTTP 接口，其余插件需要 HTTPS 解密。** 请在主配置开启 `mitm.enabled: true`。启用的插件会补充各自声明的解密域名，无需在主配置重复填写。主配置的排除规则优先。部分插件会拦截指定主机下的所有路径，可能影响同一主机承载的其他功能。YouTube 还使用 JavaScript 处理 JSON 响应。仅需网络分流时无需启用这些插件。
 
 | 名称与说明 | 处理内容 | 条数 | YAML 订阅地址 |
 | --- | --- | --- | --- |
@@ -75,6 +75,7 @@ rule-providers:
 | [闲鱼去广告](plugin/Xianyu/README.md) | 开屏、首页弹窗、信息流和搜索推广 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xianyu/Xianyu.plugin.yaml` |
 | [小红书去广告](plugin/Xiaohongshu/README.md) | 开屏、发现页、搜索推广和广告素材 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/Xiaohongshu.plugin.yaml` |
 | [YouTube 去广告](plugin/YouTube/README.md) | 广告上报、插播接口、播放器广告位和信息流推广 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/YouTube/YouTube.plugin.yaml` |
+| [企业应用内容检查](plugin/EnterpriseGuard/README.md) | 自有应用 JSON 提交与下载清单检查，使用示例地址 | 2 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/EnterpriseGuard/EnterpriseGuard.plugin.yaml` |
 | [知乎去广告](plugin/Zhihu/README.md) | 开屏、首页推荐、回答列表和评论区广告 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Zhihu/Zhihu.plugin.yaml` |
 
 ## 维护与校验

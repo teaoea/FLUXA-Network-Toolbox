@@ -1446,8 +1446,10 @@ def validate_plugin_dir(
 
     mitm = doc.get("mitm")
     mitm_hosts: list[str] = []
-    if not isinstance(mitm, dict):
-        errors.append(f"{plugin_file}: 缺少 mitm 段")
+    if "mitm" not in doc:
+        pass  # 纯 HTTP 插件无需申请解密范围。下方逐条核对 HTTPS。
+    elif not isinstance(mitm, dict):
+        errors.append(f"{plugin_file}: 非法 mitm 段")
     else:
         if mitm.get("skip-server-cert-verify") is True:
             errors.append(f"{plugin_file}: 插件禁止设置 mitm.skip-server-cert-verify: true")
@@ -1529,7 +1531,7 @@ def validate_plugin_dir(
                     try:
                         pu = parse_url_pattern(u, rctx)
                         parsed_urls.append(pu)
-                        if pu.scheme == "https" and mitm_hosts and not mitm_host_matches(mitm_hosts, pu.host):
+                        if pu.scheme == "https" and not mitm_host_matches(mitm_hosts, pu.host):
                             errors.append(f"{rctx}: HTTPS 规则域名 {pu.host!r} 未包含在 mitm.hosts 中")
                     except ValueError as exc:
                         errors.append(str(exc))

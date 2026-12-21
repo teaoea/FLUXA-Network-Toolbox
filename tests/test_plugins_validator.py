@@ -134,6 +134,37 @@ class ValidatePluginsTests(unittest.TestCase):
             errs, _ = vp.validate_plugin_dir(pdir)
             self.assertTrue(any("未包含在 mitm.hosts 中" in e for e in errs))
 
+            # 省略声明的纯 HTTP 插件不能借此覆盖 HTTPS。
+            config = pdir / "Uncovered.plugin.yaml"
+            body = config.read_text().replace("mitm:\n  enabled: true\n  hosts:\n    - api.example.com\n", "")
+            config.write_text(body)
+            errs, _ = vp.validate_plugin_dir(pdir)
+            self.assertTrue(any("未包含在 mitm.hosts 中" in e for e in errs))
+            config.write_text(body.replace("https://", "http://"))
+            errs, _ = vp.validate_plugin_dir(pdir)
+            self.assertFalse(any("mitm" in e for e in errs), errs)
+
+    def test_enterprise_guard_decisions(self) -> None:
+        plugin = ROOT / "plugin" / "EnterpriseGuard"
+        url = "http://workspace.example.test/"
+        warning = vp._run_js_script(plugin / "submit.js", {
+            "url": url + "open", "input_json": '{"target":"https://login-lookalike.example.test/"}',
+        }, "request")["response"]
+        self.assertEqual(warning["status"], 403)
+        self.assertIn("疑似钓鱼", warning["body"])
+        for payload in ('{"text":"项目甲"}', 'not-json'):
+            decision = vp._run_js_script(plugin / "submit.js", {
+                "url": url + "upload", "input_json": payload,
+                "controls": {"input": {"机密分类标记": ["项目甲"]}},
+            }, "request")["response"]
+            self.assertEqual(decision["status"], 403)
+            self.assertNotIn("项目甲", decision["body"])
+        blocked = vp._run_js_script(plugin / "download.js", {
+            "url": url + "download", "input_json": '{"verdict":"malicious","id":"bad"}',
+        }, "response")
+        self.assertEqual(blocked["status"], 403)
+        self.assertNotIn("bad", blocked["body"])
+
     def test_rewrite_fields_are_action_specific(self) -> None:
         for rule, valid in [
             ({"action": "respond", "response": {"body": {"text": "ok"}}}, True),

@@ -1,0 +1,33 @@
+# name: 企业应用内容检查
+# description: 在企业自有应用的文本上传、AI、导航、API 与下载清单接口执行内容策略。仅用于已隔离的应用网关。
+# version: 1.0.0
+
+fluxa:
+  - type: input
+    name: 机密分类标记
+    description: 文本上传或 AI 提交包含任一标记时拒绝。留空仍检查内置分类。
+    placeholder: 例如项目分类代号
+    default: []
+
+rewrites:
+  - name: 提交前检查
+    description: 对企业应用的专用 JSON 提交接口按正文判定
+    url:
+      - http://workspace.example.test/upload
+      - http://workspace.example.test/ai
+      - http://workspace.example.test/open
+      - http://workspace.example.test/api
+    phase: request
+    when:
+      method: POST
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/EnterpriseGuard/submit.js
+  - name: 下载清单检查
+    description: 仅放行企业扫描服务明确标为安全的下载清单
+    url: http://workspace.example.test/download
+    phase: response
+    when:
+      method: GET
+      status: 200
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/EnterpriseGuard/download.js

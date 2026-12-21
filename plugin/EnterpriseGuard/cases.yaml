@@ -1,0 +1,98 @@
+should_match:
+  - url: http://workspace.example.test/upload
+    method: POST
+    phase: request
+    rule: 提交前检查
+    action: script
+  - url: http://workspace.example.test/download
+    method: GET
+    phase: response
+    status: 200
+    rule: 下载清单检查
+    action: script
+
+should_not_match:
+  - url: http://workspace.example.test/upload
+    method: GET
+    phase: request
+  - url: http://workspace.example.test/home
+    method: POST
+    phase: request
+  - url: http://other.example.test/upload
+    method: POST
+    phase: request
+
+script_cases:
+  - url: http://workspace.example.test/upload
+    phase: request
+    method: POST
+    input_json: '{"text": "公开资料"}'
+    expect_output_empty: true
+  - url: http://workspace.example.test/upload
+    phase: request
+    method: POST
+    input_json: '{"text": "企业机密"}'
+    expect_response_status: 403
+  - url: http://workspace.example.test/upload
+    phase: request
+    method: POST
+    input_json: '{"text": "[Confidential]"}'
+    expect_response_status: 403
+  - url: http://workspace.example.test/upload
+    phase: request
+    method: POST
+    input_json: '{"text": "公开资料", "extra": "x"}'
+    expect_response_status: 403
+  - url: http://workspace.example.test/ai
+    phase: request
+    method: POST
+    input_json: '{"text": "普通问题"}'
+    expect_output_empty: true
+  - url: http://workspace.example.test/ai
+    phase: request
+    method: POST
+    input_json: '{"text": "test@example.test"}'
+    expect_response_status: 403
+  - url: http://workspace.example.test/open
+    phase: request
+    method: POST
+    input_json: '{"target": "https://login-lookalike.example.test/"}'
+    expect_response_status: 403
+  - url: http://workspace.example.test/open
+    phase: request
+    method: POST
+    input_json: '{"target": "https://blocked.example.test/"}'
+    expect_response_status: 403
+  - url: http://workspace.example.test/open
+    phase: request
+    method: POST
+    input_json: '{"target": "https://docs.example.test/news"}'
+    expect_output_empty: true
+  - url: http://workspace.example.test/api
+    phase: request
+    method: POST
+    input_json: '{"operation": "list", "limit": 100}'
+    expect_output_empty: true
+  - url: http://workspace.example.test/api
+    phase: request
+    method: POST
+    input_json: '{"operation": "list", "limit": 101}'
+    expect_response_status: 403
+  - url: http://workspace.example.test/download
+    phase: response
+    method: GET
+    status: 200
+    input_json: '{"verdict": "malicious", "id": "abc"}'
+    expected_json: '{"error":"download_denied"}'
+  - url: http://workspace.example.test/download
+    phase: response
+    method: GET
+    status: 200
+    input_json: '{"verdict": "unknown", "id": "abc"}'
+    expected_json: '{"error":"download_denied"}'
+  - url: http://workspace.example.test/download
+    phase: response
+    method: GET
+    status: 200
+    input_json: '{"verdict": "clean", "id": "abc"}'
+    expect_output_empty: true
