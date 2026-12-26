@@ -57,3 +57,14 @@ script_cases:
     method: GET
     expect_response_status: 200
     expect_response_media: video/mp4
+  - name: 多关键词命中普通内容并保留大整数和未知字段
+    phase: response
+    url: https://interface.music.163.com/api/homepage/block/page
+    method: POST
+    status: 200
+    content-type: application/json
+    controls:
+      input:
+        屏蔽关键词: ["无关词， demo , 其他词"]
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":200,"data":{"blocks":[{"blockCode":"HOMEPAGE_BANNER","extInfo":{"banners":[{"bannerId":"1","bannerBizType":"NEW_SONG"},{"title":"DEmo 投放"}]}},{"blockCode":"HOMEPAGE_BLOCK_PLAYLIST_RCMD","creatives":[{"id":1}]}]},"stable":true}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":200,"data":{"blocks":[{"blockCode":"HOMEPAGE_BANNER","extInfo":{"banners":[{"bannerId":"1","bannerBizType":"NEW_SONG"}]}},{"blockCode":"HOMEPAGE_BLOCK_PLAYLIST_RCMD","creatives":[{"id":1}]}]},"stable":true}'
