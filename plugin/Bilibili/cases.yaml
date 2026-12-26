@@ -63,7 +63,65 @@ should_match:
     rule: 哔哩哔哩去广告
     action: script
 
+  - url: https://app.bilibili.com:443/fluxa/tabs
+    method: GET
+    phase: request
+    rule: 首页标签管理页
+    action: script
+  - url: https://app.bilibili.com/fluxa/tabs
+    method: POST
+    phase: request
+    rule: 首页标签设置
+    action: script
+  - url: https://app.bilibili.com/x/v2/splash/brand/list
+    method: GET
+    phase: request
+    rule: 哔哩哔哩请求处理
+    action: script
+  - url: https://app.biliapi.net:443/bilibili.app.view.v1.View/PlayerRelates
+    method: POST
+    phase: request
+    rule: 哔哩哔哩请求处理
+    action: script
+  - url: https://app.biliapi.net:443/x/resource/show/tab/v2?mobi_app=iphone
+    method: GET
+    phase: response
+    status: 200
+    rule: 哔哩哔哩去广告
+    action: script
+
 should_not_match:
+  - url: https://app.bilibili.com/fluxa/tabs/extra
+    method: GET
+    phase: request
+  - url: https://app.bilibili.com/x/v2/search/suggest?next=/x/v2/search/default
+    method: GET
+    phase: response
+    status: 200
+  - url: https://app.biliapi.net/x/v2/feed/index
+    method: GET
+    phase: response
+    status: 503
+  - url: https://app.bilibili.com.example.org/x/v2/feed/index
+    method: GET
+    phase: response
+    status: 200
+  - url: https://grpc.biliapi.net/bilibili.app.playerunite.v1.Player/PlayViewUnite
+    method: POST
+    phase: response
+    status: 200
+  - url: https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmSegMobile
+    method: POST
+    phase: response
+    status: 200
+  - url: https://grpc.biliapi.net/bilibili.app.view.v1.View/Like
+    method: POST
+    phase: response
+    status: 200
+  - url: https://app.biliapi.net/bilibili.app.view.v1.View/View/extra
+    method: POST
+    phase: response
+    status: 200
   - url: https://passport.bilibili.com/x/passport-login/web/login
     method: POST
     phase: request
@@ -78,8 +136,8 @@ script_cases:
     method: GET
     status: 200
     content-type: application/json
-    input_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[{"id":1,"thumb":"x"}],"show":[{"id":2}],"event_list":[{"id":3}],"max_time":120}}'
-    expected_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[],"keep_ids":[],"max_time":0}}'
+    input_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[{"id":1,"thumb":"x"}],"show":[{"id":2}],"event_list":[{"id":3}],"keep_ids":[1,2],"max_time":120,"startup":true}}'
+    expected_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[],"keep_ids":[],"max_time":0,"startup":true}}'
   - name: 推荐流过滤明确广告卡片与横幅广告子项并保留大整数精度
     url: https://app.bilibili.com/x/v2/feed/index
     method: GET
@@ -142,16 +200,16 @@ script_cases:
         隐藏搜索热搜与推荐: true
     input_json: '{"code":0,"data":{"list":[{"keyword":"热搜1"}],"top_list":[{"keyword":"置顶热搜"}]}}'
     expected_json: '{"code":0,"data":{"list":[],"top_list":[]}}'
-  - name: 开启隐藏搜索热搜与推荐开关后清空默认搜索词接口
+  - name: 独立清空搜索框默认词并保留响应中的其他字段
     url: https://app.bilibili.com/x/v2/search/defaultwords
     method: GET
     status: 200
     content-type: application/json
     controls:
       switch:
-        隐藏搜索热搜与推荐: true
-    input_json: '{"code":0,"data":{"show_name":"大家都在搜","name":"热词"}}'
-    expected_json: '{"code":0,"message":"0","ttl":1,"data":{}}'
+        隐藏搜索热搜与推荐: false
+    input_json: '{"code":0,"data":{"show_name":"大家都在搜","name":"热词","history":[1]}}'
+    expected_json: '{"code":0,"data":{"show_name":"","name":"","history":[1]}}'
   - name: 推荐流按屏蔽关键词控件过滤命中标题或 UP 主的卡片
     url: https://app.bilibili.com/x/v2/feed/index
     method: GET
@@ -162,14 +220,14 @@ script_cases:
         屏蔽关键词: ["带货"]
     input_json: '{"code":0,"data":{"items":[{"id":1,"title":"科普视频","args":{"up_name":"普通UP"}},{"id":2,"title":"好物带货专场","args":{"up_name":"某主播"}}]}}'
     expected_json: '{"code":0,"data":{"items":[{"id":1,"title":"科普视频","args":{"up_name":"普通UP"}}]}}'
-  - name: 关闭评论区顶部广告开关时原样保留评论区响应
+  - name: 关闭去广告总开关时原样保留评论区响应
     url: https://api.bilibili.com/x/v2/reply/wbi/main?oid=170001
     method: GET
     status: 200
     content-type: application/json
     controls:
       switch:
-        移除评论区顶部广告: false
+        去广告: false
     input_json: '{"code":0,"data":{"top":{"ad":{"id":9},"upper":{"rpid":1}},"replies":[{"rpid":10}]}}'
     expect_output_empty: true
   - name: 视频详情页 ViewUnite gRPC（application/grpc+proto）移除字段 7 横幅并过滤简介 Tab 推荐广告卡且保留评论 Tab
@@ -193,3 +251,272 @@ script_cases:
     content-type: application/grpc+proto
     input_body_base64: AAAAAAgKAggBCgIIBQ==
     expect_body_base64: AAAAAAQKAggB
+
+  - name: 去广告开关开启时本地返回空开屏
+    url: https://app.bilibili.com/x/v2/splash/event/list2
+    method: GET
+    phase: request
+    expect_response_status: 200
+    expect_response_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[],"keep_ids":[],"max_time":0}}'
+  - name: 品牌开屏单独返回三个列表
+    url: https://app.biliapi.net:443/x/v2/splash/brand/list
+    method: GET
+    phase: request
+    expect_response_status: 200
+    expect_response_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[]}}'
+  - name: 关闭去广告不拦截开屏
+    url: https://app.bilibili.com/x/v2/splash/show
+    method: GET
+    phase: request
+    controls:
+      switch:
+        去广告: false
+    expect_output_empty: true
+  - name: 标题按字面和大小写过滤并精确区分超长 UID 和视频 ID
+    url: https://app.biliapi.net:443/x/v2/feed/index/story?source=/x/v2/splash/list
+    method: GET
+    controls:
+      input:
+        标题关键词屏蔽: ["hello，带货", "a.*b"]
+        屏蔽 UP 主 UID: ["000123；1234567890123456789"]
+    input_json: '{"code":0,"data":{"items":[{"title":"HELLO world"},{"title":"带货"},{"title":"a.*b"},{"args":{"up_id":123}},{"author":{"mid":"123"}},{"owner":{"mid":1234567890123456789}},{"title":"axxxb","id":123,"args":{"up_name":"带货","up_id":1234567890123456788}},null,{}]}}'
+    expected_json: '{"code":0,"data":{"items":[{"title":"axxxb","id":123,"args":{"up_name":"带货","up_id":1234567890123456788}},null,{}]}}'
+  - name: 关闭去广告仍按类型隐藏直播游戏和会员购
+    url: https://app.bilibili.com/x/v2/feed/index
+    method: GET
+    controls:
+      switch:
+        去广告: false
+        屏蔽直播内容: true
+        隐藏游戏推广: true
+        隐藏会员购入口: true
+    input_json: '{"code":0,"data":{"items":[{"card_goto":"live_rcmd"},{"goto":"live"},{"uri":"bilibili://live/13"},{"uri":"https://live.bilibili.com:443/13"},{"card_goto":"game"},{"rcmd_reason_style":{"text":"会员购"}},{"desc_button":{"text":"会员购"}},{"card_goto":"mall"},{"uri":"bilibili://mall/detail/12"},{"uri":"https://live.bilibili.com.example.org/1"},{"title":"直播回放"},{"is_ad":1},{"card_type":"banner_v8","card_goto":"banner","banner_item":[{"type":"ad"}]}]}}'
+    expected_json: '{"code":0,"data":{"items":[{"uri":"https://live.bilibili.com.example.org/1"},{"title":"直播回放"},{"is_ad":1},{"card_type":"banner_v8","card_goto":"banner","banner_item":[{"type":"ad"}]}]}}'
+  - name: 默认保留直播游戏和会员购
+    url: https://app.bilibili.com/x/v2/feed/index
+    method: GET
+    input_json: '{"code":0,"data":{"items":[{"card_goto":"live"},{"card_goto":"game"},{"card_goto":"mall"}]}}'
+    expect_output_empty: true
+  - name: 视频详情保留当前视频和相关推荐中未命中的视频
+    url: https://app.biliapi.net/x/v2/view/page
+    method: GET
+    controls:
+      switch:
+        屏蔽直播内容: true
+      input:
+        标题关键词屏蔽: ["测评"]
+        屏蔽 UP 主 UID: ["555"]
+    input_json: '{"code":0,"data":{"title":"测评","owner":{"mid":555},"relates":[{"goto":"live"},{"owner":{"mid":555}},{"title":"新品测评"},{"title":"保留"}]}}'
+    expected_json: '{"code":0,"data":{"title":"测评","owner":{"mid":555},"relates":[{"title":"保留"}]}}'
+  - name: 导航按开关精简并重排位置
+    url: https://app.bilibili.com:443/x/resource/show/tab
+    method: GET
+    controls:
+      switch:
+        隐藏游戏推广: true
+        隐藏发布入口: true
+        隐藏会员购入口: true
+    input_json: '{"code":0,"data":{"tab":[{"tab_id":"a","name":"推荐"}],"top":[{"name":"游戏中心"},{"name":"消息","pos":2}],"bottom":[{"name":"首页","pos":1},{"name":"发布"},{"tab_id":"会员购Bottom"},{"name":"我的","pos":4}]}}'
+    expected_json: '{"code":0,"data":{"tab":[{"tab_id":"a","name":"推荐"}],"top":[{"name":"消息","pos":1}],"bottom":[{"name":"首页","pos":1},{"name":"我的","pos":2}]}}'
+  - name: 我的页面只清理会员推广保留身份和服务
+    url: https://app.biliapi.net:443/x/v2/account/mine/ipad
+    method: GET
+    input_json: '{"code":0,"data":{"vip_section":{},"vip":{"due_date":999},"sections_v2":[{"modular_vip_section":{},"items":[{"title":"开通会员","uri":"bilibili://vip"},{"title":"我的大会员","button":{"text":"会员中心"}},{"title":"历史"},{"title":"开通会员","uri":"bilibili://other"}]}],"other":{"vip_section":{}}}}'
+    expected_json: '{"code":0,"data":{"vip":{"due_date":999},"sections_v2":[{"items":[{"title":"历史"},{"title":"开通会员","uri":"bilibili://other"}]}],"other":{"vip_section":{}}}}'
+  - name: 关闭去广告保留会员推广
+    url: https://app.bilibili.com/x/v2/account/mine
+    method: GET
+    controls:
+      switch:
+        去广告: false
+    input_json: '{"code":0,"data":{"vip_section":{"title":"开通会员"}}}'
+    expect_output_empty: true
+  - name: 发现页保留客户端未知模块
+    url: https://app.biliapi.net:443/x/v2/search/square
+    method: GET
+    controls:
+      switch:
+        隐藏搜索热搜与推荐: true
+    input_json: '{"code":0,"data":[{"type":"recommend"},{"type":"future"},{"type":"history"},null]}'
+    expected_json: '{"code":0,"data":[{"type":"future"},{"type":"history"},null]}'
+  - name: 搜索热榜和搜索框预填词分别控制
+    url: https://app.biliapi.net:443/x/v2/search/default
+    method: GET
+    controls:
+      switch:
+        隐藏搜索热搜与推荐: true
+        清空搜索框默认词: false
+    input_json: '{"code":0,"data":{"show_name":"预填词","value":"原值"}}'
+    expect_output_empty: true
+  - name: 首页标签管理页在本地响应
+    url: https://app.bilibili.com/fluxa/tabs
+    method: GET
+    phase: request
+    expect_response_status: 200
+  - name: 拒绝非管理页来源的设置写入
+    url: https://app.bilibili.com/fluxa/tabs
+    method: POST
+    phase: request
+    input_body: '{"action":"reset"}'
+    expect_response_status: 403
+  - name: 标签设置可在未收集导航时读取
+    url: https://app.bilibili.com/fluxa/tabs
+    method: POST
+    phase: request
+    request-headers:
+      Origin: https://app.bilibili.com
+      X-Fluxa-Tabs: "1"
+    input_body: '{"action":"read"}'
+    expect_response_status: 200
+    expect_response_json: '{"message":"","state":{"catalog":[],"current":[],"selected":null}}'
+  - name: 旧版详情在大整数临界值附近精确识别标题作者直播和广告
+    url: https://app.bilibili.com/bilibili.app.view.v1.View/View
+    method: POST
+    status: 200
+    content-type: application/grpc
+    controls:
+      switch:
+        屏蔽直播内容: true
+      input:
+        标题关键词屏蔽: ["带货，a.*b"]
+        屏蔽 UP 主 UID: ["1234567890123456789"]
+    input_body_base64: AAAAAIzyAQJhZPoBAmFkygICYWSCAwJhZFIQGgJvayIKCJWCpu/HnoSREVIMGgbluKbotKciAggAUgoaBGEuKmIiAggAUgY6BGxpdmVSE0oRYmlsaWJpbGk6Ly9saXZlLzFSBeIBAmFkUgRaAmFkUhMaBWF4eHhiIgoIlIKm78eehJERUgSABecHqgYEa2VlcA==
+    expect_body_base64: AAAAACJSExoFYXh4eGIiCgiUgqbvx56EkRFSBIAF5weqBgRrZWVw
+  - name: 播放器下拉在大整数临界值附近精确识别标题作者直播和广告
+    url: https://app.biliapi.net:443/bilibili.app.view.v1.View/PlayerRelates
+    method: POST
+    status: 200
+    content-type: application/grpc
+    controls:
+      switch:
+        屏蔽直播内容: true
+      input:
+        标题关键词屏蔽: ["带货，a.*b"]
+        屏蔽 UP 主 UID: ["1234567890123456789"]
+    input_body_base64: AAAAAHgKEBoCb2siCgiVgqbvx56EkREKDBoG5bim6LSnIgIIAAoKGgRhLipiIgIIAAoGOgRsaXZlChNKEWJpbGliaWxpOi8vbGl2ZS8xCgXiAQJhZAoEWgJhZAoTGgVheHh4YiIKCJSCpu/HnoSREQoEgAXnB6oGBGtlZXA=
+    expect_body_base64: AAAAACIKExoFYXh4eGIiCgiUgqbvx56EkREKBIAF5weqBgRrZWVw
+  - name: 旧版相关推荐在大整数临界值附近精确识别标题作者直播和广告
+    url: https://grpc.biliapi.net/bilibili.app.view.v1.View/RelatesFeed
+    method: POST
+    status: 200
+    content-type: application/grpc
+    controls:
+      switch:
+        屏蔽直播内容: true
+      input:
+        标题关键词屏蔽: ["带货，a.*b"]
+        屏蔽 UP 主 UID: ["1234567890123456789"]
+    input_body_base64: AAAAAHgKEBoCb2siCgiVgqbvx56EkREKDBoG5bim6LSnIgIIAAoKGgRhLipiIgIIAAoGOgRsaXZlChNKEWJpbGliaWxpOi8vbGl2ZS8xCgXiAQJhZAoEWgJhZAoTGgVheHh4YiIKCJSCpu/HnoSREQoEgAXnB6oGBGtlZXA=
+    expect_body_base64: AAAAACIKExoFYXh4eGIiCgiUgqbvx56EkREKBIAF5weqBgRrZWVw
+  - name: 连续播放在大整数临界值附近精确识别标题作者直播和广告
+    url: https://app.bilibili.com/bilibili.app.view.v1.View/ContinuousPlay
+    method: POST
+    status: 200
+    content-type: application/grpc
+    controls:
+      switch:
+        屏蔽直播内容: true
+      input:
+        标题关键词屏蔽: ["带货，a.*b"]
+        屏蔽 UP 主 UID: ["1234567890123456789"]
+    input_body_base64: AAAAAHgKEBoCb2siCgiVgqbvx56EkREKDBoG5bim6LSnIgIIAAoKGgRhLipiIgIIAAoGOgRsaXZlChNKEWJpbGliaWxpOi8vbGl2ZS8xCgXiAQJhZAoEWgJhZAoTGgVheHh4YiIKCJSCpu/HnoSREQoEgAXnB6oGBGtlZXA=
+    expect_body_base64: AAAAACIKExoFYXh4eGIiCgiUgqbvx56EkREKBIAF5weqBgRrZWVw
+  - name: 统一详情在大整数临界值附近精确识别标题作者直播和广告
+    url: https://app.biliapi.net:443/bilibili.app.viewunite.v1.View/View
+    method: POST
+    status: 200
+    content-type: application/grpc
+    controls:
+      switch:
+        屏蔽直播内容: true
+      input:
+        标题关键词屏蔽: ["带货，a.*b"]
+        屏蔽 UP 主 UID: ["1234567890123456789"]
+    input_body_base64: AAAAAIU6AmFkKngKdhJ0EnKyAW8KFAgBYhAKAm9rWgpglYKm78eehJERChAIAWIMCgbluKbotKdaAmAACg4IAWIKCgRhLipiWgJgAAoCCAYKBjoEbGl2ZQoEWgJhZAoEMgJjbQoXCAFiEwoFYXh4eGJaCmCUgqbvx56EkREKBIAF5weqBgRrZWVw
+    expect_body_base64: AAAAADEqKAomEiQSIrIBHwoXCAFiEwoFYXh4eGJaCmCUgqbvx56EkREKBIAF5weqBgRrZWVw
+  - name: 统一翻页在大整数临界值附近精确识别标题作者直播和广告
+    url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
+    method: POST
+    status: 200
+    content-type: application/grpc
+    controls:
+      switch:
+        屏蔽直播内容: true
+      input:
+        标题关键词屏蔽: ["带货，a.*b"]
+        屏蔽 UP 主 UID: ["1234567890123456789"]
+    input_body_base64: AAAAAHYKFAgBYhAKAm9rWgpglYKm78eehJERChAIAWIMCgbluKbotKdaAmAACg4IAWIKCgRhLipiWgJgAAoCCAYKBjoEbGl2ZQoEWgJhZAoEMgJjbQoXCAFiEwoFYXh4eGJaCmCUgqbvx56EkREKBIAF5weqBgRrZWVw
+    expect_body_base64: AAAAACYKFwgBYhMKBWF4eHhiWgpglIKm78eehJERCgSABecHqgYEa2VlcA==
+  - name: 客户端只清除关注弹幕指令
+    url: https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+    method: POST
+    status: 200
+    content-type: application/grpc
+    input_body_base64: AAAAACOqBgRrZWVwsgEJIgcjT1RIRVIjsgENIgsjQVRURU5USU9OIw==
+    expect_body_base64: AAAAABOqBgRrZWVwsgEJIgcjT1RIRVIj
+  - name: 网页只清除关注弹幕指令
+    url: https://api.bilibili.com:443/x/v2/dm/web/view
+    method: GET
+    status: 200
+    content-type: application/x-protobuf
+    input_body_base64: qgYEa2VlcEoJIgcjT1RIRVIjSg0iCyNBVFRFTlRJT04j
+    expect_body_base64: qgYEa2VlcEoJIgcjT1RIRVIj
+  - name: 移除旧版关注与三连卡保留章节
+    url: https://grpc.biliapi.net/bilibili.app.view.v1.View/ViewProgress
+    method: POST
+    status: 200
+    content-type: application/grpc
+    input_body_base64: AAAAACgKJgoGZm9sbG93qgYEa2VlcBINIgsjQVRURU5USU9OIyoGdHJpcGxl
+    expect_body_base64: AAAAAAkKB6oGBGtlZXA=
+  - name: 移除统一版引导保留其他互动
+    url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/ViewProgress
+    method: POST
+    status: 200
+    content-type: application/grpc
+    input_body_base64: AAAAABAKDhoFZ3VpZGWqBgRrZWVw
+    expect_body_base64: AAAAAAkKB6oGBGtlZXA=
+  - name: 关闭引导清理保留关注指令
+    url: https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+    method: POST
+    status: 200
+    content-type: application/grpc
+    controls:
+      switch:
+        移除三连与关注浮层: false
+    input_body_base64: AAAAABCyAQ0iCyNBVFRFTlRJT04j
+    expect_output_empty: true
+  - name: 关闭总开关时保留视频详情广告
+    url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
+    method: POST
+    status: 200
+    content-type: application/grpc
+    controls:
+      switch:
+        去广告: false
+    input_body_base64: AAAAAAs6AmFkqgYEa2VlcA==
+    expect_output_empty: true
+  - name: 服务端仍返回压缩帧时处理明确广告类型
+    url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
+    method: POST
+    status: 200
+    content-type: application/grpc
+    response-headers:
+      grpc-encoding: gzip
+    input_body_base64: AQAAAB8fiwgAAAAAAAL/42LiYF3FxpKdmloAAMPLU1QLAAAA
+    expect_body_base64: AAAAAAeqBgRrZWVw
+  - name: gRPC 错误响应保持原样
+    url: https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
+    method: POST
+    status: 200
+    content-type: application/grpc
+    response-headers:
+      grpc-status: "13"
+    input_body_base64: AAAAAAs6AmFkqgYEa2VlcA==
+    expect_output_empty: true
+  - name: 默认搜索词保留其他元数据
+    url: https://grpc.biliapi.net/bilibili.app.interface.v1.Search/DefaultWords
+    method: POST
+    status: 200
+    content-type: application/grpc
+    input_body_base64: AAAAAAwaA2hvdKoGBGtlZXA=
+    expect_body_base64: AAAAABYaASCqBgRrZWVwEgAiADoAQgBKACgB

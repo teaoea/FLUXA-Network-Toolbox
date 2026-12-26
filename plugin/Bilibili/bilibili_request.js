@@ -1,0 +1,31 @@
+/** @type {FluxaRequestHandler} */
+(input) => {
+  const ads = $fluxa.switch.name("去广告") ?? true;
+  const path = input.url.split(/[?#]/, 1)[0];
+  if (path.includes("/x/v2/splash/")) {
+    if (!ads || input.method !== "GET") return {};
+    const data = { list: [], show: [], event_list: [] };
+    if (!path.endsWith("/brand/list")) Object.assign(data, { keep_ids: [], max_time: 0 });
+    return {
+      response: {
+        status: 200,
+        headers: [
+          { name: "Content-Type", value: "application/json; charset=utf-8" },
+          { name: "Cache-Control", value: "no-store" },
+        ],
+        body: JSON.stringify({ code: 0, message: "0", ttl: 1, data }),
+      },
+    };
+  }
+
+  // 只协商服务端响应的帧编码，保持请求正文及其 grpc-encoding 原样。
+  if (input.method !== "POST" || !input.headers.some(h =>
+    h.name.toLowerCase() === "content-type" && /^application\/grpc(?:\+proto)?(?:;|$)/i.test(h.value))) return {};
+  if (!ads && !$fluxa.switch.name("屏蔽直播内容") &&
+      !["标题关键词屏蔽", "屏蔽 UP 主 UID", "屏蔽关键词"].some(k => $fluxa.input.name(k)?.length)) return {};
+  const accept = "grpc-accept-encoding";
+  const current = input.headers.find(h => h.name.toLowerCase() === accept);
+  if (!current) return { headers: [...input.headers, {name: accept, value: "identity"}] };
+  if (current.value === "identity") return {};
+  return { headers: input.headers.map(h => h.name.toLowerCase() === accept ? { name: h.name, value: "identity" } : h) };
+}

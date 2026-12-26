@@ -1,29 +1,67 @@
 # name: 哔哩哔哩去广告
-# description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告、视频详情页横幅与相关推荐广告（统一处理 JSON 与 gRPC）、评论区广告，支持隐藏搜索热搜与关键词屏蔽
-# version: 1.5.0
+# description: 集中去广告，按标题、UP 主和内容类型过滤推荐。启用后访问 https://app.bilibili.com/fluxa/tabs 自选、排序、预览或添加首页标签。
+# homepage: https://app.bilibili.com/fluxa/tabs
+# version: 2.0.0
 # license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: switch
-    name: 移除首页横幅广告
-    description: 过滤首页推荐流顶部轮播横幅中的广告项
+    name: 去广告
+    description: 统一处理开屏、首页卡片与横幅、视频详情与相关推荐、评论区和我的页面推广
     default: true
 
+  - type: input
+    name: 标题关键词屏蔽
+    description: 仅匹配首页和视频相关推荐的标题，忽略大小写，可用中英文逗号分隔
+    placeholder: 输入标题关键词
+    default: []
+
+  - type: input
+    name: 屏蔽 UP 主 UID
+    description: 按 UP 主数字 UID 精确过滤推荐，可用空格或逗号分隔
+    placeholder: 输入数字 UID
+    default: []
+
+  - type: input
+    name: 屏蔽关键词
+    description: 同时匹配标题与 UP 主名称，沿用原有名单
+    placeholder: 输入标题或 UP 主关键词
+    default: []
+
   - type: switch
-    name: 移除评论区顶部广告
-    description: 清理评论区置顶商业推广与广告
+    name: 屏蔽直播内容
+    description: 隐藏首页与相关推荐里的直播卡片，保留主动进入直播间的能力
+    default: false
+
+  - type: switch
+    name: 隐藏游戏推广
+    description: 隐藏首页游戏推荐和游戏中心入口
+    default: false
+
+  - type: switch
+    name: 隐藏会员购入口
+    description: 隐藏会员购推荐和导航入口
+    default: false
+
+  - type: switch
+    name: 隐藏发布入口
+    description: 隐藏导航栏的发布入口
+    default: false
+
+  - type: switch
+    name: 清空搜索框默认词
+    description: 清空搜索框预填词，保留搜索历史、输入联想和结果
     default: true
 
   - type: switch
     name: 隐藏搜索热搜与推荐
-    description: 清空搜索发现页的热搜榜单与运营推荐内容
+    description: 隐藏热搜榜单和搜索发现中的推荐模块
     default: false
 
-  - type: input
-    name: 屏蔽关键词
-    description: 隐藏首页推荐流中标题或 UP 主命中关键词的视频卡片
-    placeholder: 输入标题或 UP 主关键词
-    default: []
+  - type: switch
+    name: 移除三连与关注浮层
+    description: 清理播放进度与弹幕元数据中的三连和关注引导
+    default: true
 
 mitm:
   enabled: true
@@ -33,34 +71,226 @@ mitm:
     - grpc.biliapi.net
     - api.bilibili.com
 
+permissions:
+  http:
+    max-requests: 2
+    timeout-ms: 3000
+
 rewrites:
-  - name: 哔哩哔哩去广告
-    description: 统一处理开屏、首页推荐流、视频详情页（JSON 与 gRPC）、评论区广告及可选搜索热搜隐藏，支持关键词屏蔽
+  - name: 首页标签管理页
+    description: 在浏览器访问 https://app.bilibili.com/fluxa/tabs 管理首页标签
     url:
-      - '^https://app.bilibili.com/x/v2/splash/(?:list|show|event/list2|brand/list)$'
-      - '^https://app.bilibili.com:443/x/v2/splash/(?:list|show|event/list2|brand/list)$'
-      - '^https://app.biliapi.net/x/v2/splash/(?:list|show|event/list2|brand/list)$'
-      - '^https://app.biliapi.net:443/x/v2/splash/(?:list|show|event/list2|brand/list)$'
-      - '^https://app.bilibili.com/x/v2/feed/index(?:/story)?$'
-      - '^https://app.bilibili.com:443/x/v2/feed/index(?:/story)?$'
-      - '^https://app.biliapi.net/x/v2/feed/index(?:/story)?$'
-      - '^https://app.biliapi.net:443/x/v2/feed/index(?:/story)?$'
-      - '^https://app.bilibili.com/x/v2/view(?:/page)?$'
-      - '^https://app.bilibili.com:443/x/v2/view(?:/page)?$'
-      - '^https://app.biliapi.net/x/v2/view(?:/page)?$'
-      - '^https://app.biliapi.net:443/x/v2/view(?:/page)?$'
-      - '^https://api.bilibili.com/x/v2/reply/(?:wbi/)?main$'
-      - '^https://api.bilibili.com:443/x/v2/reply/(?:wbi/)?main$'
+      - https://app.bilibili.com/fluxa/tabs
+      - https://app.bilibili.com:443/fluxa/tabs
+    phase: request
+    when:
+      method: GET
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_tabs.js
+
+  - name: 首页标签设置
+    description: 本地保存选择，手动刷新时匿名获取公开分区
+    url:
+      - https://app.bilibili.com/fluxa/tabs
+      - https://app.bilibili.com:443/fluxa/tabs
+    phase: request
+    when:
+      method: POST
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
+
+  - name: 哔哩哔哩请求处理
+    description: 去广告开启时本地返回空开屏，过滤视频推荐时协商未压缩的 gRPC 消息
+    url:
+      - https://app.bilibili.com/x/v2/splash/list
+      - https://app.bilibili.com:443/x/v2/splash/list
+      - https://app.biliapi.net/x/v2/splash/list
+      - https://app.biliapi.net:443/x/v2/splash/list
+      - https://app.bilibili.com/x/v2/splash/show
+      - https://app.bilibili.com:443/x/v2/splash/show
+      - https://app.biliapi.net/x/v2/splash/show
+      - https://app.biliapi.net:443/x/v2/splash/show
+      - https://app.bilibili.com/x/v2/splash/event/list2
+      - https://app.bilibili.com:443/x/v2/splash/event/list2
+      - https://app.biliapi.net/x/v2/splash/event/list2
+      - https://app.biliapi.net:443/x/v2/splash/event/list2
+      - https://app.bilibili.com/x/v2/splash/brand/list
+      - https://app.bilibili.com:443/x/v2/splash/brand/list
+      - https://app.biliapi.net/x/v2/splash/brand/list
+      - https://app.biliapi.net:443/x/v2/splash/brand/list
+      - https://app.bilibili.com/bilibili.app.view.v1.View/View
+      - https://app.bilibili.com:443/bilibili.app.view.v1.View/View
+      - https://app.biliapi.net/bilibili.app.view.v1.View/View
+      - https://app.biliapi.net:443/bilibili.app.view.v1.View/View
+      - https://grpc.biliapi.net/bilibili.app.view.v1.View/View
+      - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/View
+      - https://app.bilibili.com/bilibili.app.view.v1.View/RelatesFeed
+      - https://app.bilibili.com:443/bilibili.app.view.v1.View/RelatesFeed
+      - https://app.biliapi.net/bilibili.app.view.v1.View/RelatesFeed
+      - https://app.biliapi.net:443/bilibili.app.view.v1.View/RelatesFeed
+      - https://grpc.biliapi.net/bilibili.app.view.v1.View/RelatesFeed
+      - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/RelatesFeed
+      - https://app.bilibili.com/bilibili.app.viewunite.v1.View/View
+      - https://app.bilibili.com:443/bilibili.app.viewunite.v1.View/View
+      - https://app.biliapi.net/bilibili.app.viewunite.v1.View/View
+      - https://app.biliapi.net:443/bilibili.app.viewunite.v1.View/View
+      - https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
+      - https://grpc.biliapi.net:443/bilibili.app.viewunite.v1.View/View
+      - https://app.bilibili.com/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://app.bilibili.com:443/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://app.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://app.biliapi.net:443/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://grpc.biliapi.net:443/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://app.bilibili.com/bilibili.app.view.v1.View/PlayerRelates
+      - https://app.bilibili.com:443/bilibili.app.view.v1.View/PlayerRelates
+      - https://app.biliapi.net/bilibili.app.view.v1.View/PlayerRelates
+      - https://app.biliapi.net:443/bilibili.app.view.v1.View/PlayerRelates
+      - https://grpc.biliapi.net/bilibili.app.view.v1.View/PlayerRelates
+      - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/PlayerRelates
+      - https://app.bilibili.com/bilibili.app.view.v1.View/ContinuousPlay
+      - https://app.bilibili.com:443/bilibili.app.view.v1.View/ContinuousPlay
+      - https://app.biliapi.net/bilibili.app.view.v1.View/ContinuousPlay
+      - https://app.biliapi.net:443/bilibili.app.view.v1.View/ContinuousPlay
+      - https://grpc.biliapi.net/bilibili.app.view.v1.View/ContinuousPlay
+      - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/ContinuousPlay
+    phase: request
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_request.js
+
+  - name: 哔哩哔哩去广告
+    description: 按设置处理广告、推荐、导航、搜索和播放引导
+    url:
+      - https://app.bilibili.com/x/v2/feed/index
+      - https://app.bilibili.com:443/x/v2/feed/index
+      - https://app.biliapi.net/x/v2/feed/index
+      - https://app.biliapi.net:443/x/v2/feed/index
+      - https://app.bilibili.com/x/v2/feed/index/story
+      - https://app.bilibili.com:443/x/v2/feed/index/story
+      - https://app.biliapi.net/x/v2/feed/index/story
+      - https://app.biliapi.net:443/x/v2/feed/index/story
+      - https://app.bilibili.com/x/v2/view
+      - https://app.bilibili.com:443/x/v2/view
+      - https://app.biliapi.net/x/v2/view
+      - https://app.biliapi.net:443/x/v2/view
+      - https://app.bilibili.com/x/v2/view/page
+      - https://app.bilibili.com:443/x/v2/view/page
+      - https://app.biliapi.net/x/v2/view/page
+      - https://app.biliapi.net:443/x/v2/view/page
+      - https://app.bilibili.com/x/v2/account/mine
+      - https://app.bilibili.com:443/x/v2/account/mine
+      - https://app.biliapi.net/x/v2/account/mine
+      - https://app.biliapi.net:443/x/v2/account/mine
+      - https://app.bilibili.com/x/v2/account/mine/ipad
+      - https://app.bilibili.com:443/x/v2/account/mine/ipad
+      - https://app.biliapi.net/x/v2/account/mine/ipad
+      - https://app.biliapi.net:443/x/v2/account/mine/ipad
       - https://app.bilibili.com/x/v2/search/square
       - https://app.bilibili.com:443/x/v2/search/square
       - https://app.biliapi.net/x/v2/search/square
       - https://app.biliapi.net:443/x/v2/search/square
       - https://app.bilibili.com/x/v2/search/trending/ranking
+      - https://app.bilibili.com:443/x/v2/search/trending/ranking
+      - https://app.biliapi.net/x/v2/search/trending/ranking
+      - https://app.biliapi.net:443/x/v2/search/trending/ranking
+      - https://app.bilibili.com/x/v2/search/default
+      - https://app.bilibili.com:443/x/v2/search/default
+      - https://app.biliapi.net/x/v2/search/default
+      - https://app.biliapi.net:443/x/v2/search/default
       - https://app.bilibili.com/x/v2/search/defaultwords
-      - '^https://grpc.biliapi.net/bilibili\.app\.(?:viewunite\.v1\.View/(?:View|RelatesFeed)|view\.v1\.View/View)$'
-      - '^https://grpc.biliapi.net:443/bilibili\.app\.(?:viewunite\.v1\.View/(?:View|RelatesFeed)|view\.v1\.View/View)$'
-      - '^https://app.bilibili.com/bilibili\.app\.(?:viewunite\.v1\.View/(?:View|RelatesFeed)|view\.v1\.View/View)$'
-      - '^https://app.bilibili.com:443/bilibili\.app\.(?:viewunite\.v1\.View/(?:View|RelatesFeed)|view\.v1\.View/View)$'
+      - https://app.bilibili.com:443/x/v2/search/defaultwords
+      - https://app.biliapi.net/x/v2/search/defaultwords
+      - https://app.biliapi.net:443/x/v2/search/defaultwords
+      - https://app.bilibili.com/x/resource/show/tab
+      - https://app.bilibili.com:443/x/resource/show/tab
+      - https://app.biliapi.net/x/resource/show/tab
+      - https://app.biliapi.net:443/x/resource/show/tab
+      - https://app.bilibili.com/x/resource/show/tab/v2
+      - https://app.bilibili.com:443/x/resource/show/tab/v2
+      - https://app.biliapi.net/x/resource/show/tab/v2
+      - https://app.biliapi.net:443/x/resource/show/tab/v2
+      - https://app.bilibili.com/bilibili.app.view.v1.View/View
+      - https://app.bilibili.com:443/bilibili.app.view.v1.View/View
+      - https://app.biliapi.net/bilibili.app.view.v1.View/View
+      - https://app.biliapi.net:443/bilibili.app.view.v1.View/View
+      - https://grpc.biliapi.net/bilibili.app.view.v1.View/View
+      - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/View
+      - https://app.bilibili.com/bilibili.app.view.v1.View/RelatesFeed
+      - https://app.bilibili.com:443/bilibili.app.view.v1.View/RelatesFeed
+      - https://app.biliapi.net/bilibili.app.view.v1.View/RelatesFeed
+      - https://app.biliapi.net:443/bilibili.app.view.v1.View/RelatesFeed
+      - https://grpc.biliapi.net/bilibili.app.view.v1.View/RelatesFeed
+      - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/RelatesFeed
+      - https://app.bilibili.com/bilibili.app.viewunite.v1.View/View
+      - https://app.bilibili.com:443/bilibili.app.viewunite.v1.View/View
+      - https://app.biliapi.net/bilibili.app.viewunite.v1.View/View
+      - https://app.biliapi.net:443/bilibili.app.viewunite.v1.View/View
+      - https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/View
+      - https://grpc.biliapi.net:443/bilibili.app.viewunite.v1.View/View
+      - https://app.bilibili.com/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://app.bilibili.com:443/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://app.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://app.biliapi.net:443/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://grpc.biliapi.net:443/bilibili.app.viewunite.v1.View/RelatesFeed
+      - https://app.bilibili.com/bilibili.app.view.v1.View/PlayerRelates
+      - https://app.bilibili.com:443/bilibili.app.view.v1.View/PlayerRelates
+      - https://app.biliapi.net/bilibili.app.view.v1.View/PlayerRelates
+      - https://app.biliapi.net:443/bilibili.app.view.v1.View/PlayerRelates
+      - https://grpc.biliapi.net/bilibili.app.view.v1.View/PlayerRelates
+      - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/PlayerRelates
+      - https://app.bilibili.com/bilibili.app.view.v1.View/ContinuousPlay
+      - https://app.bilibili.com:443/bilibili.app.view.v1.View/ContinuousPlay
+      - https://app.biliapi.net/bilibili.app.view.v1.View/ContinuousPlay
+      - https://app.biliapi.net:443/bilibili.app.view.v1.View/ContinuousPlay
+      - https://grpc.biliapi.net/bilibili.app.view.v1.View/ContinuousPlay
+      - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/ContinuousPlay
+      - https://app.bilibili.com/bilibili.app.view.v1.View/ViewProgress
+      - https://app.bilibili.com:443/bilibili.app.view.v1.View/ViewProgress
+      - https://app.biliapi.net/bilibili.app.view.v1.View/ViewProgress
+      - https://app.biliapi.net:443/bilibili.app.view.v1.View/ViewProgress
+      - https://grpc.biliapi.net/bilibili.app.view.v1.View/ViewProgress
+      - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/ViewProgress
+      - https://app.bilibili.com/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://app.bilibili.com:443/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://app.biliapi.net/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://app.biliapi.net:443/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://grpc.biliapi.net:443/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://app.bilibili.com/bilibili.community.service.dm.v1.DM/DmView
+      - https://app.bilibili.com:443/bilibili.community.service.dm.v1.DM/DmView
+      - https://app.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+      - https://app.biliapi.net:443/bilibili.community.service.dm.v1.DM/DmView
+      - https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+      - https://grpc.biliapi.net:443/bilibili.community.service.dm.v1.DM/DmView
+      - https://app.bilibili.com/bilibili.app.interface.v1.Search/DefaultWords
+      - https://app.bilibili.com:443/bilibili.app.interface.v1.Search/DefaultWords
+      - https://app.biliapi.net/bilibili.app.interface.v1.Search/DefaultWords
+      - https://app.biliapi.net:443/bilibili.app.interface.v1.Search/DefaultWords
+      - https://grpc.biliapi.net/bilibili.app.interface.v1.Search/DefaultWords
+      - https://grpc.biliapi.net:443/bilibili.app.interface.v1.Search/DefaultWords
+      - https://api.bilibili.com/x/v2/reply/main
+      - https://api.bilibili.com:443/x/v2/reply/main
+      - https://api.bilibili.com/x/v2/reply/wbi/main
+      - https://api.bilibili.com:443/x/v2/reply/wbi/main
+      - https://api.bilibili.com/x/v2/dm/web/view
+      - https://api.bilibili.com:443/x/v2/dm/web/view
+      - https://app.bilibili.com/x/v2/splash/list
+      - https://app.bilibili.com:443/x/v2/splash/list
+      - https://app.biliapi.net/x/v2/splash/list
+      - https://app.biliapi.net:443/x/v2/splash/list
+      - https://app.bilibili.com/x/v2/splash/show
+      - https://app.bilibili.com:443/x/v2/splash/show
+      - https://app.biliapi.net/x/v2/splash/show
+      - https://app.biliapi.net:443/x/v2/splash/show
+      - https://app.bilibili.com/x/v2/splash/event/list2
+      - https://app.bilibili.com:443/x/v2/splash/event/list2
+      - https://app.biliapi.net/x/v2/splash/event/list2
+      - https://app.biliapi.net:443/x/v2/splash/event/list2
+      - https://app.bilibili.com/x/v2/splash/brand/list
+      - https://app.bilibili.com:443/x/v2/splash/brand/list
+      - https://app.biliapi.net/x/v2/splash/brand/list
+      - https://app.biliapi.net:443/x/v2/splash/brand/list
     phase: response
     when:
       status: 200
