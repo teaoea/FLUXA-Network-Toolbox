@@ -9,6 +9,15 @@
  */
 
 declare global {
+  /** QuickJS 与 Node 26 内置的字节数组 Base64 转换。 */
+  interface Uint8ArrayConstructor {
+    fromBase64(source: string): Uint8Array;
+  }
+
+  interface Uint8Array {
+    toBase64(): string;
+  }
+
   /** ES2025 JSON.parse 源文本上下文与 JSON.rawJSON（QuickJS 与 Node 22+ 原生支持）。 */
   interface JSONParseReviverContext {
     source?: string;

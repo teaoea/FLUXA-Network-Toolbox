@@ -170,6 +170,8 @@ def _run_js_script(
         "application/grpc+proto",
     )
     req_headers = [{"name": "Content-Type", "value": ct_raw}]
+    for name, value in (case.get(phase + "-headers") or {}).items():
+        req_headers.append({"name": name, "value": str(value)})
     if phase == "request":
         payload: dict[str, Any] = {
             "method": str(case.get("method", "POST")),
@@ -862,7 +864,7 @@ class ParsedUrlPattern:
     is_regex: bool
     scheme: str
     host: str
-    port: int
+    authority: str
     path_pattern: str
     compiled_regex: re.Pattern[str] | None
 
@@ -886,10 +888,8 @@ def parse_url_pattern(raw: str, ctx: str) -> ParsedUrlPattern:
         host, port_s = authority.rsplit(":", 1)
         if not port_s.isdigit() or not (1 <= int(port_s) <= 65535):
             raise ValueError(f"{ctx}: url 端口非法: {raw!r}")
-        port = int(port_s)
     else:
         host = authority
-        port = 443 if scheme == "https" else 80
     if not is_valid_mitm_host(host.lower()):
         raise ValueError(f"{ctx}: url 主机域名非法: {host!r}")
     if not is_regex and "?" in path_pat:
@@ -905,7 +905,7 @@ def parse_url_pattern(raw: str, ctx: str) -> ParsedUrlPattern:
         is_regex=is_regex,
         scheme=scheme,
         host=host.lower(),
-        port=port,
+        authority=authority,
         path_pattern=path_pat,
         compiled_regex=compiled,
     )
@@ -935,11 +935,9 @@ def _wildcard_path_matches(pattern: str, path: str) -> bool:
 
 def url_pattern_matches(pat: ParsedUrlPattern, url: str) -> bool:
     parsed = urlsplit(url)
-    scheme = parsed.scheme.lower()
-    host = (parsed.hostname or "").lower()
-    port = parsed.port or (443 if scheme == "https" else 80)
+    # Core 按原始 origin 精确匹配，显式 :443 与省略端口是两条不同的规则。
     path = parsed.path or "/"
-    if scheme != pat.scheme or host != pat.host or port != pat.port:
+    if url.partition("://")[0] != pat.scheme or parsed.netloc != pat.authority:
         return False
     if pat.is_regex:
         assert pat.compiled_regex is not None

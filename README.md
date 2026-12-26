@@ -88,6 +88,7 @@ rule-providers:
 npm ci
 python3 scripts/validate_rules.py
 python3 scripts/validate_plugins.py
+node --test tests/*.mjs
 npm run typecheck
 ```
 

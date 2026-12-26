@@ -14,6 +14,15 @@ import validate_plugins as vp  # noqa: E402
 
 
 class ValidatePluginsTests(unittest.TestCase):
+    def test_url_origin_keeps_explicit_port(self) -> None:
+        plain = "https://app.bilibili.com/x/v2/search/default"
+        explicit = plain.replace(".com/", ".com:443/")
+        for pattern, other in [(plain, explicit), (explicit, plain)]:
+            for raw in [pattern, "^" + pattern + "$"]:
+                parsed = vp.parse_url_pattern(raw, "test")
+                self.assertTrue(vp.url_pattern_matches(parsed, pattern + "?q=test"))
+                self.assertFalse(vp.url_pattern_matches(parsed, other))
+
     def test_outbound_is_ignored_without_mutating_options(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             script = Path(directory) / "route.js"
@@ -954,6 +963,7 @@ class ValidatePluginsTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             plugin_dir = Path(tmp) / "plugin" / "CoreStrict"
             plugin_dir.mkdir(parents=True)
+            bad_frame = base64.b64encode(b"\x00\x00\x00\x00\x09hi").decode()
             scripts = {
                 "unknown_key.js": "(input) => ({ bogus: 1 })\n",
                 "both_bodies.js": "(input) => ({ body: 'a', bodyBase64: 'YQ==' })\n",
@@ -962,7 +972,7 @@ class ValidatePluginsTests(unittest.TestCase):
                 "protected_hdr.js": "(input) => ({ headers: [{ name: 'Content-Length', value: '5' }] })\n",
                 "grpc_text.js": "(input) => ({ body: 'nope' })\n",
                 "grpc_status.js": "(input) => ({ status: 201 })\n",
-                "grpc_bad_frame.js": f"(input) => ({{ bodyBase64: '{base64.b64encode(b'\x00\x00\x00\x00\x09hi').decode()}' }})\n",
+                "grpc_bad_frame.js": f"(input) => ({{ bodyBase64: '{bad_frame}' }})\n",
             }
             for fname, code in scripts.items():
                 (plugin_dir / fname).write_text(code, encoding="utf-8")
