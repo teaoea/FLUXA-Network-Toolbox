@@ -1,12 +1,12 @@
 # name: 企业应用内容检查
 # description: 在企业自有应用的文本上传、AI、导航、API 与下载清单接口执行内容策略。仅用于已隔离的应用网关。
-# version: 1.0.0
+# version: 1.1.0
 # license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: input
     name: 机密分类标记
-    description: 文本上传或 AI 提交包含任一标记时拒绝。留空仍检查内置分类。
+    description: 文本上传或 AI 提交包含任一标记时拒绝。每行一个标记。留空仍检查内置分类。
     placeholder: 例如项目分类代号
     default: []
 

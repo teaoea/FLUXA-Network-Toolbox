@@ -96,3 +96,12 @@ script_cases:
     status: 200
     input_json: '{"verdict": "clean", "id": "abc"}'
     expect_output_empty: true
+  - name: 按行读取自定义分类标记
+    url: http://workspace.example.test/upload
+    phase: request
+    method: POST
+    controls:
+      input:
+        机密分类标记: ["示例甲\n示例乙"]
+    input_json: '{"text":"内部示例乙"}'
+    expect_response_status: 403

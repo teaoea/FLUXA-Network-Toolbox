@@ -53,7 +53,8 @@
   }
   if (keys.length !== 1 || typeof doc.text !== "string") return deny("invalid-text");
   const text = doc.text.normalize("NFKC").toLowerCase();
-  const custom = $fluxa.input?.name("机密分类标记") || [];
+  // 使用宿主传入的字符串列表，保留每一项的完整匹配语义，并支持按行粘贴。
+  const custom = ($fluxa.input.name("机密分类标记") ?? []).flatMap(line => line.split(/\r?\n/));
   const markers = ["企业机密", "[confidential]", ...custom];
   const index = markers.findIndex(m => typeof m === "string" && m.trim() && text.includes(m.trim().normalize("NFKC").toLowerCase()));
   if (index >= 0) {
