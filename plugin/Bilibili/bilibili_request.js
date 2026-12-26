@@ -21,7 +21,9 @@
   // 只协商服务端响应的帧编码，保持请求正文及其 grpc-encoding 原样。
   if (input.method !== "POST" || !input.headers.some(h =>
     h.name.toLowerCase() === "content-type" && /^application\/grpc(?:\+proto)?(?:;|$)/i.test(h.value))) return {};
-  if (!ads && !$fluxa.switch.name("屏蔽直播内容") &&
+  if (path.endsWith("/ViewProgress") || path.endsWith("/DmView")) {
+    if (!($fluxa.switch.name("移除三连与关注浮层") ?? true)) return {};
+  } else if (!ads && !$fluxa.switch.name("屏蔽直播内容") &&
       !["标题关键词屏蔽", "屏蔽 UP 主 UID", "屏蔽关键词"].some(k => $fluxa.input.name(k)?.length)) return {};
   const accept = "grpc-accept-encoding";
   const current = input.headers.find(h => h.name.toLowerCase() === accept);

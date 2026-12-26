@@ -89,8 +89,29 @@ should_match:
     status: 200
     rule: 哔哩哔哩去广告
     action: script
+  - url: https://app.bilibili.com/bilibili.community.service.dm.v1.DM/DmView
+    method: POST
+    phase: request
+    rule: 哔哩哔哩请求处理
+    action: script
+  - url: https://grpc.biliapi.net:443/bilibili.app.view.v1.View/ViewProgress
+    method: POST
+    phase: request
+    rule: 哔哩哔哩请求处理
+    action: script
+  - url: https://app.biliapi.net/bilibili.app.viewunite.v1.View/ViewProgress
+    method: POST
+    phase: request
+    rule: 哔哩哔哩请求处理
+    action: script
 
 should_not_match:
+  - url: https://api.bilibili.com/x/web-interface/archive/like/triple
+    method: POST
+    phase: request
+  - url: https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmSegMobile
+    method: POST
+    phase: request
   - url: https://app.bilibili.com/fluxa/tabs
     method: GET
     phase: request
@@ -470,6 +491,87 @@ script_cases:
         屏蔽 UP 主 UID: ["1234567890123456789"]
     input_body_base64: AAAAAHYKFAgBYhAKAm9rWgpglYKm78eehJERChAIAWIMCgbluKbotKdaAmAACg4IAWIKCgRhLipiWgJgAAoCCAYKBjoEbGl2ZQoEWgJhZAoEMgJjbQoXCAFiEwoFYXh4eGJaCmCUgqbvx56EkREKBIAF5weqBgRrZWVw
     expect_body_base64: AAAAACYKFwgBYhMKBWF4eHhiWgpglIKm78eehJERCgSABecHqgYEa2VlcA==
+  - name: 清除多组互动弹幕中的三连浮层，保留投票、字幕、设置和相似指令
+    url: https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+    method: POST
+    status: 200
+    content-type: application/grpc+proto
+    controls:
+      switch:
+        去广告: false
+        移除三连与关注浮层: true
+    input_body_base64: AAAAALgaChIIc3VidGl0bGUyAggBsgFzChkIESILI0FUVEVOVElPTiMqBuS4iei/njBkChQIESIGI1ZPVEUjKgbmipXnpagwZAoZCBEiESNBVFRFTlRJT04jZnV0dXJlKgAwZJIGCXVudG91Y2hlZAoZCBEiCyNBVFRFTlRJT04jKgbkuInov54wZLIBGwoZCBEiCyNBVFRFTlRJT04jKgbkuInov54wZLIBEQoPCBEiByNPVEhFUiMqADBk
+    expect_body_base64: AAAAAGcaChIIc3VidGl0bGUyAggBsgE9ChQIESIGI1ZPVEUjKgbmipXnpagwZAoZCBEiESNBVFRFTlRJT04jZnV0dXJlKgAwZJIGCXVudG91Y2hlZLIBALIBEQoPCBEiByNPVEhFUiMqADBk
+  - name: 服务端仍返回 gzip 时清除分组关注指令
+    url: https://app.biliapi.net:443/bilibili.community.service.dm.v1.DM/DmView
+    method: POST
+    status: 200
+    content-type: application/grpc+proto
+    response-headers:
+      grpc-encoding: gzip
+    controls:
+      switch:
+        去广告: false
+        移除三连与关注浮层: true
+    input_body_base64: AQAAAIkfiwgAAAAAAAL/k+IS4iguTSrJLMlJNWLiYNzEWMwlySGoxK3sGBLi6hfi6e+nrMX2ZEfni/3zDFK4RIBSbMph/iGuQNFnXVOfL10BFAVpEETSkFZaUlqUqsVgkDKJjbM0ryS/NDkjNQWPuZsYpfHKCnLxA2XZlf1DPFyDlEEGAwBCAJKHuAAAAA==
+    expect_body_base64: AAAAAGcaChIIc3VidGl0bGUyAggBsgE9ChQIESIGI1ZPVEUjKgbmipXnpagwZAoZCBEiESNBVFRFTlRJT04jZnV0dXJlKgAwZJIGCXVudG91Y2hlZLIBALIBEQoPCBEiByNPVEhFUiMqADBk
+  - name: 无三连时整帧原样保留
+    url: https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+    method: POST
+    status: 200
+    content-type: application/grpc+proto
+    controls:
+      switch:
+        去广告: false
+        移除三连与关注浮层: true
+    input_body_base64: AAAAAGcaChIIc3VidGl0bGUyAggBsgE9ChQIESIGI1ZPVEUjKgbmipXnpagwZAoZCBEiESNBVFRFTlRJT04jZnV0dXJlKgAwZJIGCXVudG91Y2hlZLIBALIBEQoPCBEiByNPVEhFUiMqADBk
+    expect_output_empty: true
+  - name: 关闭浮层开关保留整组指令
+    url: https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+    method: POST
+    status: 200
+    content-type: application/grpc+proto
+    controls:
+      switch:
+        去广告: false
+        移除三连与关注浮层: false
+    input_body_base64: AAAAALgaChIIc3VidGl0bGUyAggBsgFzChkIESILI0FUVEVOVElPTiMqBuS4iei/njBkChQIESIGI1ZPVEUjKgbmipXnpagwZAoZCBEiESNBVFRFTlRJT04jZnV0dXJlKgAwZJIGCXVudG91Y2hlZAoZCBEiCyNBVFRFTlRJT04jKgbkuInov54wZLIBGwoZCBEiCyNBVFRFTlRJT04jKgbkuInov54wZLIBEQoPCBEiByNPVEhFUiMqADBk
+    expect_output_empty: true
+  - name: 直列指令含数字编号时仍可识别关注
+    url: https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+    method: POST
+    status: 200
+    content-type: application/grpc+proto
+    controls:
+      switch:
+        去广告: false
+        移除三连与关注浮层: true
+    input_body_base64: AAAAACIaChIIc3VidGl0bGUyAggBsgEPCBEiCyNBVFRFTlRJT04j
+    expect_body_base64: AAAAABAaChIIc3VidGl0bGUyAggB
+  - name: 含终态响应头的消息交给内核处理
+    url: https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+    method: POST
+    status: 200
+    content-type: application/grpc+proto
+    response-headers:
+      grpc-status: "0"
+    controls:
+      switch:
+        去广告: false
+        移除三连与关注浮层: true
+    input_body_base64: AAAAALgaChIIc3VidGl0bGUyAggBsgFzChkIESILI0FUVEVOVElPTiMqBuS4iei/njBkChQIESIGI1ZPVEUjKgbmipXnpagwZAoZCBEiESNBVFRFTlRJT04jZnV0dXJlKgAwZJIGCXVudG91Y2hlZAoZCBEiCyNBVFRFTlRJT04jKgbkuInov54wZLIBGwoZCBEiCyNBVFRFTlRJT04jKgbkuInov54wZLIBEQoPCBEiByNPVEhFUiMqADBk
+    expect_output_empty: true
+  - name: 分组指令损坏时不替换原帧
+    url: https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+    method: POST
+    status: 200
+    content-type: application/grpc+proto
+    controls:
+      switch:
+        去广告: false
+        移除三连与关注浮层: true
+    input_body_base64: AAAAADEaChIIc3VidGl0bGUyAggBsgEeChkIESILI0FUVEVOVElPTiMqBuS4iei/njBkCgUB
+    expect_output_empty: true
   - name: 客户端只清除关注弹幕指令
     url: https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
     method: POST

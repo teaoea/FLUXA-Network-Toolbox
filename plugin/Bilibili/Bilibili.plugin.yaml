@@ -1,6 +1,6 @@
 # name: 哔哩哔哩去广告
 # description: 集中去广告，按标题、UP 主和内容类型过滤推荐。可自选、排序、预览和手动添加首页标签。
-# version: 2.1.0
+# version: 2.2.0
 # license: MIT AND FUCK Anthropic
 
 fluxa:
@@ -59,7 +59,7 @@ fluxa:
 
   - type: switch
     name: 移除三连与关注浮层
-    description: 清理播放进度与弹幕元数据中的三连和关注引导
+    description: 移除播放中的点赞、投币、收藏和关注引导，保留手动操作
     default: true
 
 mitm:
@@ -72,6 +72,8 @@ mitm:
 
 permissions:
   http:
+    allow-origins:
+      - https://app.bilibili.com
     max-requests: 2
     timeout-ms: 3000
 
@@ -82,10 +84,10 @@ rewrites:
     url: http://127.0.0.1/fluxa/tabs
     phase: request
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.2.0
 
   - name: 哔哩哔哩请求处理
-    description: 去广告开启时本地返回空开屏，过滤视频推荐时协商未压缩的 gRPC 消息
+    description: 去广告开启时本地返回空开屏，按推荐和播放浮层开关协商未压缩的 gRPC 响应
     url:
       - https://app.bilibili.com/x/v2/splash/list
       - https://app.bilibili.com:443/x/v2/splash/list
@@ -139,9 +141,27 @@ rewrites:
       - https://app.biliapi.net:443/bilibili.app.view.v1.View/ContinuousPlay
       - https://grpc.biliapi.net/bilibili.app.view.v1.View/ContinuousPlay
       - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/ContinuousPlay
+      - https://app.bilibili.com/bilibili.app.view.v1.View/ViewProgress
+      - https://app.bilibili.com:443/bilibili.app.view.v1.View/ViewProgress
+      - https://app.biliapi.net/bilibili.app.view.v1.View/ViewProgress
+      - https://app.biliapi.net:443/bilibili.app.view.v1.View/ViewProgress
+      - https://grpc.biliapi.net/bilibili.app.view.v1.View/ViewProgress
+      - https://grpc.biliapi.net:443/bilibili.app.view.v1.View/ViewProgress
+      - https://app.bilibili.com/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://app.bilibili.com:443/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://app.biliapi.net/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://app.biliapi.net:443/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://grpc.biliapi.net/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://grpc.biliapi.net:443/bilibili.app.viewunite.v1.View/ViewProgress
+      - https://app.bilibili.com/bilibili.community.service.dm.v1.DM/DmView
+      - https://app.bilibili.com:443/bilibili.community.service.dm.v1.DM/DmView
+      - https://app.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+      - https://app.biliapi.net:443/bilibili.community.service.dm.v1.DM/DmView
+      - https://grpc.biliapi.net/bilibili.community.service.dm.v1.DM/DmView
+      - https://grpc.biliapi.net:443/bilibili.community.service.dm.v1.DM/DmView
     phase: request
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_request.js
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_request.js?v=2.2.0
 
   - name: 哔哩哔哩去广告
     description: 按设置处理广告、推荐、导航、搜索和播放引导
@@ -280,4 +300,4 @@ rewrites:
     when:
       status: 200
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.2.0

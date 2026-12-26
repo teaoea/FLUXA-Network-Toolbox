@@ -328,12 +328,18 @@
     if (web || path.endsWith("/DmView") || path.endsWith("/ViewProgress")) {
       if (!on("移除三连与关注浮层", true)) return {};
       if (united) return patch({ "remove-paths": [[1, 3]] });
-      const progress = path.endsWith("/ViewProgress");
-      return patch({
-        ...(progress ? { "remove-paths": [[1, 1], [1, 5]] } : {}),
-        "filter-messages": [{ path: progress ? [1, 2] : [web ? 9 : 22], field: 4,
-          equals: { text: "#ATTENTION#" }, mode: "remove-matching" }],
+      /** @param {number[]} route */
+      const attention = route => ({
+        path: route, field: 4, equals: { text: "#ATTENTION#" }, mode: /** @type {const} */ ("remove-matching"),
       });
+      if (path.endsWith("/ViewProgress")) return patch({
+        "remove-paths": [[1, 1], [1, 5]], "filter-messages": [attention([1, 2])],
+      });
+      if (web) return patch({ "filter-messages": [attention([9])] });
+      // DmView 的 22 是一组指令，组内的 1 才是单条。只删匹配项，同组投票等照常保留。
+      // 直列消息的 1 是数字 ID，不能与分组路径合并为一次强制嵌套解析。
+      const grouped = patch({ "filter-messages": [attention([22, 1])] });
+      return grouped.bodyBase64 ? grouped : patch({ "filter-messages": [attention([22])] });
     }
     if (!ads && !live && !titles.length && !uids.size) return {};
     const view = path.endsWith("/View");
@@ -498,13 +504,14 @@
       index.set(tab.key, {key: tab.key, name: existing?.name || tab.name, id: item.id, uri});
       return true;
     }
-    let regions = 0, home = 0;
+    let regions = 0, home = 0, denied = false;
     const host = "https://app.bilibili.com";
     try {
       const result = $fluxa.http.post(host + "/bilibili.app.show.v1.Mixture/RegionList", {
         headers: {"Content-Type": "application/grpc", "grpc-accept-encoding": "identity"},
         bodyBase64: "AAAAAAA=", timeoutMs: 3000,
       });
+      denied = result.error === "permission_denied";
       if (result.status === 200 && !result.headers.some(h => h.name.toLowerCase() === "grpc-status" && h.value !== "0")) {
         const data = unpack(result.bodyBase64 ? Uint8Array.fromBase64(result.bodyBase64) : encode(result.body));
         if (data) for (const group of fields(data)) {
@@ -520,12 +527,76 @@
     } catch { /* 分区不可用时仍尝试获取匿名首页。 */ }
     try {
       const result = $fluxa.http.get(host + "/x/resource/show/tab/v2?mobi_app=iphone&platform=ios&build=80000100", {timeoutMs: 3000});
+      denied ||= result.error === "permission_denied";
       const doc = result.status === 200 && JSON.parse(result.body);
       if (object(doc) && doc.code === 0 && Array.isArray(doc.data?.tab))
         for (const item of doc.data.tab) if (merge(item)) home++;
     } catch { /* 匿名首页失败时保留原目录和已解析的公开分区。 */ }
-    if (regions || home) state.catalog = [...index.values()];
-    return {regions, home};
+    let bundled = 0;
+    if (!regions && (!index.size || denied || home)) {
+      // 匿名公开目录的精简快照。只在手动刷新时补缺，绝不替换客户端或手动标签。
+      /** @type {Array<[number, string, string?, string?]>} */
+      const tabs = [
+        [39, "直播", "bilibili://live/home", "直播tab"],
+        [40, "推荐", "bilibili://pegasus/promo", "推荐tab"],
+        [41, "热门", "bilibili://pegasus/hottopic", "hottopic"],
+        [2894, "追番", "bilibili://pgc/home", "bangumi"],
+        [2898, "影视", "bilibili://pgc/cinema-tab", "bilibili://pgc/cinema-tab"],
+        [13, "番剧", "bilibili://pgc/partition_page?page_name=bangumi-operation&title=%E7%95%AA%E5%89%A7&select_id=1"],
+        [167, "国创", "bilibili://pgc/partition_page?page_name=gc-operation&title=%E5%9B%BD%E5%88%9B&select_id=1"],
+        [177, "纪录片", "bilibili://pgc/partition_page?page_name=documentary-operation&title=%E7%BA%AA%E5%BD%95%E7%89%87&select_id=1"],
+        [23, "电影", "bilibili://pgc/page/operation_list?page_id=movie-operation&title=%E7%94%B5%E5%BD%B1"],
+        [11, "电视剧", "bilibili://pgc/partition_page?page_name=tv-operation&title=%E7%94%B5%E8%A7%86%E5%89%A7&select_id=1"],
+        [65545, "放映厅", "bilibili://pgc/cinema"],
+        [1001, "影视"],
+        [1002, "娱乐"],
+        [1003, "音乐"],
+        [1004, "舞蹈"],
+        [1005, "动画"],
+        [1006, "绘画"],
+        [1007, "鬼畜"],
+        [1008, "游戏"],
+        [65571, "视频播客", "https://www.bilibili.com/blackboard/era/jpyPhRRrMn3fmZ2B.html"],
+        [1009, "资讯"],
+        [1010, "知识"],
+        [1011, "人工智能"],
+        [1012, "科技数码"],
+        [1013, "汽车"],
+        [1014, "时尚美妆"],
+        [1015, "家装房产"],
+        [1016, "户外潮流"],
+        [1017, "健身"],
+        [1018, "体育运动"],
+        [1019, "手工"],
+        [1020, "美食"],
+        [1021, "小剧场"],
+        [1022, "旅游出行"],
+        [1023, "三农"],
+        [1024, "动物"],
+        [1025, "亲子"],
+        [1026, "健康"],
+        [1027, "情感"],
+        [1029, "vlog"],
+        [1030, "生活兴趣"],
+        [1031, "生活经验"],
+        [65552, "全区排行榜", "bilibili://rank/"],
+        [65563, "新歌热榜", "https://music.bilibili.com/h5/music-center?-Abrowser=live&is_live_webview=1&hybrid_set_header=2"],
+        [65551, "小黑屋", "https://www.bilibili.com/blackroom"],
+        [65539, "游戏中心", "bilibili://game_center?from=category"],
+        [65550, "游戏赛事", "https://www.bilibili.com/h5/match/data/home?navhide=1"],
+        [65555, "漫画", "bilibili://comic/home?from=manga_channel"],
+        [65560, "课堂", "https://m.bilibili.com/cheese/home?navhide=1&native.theme=1&night=0"],
+        [65541, "专栏", "bilibili://article/category/"],
+        [65565, "超高清专区", "https://www.bilibili.com/blackboard/era/LqwJ5qsaKiEE0yj8.html?auto_media_playback=1"],
+      ];
+      for (const [id, name, uri, key] of tabs) {
+        const tab_id = key || String(id);
+        if (index.has("tab:" + tab_id)) continue;
+        if (merge({id, tab_id, name, uri: uri || "bilibili://main/regionv2/detail/" + id})) bundled++;
+      }
+    }
+    if (fetched.size) state.catalog = [...index.values()];
+    return {regions, home, bundled};
   }
 
   // 页面和设置接口共用同一规则。只在 GET 时生成 HTML，普通推荐不读取标签存储。
@@ -763,9 +834,10 @@ send("read");
       switch (command.action) {
         case "read": return reply(200, "", state);
         case "refresh": {
-          const {regions, home} = refresh(state);
-          if (!regions && !home) return reply(502, "未获取到公开标签，已保留原有列表。请检查插件请求权限和网络。");
-          message = "已获取 " + regions + " 个分区、" + home + " 个首页标签。";
+          const {regions, home, bundled} = refresh(state);
+          if (!regions && !home && !bundled) return reply(502, "在线获取失败，已保留本机列表和选择。");
+          message = regions || home ? "在线获取了 " + regions + " 个分区、" + home + " 个首页标签。" : "在线获取失败。";
+          if (bundled) message += "已补充 " + bundled + " 个内置标签。";
           break;
         }
         case "save": {

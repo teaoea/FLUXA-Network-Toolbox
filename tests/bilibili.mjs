@@ -8,6 +8,22 @@ const origin = "https://app.bilibili.com";
 const url = "http://127.0.0.1/fluxa/tabs";
 const read = name => readFileSync(new URL("../plugin/Bilibili/" + name, import.meta.url), "utf8");
 const load = name => new Script("(" + read("bilibili_" + name + ".js") + ")");
+test("管理页和过滤规则只引用与插件版本一致的脚本", () => {
+  const source = read("Bilibili.plugin.yaml");
+  const version = source.match(/^# version: (\S+)$/m)?.[1];
+  assert.ok(version);
+  const permissions = source.split("\npermissions:\n")[1].split("\nrewrites:\n")[0];
+  assert.deepEqual(permissions.match(/https?:\/\/[^\s]+/g), ["https://app.bilibili.com"]);
+  assert.match(permissions, /allow-origins:\s+- https:\/\/app\.bilibili\.com\s+max-requests: 2/);
+  const scripts = [...source.matchAll(/^    js: (\S+)$/gm)].map(match => new URL(match[1]));
+  assert.equal(scripts.length, 3);
+  assert.equal(new Set(scripts.map(url => url.href)).size, 2);
+  for (const script of scripts) {
+    assert.equal(script.searchParams.get("v"), version);
+    assert.match(script.pathname, /\/Bilibili\/bilibili_(?:request|response)\.js$/);
+  }
+});
+
 const endpoint = load("response");
 const request = load("request");
 const current = [
@@ -17,7 +33,7 @@ const current = [
 ];
 
 function harness(http = {}) {
-  let value = null, writes = 0, writable = true;
+  let value = null, writes = 0, writable = true, message;
   const storage = {
     read(key) { assert.equal(key.type, "string"); return value; },
     write(data, key) {
@@ -40,7 +56,9 @@ function harness(http = {}) {
       ],
     });
     assert.equal(result.response.status, expected, result.response.body);
-    return JSON.parse(result.response.body).state;
+    const reply = JSON.parse(result.response.body);
+    message = reply.message;
+    return reply.state;
   }
   function home(tab = current) {
     const body = JSON.stringify({ code: 0, data: { tab, top: [{name:"消息"}] } });
@@ -50,7 +68,7 @@ function harness(http = {}) {
     });
     return {changed: !!patch.body, ...JSON.parse(patch.body || body).data};
   }
-  return {post, home, get raw() { return value; }, get writes() { return writes; },
+  return {post, home, get message() { return message; }, get raw() { return value; }, get writes() { return writes; },
     readonly() { writable = false; }};
 }
 
@@ -177,6 +195,51 @@ test("仅手动刷新向两个固定公开接口发出无凭据请求，分区�
   assert.equal(h.home().tab[0].uri, "bilibili://pgc/partition_page?page_id=13");
 });
 
+test("首次刷新遇到离线或权限限制时仍可选择并保存内置分区，联网后可更新", () => {
+  for (const failure of [{status:0, error:"permission_denied"}, {status:503}]) {
+    let online = false;
+    const h = harness({
+      post:()=>online ? {status:200, headers:[], bodyBase64:regions()} : failure,
+      get:()=>failure,
+    });
+    assert.equal(h.post("read").catalog.length, 0);
+    assert.equal(h.writes, 0);
+    const state = h.post("refresh");
+    assert.match(h.message, /在线获取失败.*51 个内置标签/);
+    assert.equal(state.catalog.length, 51);
+    assert.equal(new Set(state.catalog.map(t=>t.key)).size, 51);
+    assert.equal(state.selected, null);
+    assert.deepEqual(state.current, []);
+    assert.doesNotMatch(h.raw, /cookie|PRIVATE|access_key|sign=/i);
+    const selected = ["tab:推荐tab", "tab:1005", "tab:13"];
+    h.post("save", {selected});
+    assert.deepEqual(h.post("read").selected, selected);
+    const actual = {tab_id:"推荐tab", name:"推荐", pos:1, token:"PRIVATE"};
+    const tab = h.home([actual]).tab;
+    assert.deepEqual(tab.map(t=>t.name), ["推荐","动画","番剧"]);
+    assert.equal(tab[0].token, actual.token);
+    assert.equal(tab[1].uri, "bilibili://main/regionv2/detail/1005");
+    assert.doesNotMatch(h.raw, /PRIVATE/);
+    online = true;
+    const next = h.post("refresh");
+    assert.deepEqual(next.selected, selected);
+    assert.equal(next.catalog.find(t=>t.key==="tab:13").uri,"bilibili://pgc/partition_page?page_id=13");
+  }
+});
+
+test("请求受限时补充内置分区，保持现有标签和自定义选择", () => {
+  const deny = () => ({status:0, error:"permission_denied"});
+  const h = harness({post:deny,get:deny});
+  h.home([{tab_id:"推荐tab",name:"我的推荐"}]);
+  const custom = h.post("add",{name:"手动",uri:"bilibili://main/regionv2/detail/1"}).catalog[1];
+  const saved = h.post("save", {selected:[custom.key,"tab:推荐tab"]});
+  const next = h.post("refresh");
+  assert.deepEqual(next.catalog.slice(0,2), saved.catalog);
+  assert.equal(next.catalog.length, 52);
+  assert.deepEqual(next.selected, saved.selected);
+  assert.deepEqual(next.current, saved.current);
+});
+
 test("分区数据损坏、服务失败均不覆盖原设置", () => {
   for (const response of [{status:503}, {status:200, headers:[], bodyBase64:"AAAAAAgA"},
     {status:200, headers:[{name:"grpc-status", value:"13"}], bodyBase64:regions()}]) {
@@ -258,4 +321,14 @@ test("协商推荐响应编码时只调整 grpc-accept-encoding", () => {
   });
   assert.deepEqual(Object.keys(exec(false)(input)), []);
   assert.deepEqual(Object.keys(exec(true)({...input, method:"GET"})), []);
+  for (const path of ["bilibili.app.view.v1.View/ViewProgress", "bilibili.app.viewunite.v1.View/ViewProgress",
+    "bilibili.community.service.dm.v1.DM/DmView"]) {
+    const call = enabled => request.runInNewContext({
+      $fluxa:{switch:{name: k => k==="移除三连与关注浮层" ? enabled : !enabled},input:{name:()=>[]}},
+    })({...input,url:origin + "/" + path + "?foo=1"});
+    assert.deepEqual(JSON.parse(JSON.stringify(call(true))), {
+      headers:[headers[0], {...headers[1],value:"identity"}, headers[2], headers[3]],
+    });
+    assert.deepEqual(Object.keys(call(false)), []);
+  }
 });
