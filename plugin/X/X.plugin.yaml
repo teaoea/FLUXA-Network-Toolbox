@@ -1,6 +1,6 @@
 # name: X 去广告
 # description: 移除 X（原 Twitter）首页时间线、搜索结果与推文详情页回复区的推广推文，拦截推广曝光上报，支持回复区开关与关键词屏蔽
-# version: 1.1.0
+# version: 1.2.0
 # license: MIT AND FUCK Anthropic
 
 fluxa:
@@ -11,7 +11,7 @@ fluxa:
 
   - type: input
     name: 屏蔽关键词
-    description: 隐藏时间线与搜索结果中正文命中关键词的推文
+    description: 隐藏时间线与搜索结果中正文命中关键词的推文，可用中英文逗号或换行分隔
     placeholder: 输入推文正文关键词
     default: []
 

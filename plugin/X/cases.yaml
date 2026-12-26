@@ -50,3 +50,14 @@ script_cases:
     content-type: application/json
     input_json: '{"data":{"threaded_conversation_with_injections_v2":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-10","content":{"itemContent":{"tweet_results":{"result":{"id":"10"}}}}},{"entryId":"promoted-11","content":{"itemContent":{"promotedMetadata":{"impressionId":"imp2"}}}}]}]}}}'
     expected_json: '{"data":{"threaded_conversation_with_injections_v2":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-10","content":{"itemContent":{"tweet_results":{"result":{"id":"10"}}}}}]}]}}}'
+  - name: 多关键词命中普通内容并保留大整数和未知字段
+    phase: response
+    url: https://x.com/i/api/graphql/abc123/HomeTimeline
+    method: POST
+    status: 200
+    content-type: application/json
+    controls:
+      input:
+        屏蔽关键词: ["无关词， demo , 其他词"]
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"data":{"home":{"home_timeline_urt":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-1","content":{"itemContent":{"tweet_results":{"result":{"id":"1"}}}}},{"entryId":"tweet-8","content":{"itemContent":{"tweet_results":{"result":{"legacy":{"full_text":"DEmo 投放"}}}}}}]}]}}},"stable":true}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"data":{"home":{"home_timeline_urt":{"instructions":[{"type":"TimelineAddEntries","entries":[{"entryId":"tweet-1","content":{"itemContent":{"tweet_results":{"result":{"id":"1"}}}}}]}]}}},"stable":true}'
