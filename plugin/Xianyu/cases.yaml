@@ -48,3 +48,14 @@ script_cases:
     content-type: application/json
     input_json: '{"data":{"resultList":[{"data":{"item":{"main":{"exContent":{"title":"普通闲置"}}}}},{"data":{"item":{"main":{"exContent":{"title":"推广","isAd":true}}}}},{"data":{"item":{"main":{"clickParam":{"args":{"is_ad":"1"}}}}}}]}}'
     expected_json: '{"data":{"resultList":[{"data":{"item":{"main":{"exContent":{"title":"普通闲置"}}}}}]}}'
+  - name: 多关键词命中普通内容并保留大整数和未知字段
+    phase: response
+    url: https://acs.m.goofish.com/gw/mtop.taobao.idlemtopsearch.search/1.0/
+    method: POST
+    status: 200
+    content-type: application/json
+    controls:
+      input:
+        屏蔽关键词: ["无关词， demo , 其他词"]
+    input_json: '{"data":{"resultList":[{"data":{"item":{"main":{"exContent":{"title":"普通闲置"}}}}},{"data":{"item":{"main":{"exContent":{"title":"DEmo 投放"}}}}}]},"retainedId":9007199254740993,"negativeId":-9007199254740993,"stable":true}'
+    expected_json: '{"data":{"resultList":[{"data":{"item":{"main":{"exContent":{"title":"普通闲置"}}}}}]},"retainedId":9007199254740993,"negativeId":-9007199254740993,"stable":true}'

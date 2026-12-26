@@ -1,18 +1,11 @@
 /** @type {FluxaResponseHandler} */
 (input) => {
-  if (!input || typeof input.body !== "string" || !input.body) {
-    return {};
-  }
+  if (input.status !== 200 || !input.body) return {};
   const raw = input.body;
-  // 常规正文使用快速路径。大整数从原始字面量读取，写回时保持数字类型。
-  const exact = /\d{16}/.test(raw);
-  /** @param {unknown} obj */
-  const stringifyExact = (obj) =>
-    exact
-      ? JSON.stringify(obj, (_, v) => (typeof v === "bigint" ? JSON.rawJSON(String(v)) : v))
-      : JSON.stringify(obj);
+  // 大整数和大指数按 QuickJS 提供的原文写回，避免转成浮点数或字符串。
+  const exact = /\d{16}|\d[eE][+-]?\d{2}/.test(raw);
   /** @param {unknown} v @returns {v is Record<string, unknown>} */
-  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v) && !JSON.isRawJSON(v);
 
   /** @type {unknown} */
   let doc;
@@ -20,8 +13,8 @@
     doc = exact
       ? JSON.parse(raw, (_, v, ctx) => {
           if (typeof v !== "number" || Number.isSafeInteger(v)) return v;
-          if (!ctx || typeof ctx.source !== "string") throw new Error("Missing JSON source");
-          return /^-?\d+$/.test(ctx.source) ? BigInt(ctx.source) : JSON.rawJSON(ctx.source);
+          if (!ctx?.source) throw new Error("Missing JSON source");
+          return JSON.rawJSON(ctx.source);
         })
       : JSON.parse(raw);
   } catch (_) {
@@ -31,19 +24,10 @@
     return {};
   }
   const data = doc.data;
-  /** @param {string} name @param {boolean} fallback */
-  const readSwitch = (name, fallback) => {
-    const v = typeof $fluxa !== "undefined" && $fluxa.switch ? $fluxa.switch.name(name) : undefined;
-    return typeof v === "boolean" ? v : fallback;
-  };
-  const readKeywords = () => {
-    const list = typeof $fluxa !== "undefined" && $fluxa.input ? $fluxa.input.name("屏蔽关键词") : [];
-    return Array.isArray(list)
-      ? list.map((s) => String(s || "").trim().toLowerCase()).filter(Boolean)
-      : [];
-  };
-  const removeSearchAd = readSwitch("移除搜索推广商品", true);
-  const keywords = readKeywords();
+  const removeSearchAd = $fluxa.switch.name("移除搜索推广商品") ?? true;
+  const keywords = ($fluxa.input.name("屏蔽关键词") ?? [])
+    .flatMap(line => line.split(/[,，\n]/))
+    .map(word => word.trim().toLowerCase()).filter(Boolean);
   /** @param {...unknown} fields */
   const hitsKeyword = (...fields) =>
     keywords.length > 0 &&
@@ -103,5 +87,5 @@
     }
   }
 
-  return changed ? { body: stringifyExact(doc) } : {};
+  return changed ? { body: JSON.stringify(doc) } : {};
 }
