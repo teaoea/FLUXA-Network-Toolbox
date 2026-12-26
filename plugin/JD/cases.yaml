@@ -48,3 +48,25 @@ script_cases:
     content-type: application/json
     input_json: '{"code":"0","wareInfo":[{"wareId":"1","wname":"自营商品"},{"wareId":"2","isAd":"1"},{"wareId":"3","exposalUrl":"https://dsp-x.jd.com/s"}]}'
     expected_json: '{"code":"0","wareInfo":[{"wareId":"1","wname":"自营商品"}]}'
+  - name: 多关键词命中普通内容并保留大整数和未知字段
+    phase: response
+    url: https://api.m.jd.com/client.action?functionId=uniformRecommend
+    method: POST
+    status: 200
+    content-type: application/json
+    controls:
+      input:
+        屏蔽关键词: ["无关词， demo , 其他词"]
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":"0","wareInfoList":[{"skuId":"1001","wname":"普通商品"},{"wname":"DEmo 投放"}],"stable":true}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":"0","wareInfoList":[{"skuId":"1001","wname":"普通商品"}],"stable":true}'
+  - name: 搜索开关对编码的查询参数同样生效
+    url: https://api.m.jd.com/client.action?functionId=%73earch
+    method: POST
+    phase: response
+    status: 200
+    content-type: application/json
+    controls:
+      switch:
+        移除搜索推广商品: false
+    input_json: '{"code":"0","wareInfo":[{"isAd":"1"}]}'
+    expect_output_empty: true
