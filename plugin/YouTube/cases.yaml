@@ -107,3 +107,14 @@ script_cases:
     content-type: application/x-protobuf
     input_body_base64: CgJvazoCYWRSAnBh
     expect_body_base64: CgJvaxIVWgjy9NL2AQIIAaoBCPLWuMIEAggB
+  - name: 多关键词命中普通内容并保留大整数和未知字段
+    phase: response
+    url: https://www.youtube.com/youtubei/v1/browse
+    method: POST
+    status: 200
+    content-type: application/json
+    controls:
+      input:
+        屏蔽关键词: ["无关词， demo , 其他词"]
+    input_json: '{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"richGridRenderer":{"contents":[{"richItemRenderer":{"content":{"videoRenderer":{"videoId":"v1"}}}},{"richItemRenderer":{"content":{"videoRenderer":{"videoId":"v2","title":{"simpleText":"DEmo 投放"}}}}}]}}}}]}},"retainedId":9007199254740993,"negativeId":-9007199254740993,"stable":true}'
+    expected_json: '{"contents":{"twoColumnBrowseResultsRenderer":{"tabs":[{"tabRenderer":{"content":{"richGridRenderer":{"contents":[{"richItemRenderer":{"content":{"videoRenderer":{"videoId":"v1"}}}}]}}}}]}},"retainedId":9007199254740993,"negativeId":-9007199254740993,"stable":true}'

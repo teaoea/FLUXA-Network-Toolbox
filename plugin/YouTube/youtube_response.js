@@ -5,19 +5,12 @@
 // 数据流：只读取 input.body、input.request.url 与 $fluxa 控件值，不读取凭据或请求头，无外部请求与持久化写入。
 /** @type {FluxaResponseHandler} */
 (input) => {
-  if (!input || typeof input.body !== "string" || input.body.length === 0) {
-    return {};
-  }
-
+  if (input.status !== 200 || !input.body) return {};
   const raw = input.body;
-  const exact = /\d{16}/.test(raw);
-  /** @param {unknown} obj */
-  const stringifyExact = (obj) =>
-    exact
-      ? JSON.stringify(obj, (_, v) => (typeof v === "bigint" ? JSON.rawJSON(String(v)) : v))
-      : JSON.stringify(obj);
+  // 大整数和大指数按 QuickJS 提供的原文写回，避免转成浮点数或字符串。
+  const exact = /\d{16}|\d[eE][+-]?\d{2}/.test(raw);
   /** @param {unknown} v @returns {v is Record<string, unknown>} */
-  const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  const isObj = v => v !== null && typeof v === "object" && !Array.isArray(v) && !JSON.isRawJSON(v);
 
   /** @type {unknown} */
   let data;
@@ -25,8 +18,8 @@
     data = exact
       ? JSON.parse(raw, (_, v, ctx) => {
           if (typeof v !== "number" || Number.isSafeInteger(v)) return v;
-          if (!ctx || typeof ctx.source !== "string") throw new Error("Missing JSON source");
-          return /^-?\d+$/.test(ctx.source) ? BigInt(ctx.source) : JSON.rawJSON(ctx.source);
+          if (!ctx?.source) throw new Error("Missing JSON source");
+          return JSON.rawJSON(ctx.source);
         })
       : JSON.parse(raw);
   } catch (_err) {
@@ -37,21 +30,11 @@
     return {};
   }
 
-  /** @param {string} name @param {boolean} fallback */
-  const readSwitch = (name, fallback) => {
-    const v = typeof $fluxa !== "undefined" && $fluxa.switch ? $fluxa.switch.name(name) : undefined;
-    return typeof v === "boolean" ? v : fallback;
-  };
-  const readKeywords = () => {
-    const list = typeof $fluxa !== "undefined" && $fluxa.input ? $fluxa.input.name("屏蔽关键词") : [];
-    return Array.isArray(list)
-      ? list.map((s) => String(s || "").trim().toLowerCase()).filter(Boolean)
-      : [];
-  };
-
-  const enableBackground = readSwitch("启用后台播放与画中画", true);
-  const hideShorts = readSwitch("移除 Shorts 短视频推荐", false);
-  const keywords = readKeywords();
+  const enableBackground = $fluxa.switch.name("启用后台播放与画中画") ?? true;
+  const hideShorts = $fluxa.switch.name("移除 Shorts 短视频推荐") ?? false;
+  const keywords = ($fluxa.input.name("屏蔽关键词") ?? [])
+    .flatMap(line => line.split(/[,，\n]/))
+    .map(word => word.trim().toLowerCase()).filter(Boolean);
 
   const AD_TOP_KEYS = [
     "adPlacements",
@@ -229,5 +212,5 @@
     pruneAds(data, 0);
   }
 
-  return changed ? { body: stringifyExact(data) } : {};
+  return changed ? { body: JSON.stringify(data) } : {};
 }
