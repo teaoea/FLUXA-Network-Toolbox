@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """FLUXA Network Toolbox 插件校验与离线回归测试工具。
 
-与 FLUXA Core (`Core/src/configuration/models/plugins.rs`、`Core/src/configuration/models/script_declarations.rs`、
-`Core/src/configuration/rewrites/mod.rs`、`Core/src/outbound/script/http.rs`、`Core/src/outbound/script/mod.rs`、
-`Core/src/traffic/script/message.rs`) 及 Apple App (`KernelPluginProvider.Metadata`)
+与 FLUXA Core 的 fluxa-configuration、fluxa-resources、fluxa-mitm、fluxa-script 和 fluxa-dns
+及 Apple App 的 KernelPluginProvider.Metadata
 保持一致的语法、元数据、安全边界、复写声明与 `$fluxa` 脚本/控件运行时语义校验，零外部依赖，供本地与 CI 共用。
 """
 
@@ -22,6 +21,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
+
+if __package__:
+    from .validate_rules import is_valid_normalized_domain
+else:
+    from validate_rules import is_valid_normalized_domain
 
 REPO_RAW_PREFIX = "https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/"
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -480,7 +484,7 @@ METADATA_ALIASES = {
     "license": "license",
 }
 
-ALLOWED_TOP_KEYS = frozenset({"mitm", "permissions", "arguments", "fluxa", "rewrites"})
+ALLOWED_TOP_KEYS = frozenset({"mitm", "permissions", "arguments", "fluxa", "rewrites", "dns"})
 ALLOWED_MITM_KEYS = frozenset({"enabled", "hosts", "bypass"})
 FORBIDDEN_MITM_KEYS = frozenset({"skip-server-cert-verify", "capture-body", "http2", "http3", "quic-fallback"})
 PROTECTED_HEADERS = frozenset(
@@ -1022,7 +1026,7 @@ def _validate_permissions(perms: Any, plugin_file: Path, errors: list[str]) -> N
         if not isinstance(http, dict):
             errors.append(f"{plugin_file}: permissions.http 必须为映射")
         else:
-            unk_h = set(http.keys()) - {"max-requests", "timeout-ms"}
+            unk_h = set(http.keys()) - {"max-requests", "timeout-ms", "allow-origins"}
             if unk_h:
                 errors.append(f"{plugin_file}: permissions.http 包含未知键 {sorted(unk_h)}")
             if "max-requests" in http:
@@ -1041,37 +1045,103 @@ def _validate_permissions(perms: Any, plugin_file: Path, errors: list[str]) -> N
             unk_f = set(fwd.keys()) - {"allow-origins"}
             if unk_f:
                 errors.append(f"{plugin_file}: permissions.forward 包含未知键 {sorted(unk_f)}")
-            origins = fwd.get("allow-origins", [])
-            if not isinstance(origins, list):
-                errors.append(f"{plugin_file}: permissions.forward.allow-origins 必须为列表")
-            else:
-                if len(origins) > 32:
-                    errors.append(f"{plugin_file}: permissions.forward.allow-origins 最多 32 项")
-                for oidx, origin in enumerate(origins):
-                    octx = f"{plugin_file}:permissions.forward.allow-origins[{oidx}]"
-                    if not isinstance(origin, str) or not origin or any(ch.isspace() for ch in origin):
-                        errors.append(f"{octx}: origin 必须为非空无空白字符串: {origin!r}")
-                        continue
-                    try:
-                        sp = urlsplit(origin)
-                        port = sp.port
-                    except ValueError as exc:
-                        errors.append(f"{octx}: origin 解析或端口无效 ({exc}): {origin!r}")
-                        continue
-                    if (
-                        sp.scheme != "https"
-                        or not sp.hostname
-                        or (port is not None and (port < 1 or port > 65535))
-                        or sp.username is not None
-                        or sp.password is not None
-                        or sp.query
-                        or sp.fragment
-                        or sp.path not in ("", "/")
-                    ):
-                        errors.append(f"{octx}: 包含非法 origin: {origin!r}")
-                        continue
-                    if _is_non_public_host(sp.hostname):
-                        errors.append(f"{octx}: 禁止本机和局域网地址: {origin!r}")
+    # 两类权限复用 Core 的同一条 HTTPS Origin 校验规则，不相互授予权限。
+    for kind in ("http", "forward"):
+        item = perms.get(kind)
+        if not isinstance(item, dict):
+            continue
+        origins = item.get("allow-origins", [])
+        if not isinstance(origins, list):
+            errors.append(f"{plugin_file}: permissions.{kind}.allow-origins 必须为列表")
+        else:
+            if len(origins) > 32:
+                errors.append(f"{plugin_file}: permissions.{kind}.allow-origins 最多 32 项")
+            for oidx, origin in enumerate(origins):
+                octx = f"{plugin_file}:permissions.{kind}.allow-origins[{oidx}]"
+                if not isinstance(origin, str) or not origin or any(ch.isspace() for ch in origin):
+                    errors.append(f"{octx}: origin 必须为非空无空白字符串: {origin!r}")
+                    continue
+                try:
+                    sp = urlsplit(origin)
+                    port = sp.port
+                except ValueError as exc:
+                    errors.append(f"{octx}: origin 解析或端口无效 ({exc}): {origin!r}")
+                    continue
+                if (
+                    sp.scheme != "https"
+                    or not sp.hostname
+                    or (port is not None and (port < 1 or port > 65535))
+                    or sp.username is not None
+                    or sp.password is not None
+                    or sp.query
+                    or sp.fragment
+                    or sp.path not in ("", "/")
+                ):
+                    errors.append(f"{octx}: 包含非法 origin: {origin!r}")
+                    continue
+                if _is_non_public_host(sp.hostname):
+                    errors.append(f"{octx}: 禁止本机和局域网地址: {origin!r}")
+
+
+def _dns_domain(raw: object) -> str:
+    if not isinstance(raw, str) or not raw.isascii():
+        return ""
+    name = raw.removesuffix(".").lower()
+    return name if is_valid_normalized_domain(name) else ""
+
+
+def _dns_rejections(value: object, path: Path, errors: list[str]) -> set[str]:
+    if not isinstance(value, dict) or set(value) - {"reject", "sources", "overrides"}:
+        errors.append(f"{path}: 非法 dns 声明")
+        return set()
+    if not isinstance(value.get("overrides", False), bool):
+        errors.append(f"{path}: dns.overrides 必须为布尔值")
+    sources = value.get("sources", [])
+    urls: set[str] = set()
+    if not isinstance(sources, list):
+        errors.append(f"{path}: dns.sources 必须为列表")
+        return set()
+    for i, item in enumerate(sources):
+        if (not isinstance(item, dict) or set(item) != {"format", "url"}
+                or item["format"] not in ("domains", "allow", "easylist")):
+            errors.append(f"{path}: dns.sources[{i}] 格式无效")
+            continue
+        url = item["url"]
+        try:
+            parts = urlsplit(url if isinstance(url, str) else "")
+            if (parts.scheme != "https" or not parts.hostname or _is_non_public_host(parts.hostname)
+                    or parts.username is not None or parts.password is not None or parts.fragment
+                    or parts.port == 0 or any(ch.isspace() for ch in url) or url in urls):
+                raise ValueError
+            urls.add(url)
+        except ValueError:
+            errors.append(f"{path}: dns.sources[{i}] 需要唯一的公网 HTTPS 地址")
+    names = value.get("reject", [])
+    if not isinstance(names, list) or (not names and not sources):
+        errors.append(f"{path}: dns 需要精确域名列表或订阅源")
+        return set()
+    seen = set()
+    for index, raw in enumerate(names):
+        name = _dns_domain(raw)
+        if not name or name in seen:
+            errors.append(f"{path}: dns.reject[{index}] 域名非法或重复 {raw!r}")
+        else:
+            seen.add(name)
+    return seen
+
+
+def _dns_cases(cases: dict[str, Any], domains: set[str], path: Path, errors: list[str]) -> None:
+    for field, expected in (("dns_reject", True), ("dns_allow", False)):
+        items = cases.get(field)
+        if not domains and items is None:
+            continue
+        if not isinstance(items, list) or not items:
+            errors.append(f"{path}: 需要 {field} 非空样例")
+            continue
+        for raw in items:
+            name = _dns_domain(raw)
+            if not name or (name in domains) != expected:
+                errors.append(f"{path}: {field} 与精确域名清单不符 {raw!r}")
 
 
 def _validate_arguments(args: Any, plugin_file: Path, errors: list[str]) -> dict[str, Any]:
@@ -1524,9 +1594,10 @@ def validate_plugin_dir(
     if "fluxa" in doc:
         plugin_controls = _validate_fluxa_controls(doc["fluxa"], plugin_file, errors)
 
-    rewrites = doc.get("rewrites")
+    domains = _dns_rejections(doc["dns"], plugin_file, errors) if "dns" in doc else set()
+    rewrites = doc.get("rewrites", [])
     compiled_rules: list[tuple[dict[str, Any], list[ParsedUrlPattern]]] = []
-    if not isinstance(rewrites, list) or not rewrites:
+    if not isinstance(rewrites, list) or (not rewrites and "dns" not in doc):
         errors.append(f"{plugin_file}: rewrites 必须为非空规则列表")
     else:
         seen_names: set[str] = set()
@@ -1664,11 +1735,14 @@ def validate_plugin_dir(
             cases = None
 
         if isinstance(cases, dict):
+            _dns_cases(cases, domains, cases_file, errors)
             _run_cases(cases, cases_file, plugin_dir, compiled_rules, errors, plugin_args, plugin_controls)
+        elif not errors:
+            errors.append(f"{cases_file}: 样例必须是映射")
 
     summary = (
         f"[插件] {name} ({metadata.get('name', '?')} v{metadata.get('version', '?')}): "
-        f"mitm_hosts={len(mitm_hosts)}, rewrites={len(compiled_rules)}"
+        f"mitm_hosts={len(mitm_hosts)}, rewrites={len(compiled_rules)}, dns_reject={len(domains)}"
     )
     return errors, summary
 
@@ -1686,6 +1760,8 @@ def _find_matching_rule(
         if r_phase is None:
             r_phase = "response" if rule.get("action") == "modify-response" else "request"
         if r_phase != phase:
+            continue
+        if rule.get("type") == "button" and rule.get("url") != req["url"]:
             continue
         if any(url_pattern_matches(p, req["url"]) for p in patterns):
             if match_when(rule.get("when"), req, phase):

@@ -1,11 +1,8 @@
 /**
  * FLUXA Core QuickJS 插件脚本严格类型声明。
  *
- * 与 FLUXA Core 源码保持 1:1 对齐：
- * - Core/src/traffic/script/message.rs（输入/输出消息结构）
- * - Core/src/outbound/script/http.rs（$fluxa.args / 控件 / protobuf / replace / http）
- * - Core/src/outbound/script/mod.rs（$fluxa.log / $fluxa.storage / HTTP 错误分类 / QuickJS ES2023+ 环境）
- * - Core/src/configuration/models/script_declarations.rs（权限、参数与 fluxa 控件声明）
+ * 由 Core/crates 下的 fluxa-mitm、fluxa-script、fluxa-configuration
+ * 和 fluxa-resources 提供消息、宿主函数、控件及权限契约。
  */
 
 declare global {
@@ -149,7 +146,7 @@ declare global {
   type FluxaRequestHandler = (input: FluxaRequestInput) => FluxaRequestOutput;
   type FluxaResponseHandler = (input: FluxaResponseInput) => FluxaResponseOutput;
 
-  /** `$fluxa.http` 外发请求统一按主配置路由，脚本不能指定出口。 */
+  /** `$fluxa.http` 公网请求仅允许已授权的 HTTPS 源，路由由主配置裁决。 */
   interface FluxaHttpRequestOptions {
     url: string;
     method?: "GET" | "POST" | "PUT" | "DELETE" | "PATCH" | "HEAD" | "OPTIONS" | string;
