@@ -39,3 +39,14 @@ script_cases:
     content-type: application/json
     input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":1,"data":{"noticeList":[{"id":"1","type":"traffic_alert","title":"拥堵提醒"},{"id":"2","type":"promotion","title":"优惠券"},{"id":"3","type":"notice","adInfo":{"slot":"home"}}]}}'
     expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":1,"data":{"noticeList":[{"id":"1","type":"traffic_alert","title":"拥堵提醒"}]}}'
+  - name: 多关键词命中普通内容并保留大整数和未知字段
+    phase: response
+    url: https://m5.amap.com/ws/shield/dsp/app/home/notice/list/v1
+    method: POST
+    status: 200
+    content-type: application/json
+    controls:
+      input:
+        屏蔽关键词: ["无关词， demo , 其他词"]
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":1,"data":{"noticeList":[{"id":"1","type":"traffic_alert","title":"拥堵提醒"},{"type":"notice","title":"DEmo 投放"}]},"stable":true}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":1,"data":{"noticeList":[{"id":"1","type":"traffic_alert","title":"拥堵提醒"}]},"stable":true}'
