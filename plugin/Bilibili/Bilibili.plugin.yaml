@@ -1,7 +1,6 @@
 # name: 哔哩哔哩去广告
 # description: 集中去广告，按标题、UP 主和内容类型过滤推荐。可自选、排序、预览和手动添加首页标签。
-# homepage: https://app.bilibili.com/fluxa/tabs
-# version: 2.0.1
+# version: 2.1.0
 # license: MIT AND FUCK Anthropic
 
 fluxa:
@@ -80,9 +79,7 @@ rewrites:
   - name: 管理首页标签
     type: button
     description: 自选、排序、预览和手动添加，保存到本机
-    url:
-      - https://app.bilibili.com/fluxa/tabs
-      - https://app.bilibili.com:443/fluxa/tabs
+    url: http://127.0.0.1/fluxa/tabs
     phase: request
     action: script
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js

@@ -5,7 +5,7 @@ import test from "node:test";
 import { Script } from "node:vm";
 
 const origin = "https://app.bilibili.com";
-const url = origin + "/fluxa/tabs";
+const url = "http://127.0.0.1/fluxa/tabs";
 const read = name => readFileSync(new URL("../plugin/Bilibili/" + name, import.meta.url), "utf8");
 const load = name => new Script("(" + read("bilibili_" + name + ".js") + ")");
 const endpoint = load("response");
@@ -35,8 +35,8 @@ function harness(http = {}) {
     const result = invoke({
       url, method: "POST", body: JSON.stringify({ action, ...details }),
       headers: [
-        {name: "Origin", value: origin}, {name: "Content-Type", value: "application/json"},
-        {name: "X-Fluxa-Tabs", value: "1"},
+        {name: "Content-Type", value: "application/json"},
+        {name: "X-Fluxa-Page", value: action === "refresh" ? "refresh" : "local"},
       ],
     });
     assert.equal(result.response.status, expected, result.response.body);
@@ -193,6 +193,8 @@ test("同一条首页标签规则读写旧数据，底栏显示实际生效的�
     .filter(rule => rule.includes("/fluxa/tabs"));
   assert.equal(rules.length, 1);
   assert.match(rules[0], /type: button/);
+  assert.deepEqual(rules[0].match(/^    url:.*$/gm), ["    url: " + url]);
+  assert.doesNotMatch(rules[0], /app\.bilibili\.com/);
   assert.match(rules[0], /bilibili_response\.js/);
   const previous = {catalog:[{key:"tab:rec", name:"推荐"}], current:["tab:rec"], selected:["tab:rec"]};
   let reads = 0;
@@ -212,7 +214,7 @@ test("同一条首页标签规则读写旧数据，底栏显示实际生效的�
     assert.equal(page.response.status, 200);
     assert.equal(reads, start);
     const {response} = invoke({url, method:"POST", body:JSON.stringify({action:"read"}), headers:[
-      {name:"Origin", value:origin}, {name:"Content-Type", value:"application/json"}, {name:"X-Fluxa-Tabs", value:"1"},
+      {name:"Content-Type", value:"application/json"}, {name:"X-Fluxa-Page", value:"local"},
     ]});
     assert.deepEqual(JSON.parse(response.body), {message:"", state:previous, bottom:{publish,shop}});
     assert.equal(reads, start + 1);
@@ -230,7 +232,15 @@ test("管理页的脚本和样式与 CSP 哈希一致，渲染文本不执行标
   }
   assert.doesNotMatch(response.body, /innerHTML|document\.write|localStorage|<script src/i);
   assert.match(response.body, /credentials:"omit"/);
+  assert.match(response.body, /fetch\(location\.pathname,/);
+  assert.doesNotMatch(response.body, /https?:\/\/app\.bilibili\.com/);
+  for (const other of [origin + "/fluxa/tabs", "https://app.bilibili.com:443/fluxa/tabs", url + "/extra"]) {
+    const result = endpoint.runInNewContext({$fluxa: {switch: {name() {}}}})({url:other, method:"GET", headers:[]});
+    assert.equal(result.response, undefined);
+  }
   assert.doesNotMatch(policy, /unsafe-inline/);
+  assert.ok(response.body.includes('<meta http-equiv="Content-Security-Policy" content="' + policy.split(" frame-ancestors")[0] + '">'));
+  assert.doesNotMatch(response.body, /\bconfirm\s*\(/);
 });
 
 test("协商推荐响应编码时只调整 grpc-accept-encoding", () => {

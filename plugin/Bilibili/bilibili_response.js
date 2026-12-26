@@ -531,6 +531,8 @@
   // 页面和设置接口共用同一规则。只在 GET 时生成 HTML，普通推荐不读取标签存储。
   /** @returns {FluxaRequestOutput} */
   function page() {
+    // 宿主限定网络和导航范围。页面自身用哈希限定可以执行的内联脚本和样式。
+    const policy = "style-src 'sha256-oVfcpMzgnEWKifB5MkE681YSFbSMaGS51QvtXKcAXME='; script-src 'sha256-xoBqIwiWxCFFhTuoRRo36N8yWuOHdn938qlTWiWtrXc='; base-uri 'none';";
     return {
       response: {
         status: 200,
@@ -538,13 +540,14 @@
           {name: "Content-Type", value: "text/html; charset=utf-8"},
           {name: "Cache-Control", value: "no-store"},
           {name: "X-Content-Type-Options", value: "nosniff"},
-          {name: "Referrer-Policy", value: "same-origin"},
-          {name: "Content-Security-Policy", value: "default-src 'none'; style-src 'sha256-oVfcpMzgnEWKifB5MkE681YSFbSMaGS51QvtXKcAXME='; script-src 'sha256-6VY0BUqDZmVvXFKOkASX+B9LrPAEVFFjqv3e5v0L+xA='; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"},
+          {name: "Referrer-Policy", value: "no-referrer"},
+          {name: "Content-Security-Policy", value: policy + " frame-ancestors 'self'; form-action 'none'"},
         ],
         body: `<!doctype html>
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="${policy}">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>首页标签 · 哔哩哔哩</title>
@@ -653,7 +656,11 @@ function render() {
     row.append(label);
     if (t.custom) {
       const del = make("button", "删除");
-      del.onclick = () => { if (confirm("删除自定义标签「" + t.name + "」？")) send("delete", {key:t.key}); };
+      del.onclick = () => {
+        if (del.textContent === "确认删除") return send("delete", {key:t.key});
+        del.textContent = "确认删除";
+        del.onblur = () => { del.textContent = "删除"; };
+      };
       row.append(del);
     }
     for (const dir of [-1, 1]) {
@@ -678,9 +685,9 @@ async function send(action, args = {}) {
   document.querySelectorAll("button,input").forEach(node => node.disabled = true);
   notify(action === "refresh" ? "正在获取公开分区和首页标签…" : "正在读取本地设置…");
   try {
-    const r = await fetch("/fluxa/tabs", {
-      method:"POST", cache:"no-store", credentials:"omit", redirect:"error", referrerPolicy:"same-origin",
-      headers:{"Content-Type":"application/json", "X-Fluxa-Tabs":"1"},
+    const r = await fetch(location.pathname, {
+      method:"POST", cache:"no-store", credentials:"omit", redirect:"error", referrerPolicy:"no-referrer",
+      headers:{"Content-Type":"application/json", "X-Fluxa-Page":action === "refresh" ? "refresh" : "local"},
       body:JSON.stringify({action, ...args})
     });
     const {message, state, bottom} = await r.json();
@@ -705,7 +712,7 @@ async function send(action, args = {}) {
     render();
     notify(message + (!same() && action !== "add" ? " 请保存调整。" : ""));
   } catch {
-    notify("无法连接本地插件，请确认已启用 FLUXA、插件和 HTTPS 解密。", true);
+    notify("本地页面已断开，请从 FLUXA 的插件详情重新打开。", true);
   } finally {
     busy = false;
     document.querySelectorAll("button,input").forEach(node => node.disabled = false);
@@ -729,7 +736,7 @@ send("read");
 
   /** @param {FluxaRequestInput} request @returns {FluxaRequestOutput} */
   function manage(request) {
-    if (path !== "/fluxa/tabs") return {};
+    if (request.url !== "http://127.0.0.1/fluxa/tabs") return {};
     if (request.method === "GET") return page();
     if (request.method !== "POST") return {};
     /** @param {number} status @param {string} message @param {Settings} [state] */
@@ -742,12 +749,14 @@ send("read");
       ],
       body: JSON.stringify({message, state, bottom: state ? {publish: hidePublish(), shop} : undefined}),
     }});
-    if (header("origin") !== "https://app.bilibili.com" || header("x-fluxa-tabs") !== "1" ||
+    if (!["local", "refresh"].includes(header("x-fluxa-page")) ||
         !/^application\/json(?:;|$)/i.test(header("content-type"))) return reply(403, "请从本地管理页操作。");
     if (!$fluxa.storage?.write) return reply(503, "当前未启用插件存储。");
     let command;
     try { command = JSON.parse(request.body || ""); } catch { return reply(400, "参数格式错误。"); }
     if (!object(command)) return reply(400, "参数格式错误。");
+    if ((command.action === "refresh") !== (header("x-fluxa-page") === "refresh"))
+      return reply(403, "请从本地管理页操作。");
     try {
       const {state, previous} = settings();
       let message = "";
@@ -755,7 +764,7 @@ send("read");
         case "read": return reply(200, "", state);
         case "refresh": {
           const {regions, home} = refresh(state);
-          if (!regions && !home) return reply(502, "未获取到公开标签，已保留原有列表。");
+          if (!regions && !home) return reply(502, "未获取到公开标签，已保留原有列表。请检查插件请求权限和网络。");
           message = "已获取 " + regions + " 个分区、" + home + " 个首页标签。";
           break;
         }

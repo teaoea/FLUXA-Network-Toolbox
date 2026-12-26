@@ -63,12 +63,12 @@ should_match:
     rule: 哔哩哔哩去广告
     action: script
 
-  - url: https://app.bilibili.com:443/fluxa/tabs
+  - url: http://127.0.0.1/fluxa/tabs
     method: GET
     phase: request
     rule: 管理首页标签
     action: script
-  - url: https://app.bilibili.com/fluxa/tabs
+  - url: http://127.0.0.1/fluxa/tabs
     method: POST
     phase: request
     rule: 管理首页标签
@@ -91,7 +91,16 @@ should_match:
     action: script
 
 should_not_match:
-  - url: https://app.bilibili.com/fluxa/tabs/extra
+  - url: https://app.bilibili.com/fluxa/tabs
+    method: GET
+    phase: request
+  - url: https://app.bilibili.com:443/fluxa/tabs
+    method: POST
+    phase: request
+  - url: http://127.0.0.1:8080/fluxa/tabs
+    method: GET
+    phase: request
+  - url: http://127.0.0.1/fluxa/tabs/extra
     method: GET
     phase: request
   - url: https://app.bilibili.com/x/v2/search/suggest?next=/x/v2/search/default
@@ -359,28 +368,27 @@ script_cases:
     input_json: '{"code":0,"data":{"show_name":"预填词","value":"原值"}}'
     expect_output_empty: true
   - name: 管理页不处理其他请求方法
-    url: https://app.bilibili.com/fluxa/tabs
+    url: http://127.0.0.1/fluxa/tabs
     method: PUT
     phase: request
     expect_output_empty: true
   - name: 首页标签管理页在本地响应
-    url: https://app.bilibili.com/fluxa/tabs
+    url: http://127.0.0.1/fluxa/tabs
     method: GET
     phase: request
     expect_response_status: 200
   - name: 拒绝非管理页来源的设置写入
-    url: https://app.bilibili.com/fluxa/tabs
+    url: http://127.0.0.1/fluxa/tabs
     method: POST
     phase: request
     input_body: '{"action":"reset"}'
     expect_response_status: 403
   - name: 标签设置可在未收集导航时读取
-    url: https://app.bilibili.com/fluxa/tabs
+    url: http://127.0.0.1/fluxa/tabs
     method: POST
     phase: request
     request-headers:
-      Origin: https://app.bilibili.com
-      X-Fluxa-Tabs: "1"
+      X-Fluxa-Page: local
     input_body: '{"action":"read"}'
     expect_response_status: 200
     expect_response_json: '{"message":"","state":{"catalog":[],"current":[],"selected":null},"bottom":{"publish":false,"shop":false}}'
