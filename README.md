@@ -2,7 +2,7 @@
 
 为 FLUXA 提供独立维护的网络分流规则集和内容处理插件。想决定连接走直连还是代理，选[规则集](#规则集)。想调整特定应用的请求或响应，选[插件](#插件)。
 
-**28 个规则集** · 1316 条分流规则　｜　**13 个插件** · 48 条复写规则
+**28 个规则集** · 1316 条分流规则　｜　**14 个插件** · 49 条复写规则 · 4 份 DNS 过滤列表及 41 条内置域名
 
 按各 YAML 文件中的条目累加，跨集合重复项分别计数，复写规则包含默认关闭的可选项。
 
@@ -60,15 +60,16 @@ rule-providers:
 
 ## 插件
 
-**企业应用内容检查只处理自有应用内部 HTTP 接口，其余插件需要 HTTPS 解密。** 请在主配置开启 `mitm.enabled: true`。启用的插件会补充各自声明的解密域名，无需在主配置重复填写。主配置的排除规则优先。部分插件会拦截指定主机下的所有路径，可能影响同一主机承载的其他功能。YouTube 还使用 JavaScript 处理 JSON 响应。仅需网络分流时无需启用这些插件。
+**DNS 去广告无需 HTTPS 解密。** 它只处理交给 FLUXA 解析的 DNS 查询，需要配套版本的 App 和 Core，启用或更新时会下载四份公开列表。企业应用内容检查只处理自有应用内部 HTTP，其他插件的 HTTPS 业务需要解密。使用这些 HTTPS 插件时请在主配置开启 `mitm.enabled: true`。启用的插件会补充各自声明的解密域名，无需在主配置重复填写。主配置的排除规则优先。部分插件会拦截指定主机下的所有路径，可能影响同一主机承载的其他功能。YouTube 还使用 JavaScript 处理 JSON 响应。仅需网络分流时无需启用这些插件。
 
-| 名称与说明 | 处理内容 | 条数 | YAML 订阅地址 |
+| 名称与说明 | 处理内容 | 复写条数 | YAML 订阅地址 |
 | --- | --- | --- | --- |
+| [DNS 去广告](plugin/DNSAds/README.md) | anti-AD、EasyList 和 EasyList China 的域名过滤与本机名单管理 | 1 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/DNSAds/DNSAds.plugin.yaml` |
 | [高德地图去广告](plugin/AMap/README.md) | 开屏广告、推广素材、首页横幅和浮窗通知 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AMap/AMap.plugin.yaml` |
 | [哔哩哔哩去广告](plugin/Bilibili/README.md) | 集中去广告、首页标签排序与预览、标题和 UID 屏蔽、直播过滤、导航和搜索设置 | 3 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/Bilibili.plugin.yaml` |
 | [京东去广告](plugin/JD/README.md) | 开屏、推广追踪、首页推荐和搜索广告 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/JD/JD.plugin.yaml` |
 | [网易云音乐去广告](plugin/NetEaseCloudMusic/README.md) | 开屏、广告素材、曝光上报和发现页横幅 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/NetEaseCloudMusic.plugin.yaml` |
-| [Apple AI 模型替换](plugin/AppleAI/README.md) | 将国行 Siri 千问会话中的文本问答、撰写及可选图文问答转发至指定模型，支持 Safari 本地自检 | 2 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AppleAI/AppleAI.plugin.yaml` |
+| [Apple AI](plugin/AppleAI/README.md) | 将国行 Siri 千问会话中的文本问答、撰写及可选图文问答转发至指定模型，外发需单独授权，支持本机自检 | 2 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AppleAI/AppleAI.plugin.yaml` |
 | [淘宝去广告](plugin/Taobao/README.md) | 开屏、埋点追踪、首页弹窗和搜索推广 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Taobao/Taobao.plugin.yaml` |
 | [微博去广告](plugin/Weibo/README.md) | 开屏、关注与推荐流、发现页和评论区推广 | 5 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Weibo/Weibo.plugin.yaml` |
 | [X 去广告](plugin/X/README.md) | 时间线、搜索和回复区推广以及曝光上报 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/X/X.plugin.yaml` |
@@ -89,6 +90,7 @@ npm ci
 python3 scripts/validate_rules.py
 python3 scripts/validate_plugins.py
 node --test tests/*.mjs
+python3 -B -m unittest discover -s tests
 npm run typecheck
 ```
 
