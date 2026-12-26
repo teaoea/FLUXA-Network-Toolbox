@@ -149,7 +149,8 @@ def check_js_scripts_with_tsc(
 
 def _resolve_local_js(js_ref: str, plugin_dir: Path) -> Path | None:
     if js_ref.startswith(REPO_RAW_PREFIX):
-        rel = js_ref[len(REPO_RAW_PREFIX) :]
+        # 版本参数用于客户端区分脚本，校验仍读取同一路径下的仓库文件。
+        rel = urlsplit(js_ref).path.removeprefix(urlsplit(REPO_RAW_PREFIX).path)
         return (plugin_dir.parent.parent / rel).resolve()
     if not js_ref.startswith(("http://", "https://")):
         return (plugin_dir / js_ref).resolve()

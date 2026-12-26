@@ -14,6 +14,12 @@ import validate_plugins as vp  # noqa: E402
 
 
 class ValidatePluginsTests(unittest.TestCase):
+    def test_versioned_raw_script_is_still_checked_locally(self) -> None:
+        plugin = ROOT / "plugin/Bilibili"
+        url = vp.REPO_RAW_PREFIX + "plugin/Bilibili/bilibili_response.js?v=2.2.0"
+        self.assertEqual(vp._resolve_local_js(url, plugin), plugin / "bilibili_response.js")
+        self.assertIsNone(vp._resolve_local_js("https://example.com/test.js?v=2.2.0", plugin))
+
     def test_dns_plugin_matches_source_domains(self) -> None:
         plugin = ROOT / "plugin/DNSAds/DNSAds.plugin.yaml"
         source = ROOT / "rules/Reject-Ads/Reject-Ads.yaml"
