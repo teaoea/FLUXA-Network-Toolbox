@@ -55,3 +55,14 @@ script_cases:
     content-type: application/json
     input_json: '{"datas":[{"type":0,"data":{"id":10,"text":"正常评论"}},{"type":1,"adType":"推荐","data":{"id":11}},{"type":0,"data":{"id":12,"promotion":{"mark":"ad"}}}]}'
     expected_json: '{"datas":[{"type":0,"data":{"id":10,"text":"正常评论"}}]}'
+  - name: 多关键词命中普通内容并保留大整数和未知字段
+    phase: response
+    url: https://api.weibo.cn/2/statuses/unread_friends_timeline
+    method: POST
+    status: 200
+    content-type: application/json
+    controls:
+      input:
+        屏蔽关键词: ["无关词， demo , 其他词"]
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"statuses":[{"id":1,"text":"正常动态"},{"text_raw":"DEmo 投放"}],"stable":true}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"statuses":[{"id":1,"text":"正常动态"}],"stable":true}'
