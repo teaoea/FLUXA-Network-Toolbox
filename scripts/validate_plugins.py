@@ -867,6 +867,19 @@ class ParsedUrlPattern:
     authority: str
     path_pattern: str
     compiled_regex: re.Pattern[str] | None
+    query: str | None = None
+
+
+def local_button_url(raw: object, ctx: str) -> ParsedUrlPattern:
+    if not isinstance(raw, str) or not re.fullmatch(
+        r"https?://(?:127\.0\.0\.1|localhost|\[::1\])(?::[0-9]+)?(?:[/?][^\s\\*#{}\x00-\x1f\x7f]*)?", raw
+    ):
+        raise ValueError(f"{ctx}: 网页按钮的 url 必须是单个本机回环地址字符串")
+    parts = urlsplit(raw)
+    if parts.port == 0:
+        raise ValueError(f"{ctx}: 本机地址端口不合法")
+    return ParsedUrlPattern(raw, False, parts.scheme, parts.hostname or "", parts.netloc,
+                            parts.path or "/", None, parts.query if "?" in raw else None)
 
 
 def parse_url_pattern(raw: str, ctx: str) -> ParsedUrlPattern:
@@ -938,6 +951,8 @@ def url_pattern_matches(pat: ParsedUrlPattern, url: str) -> bool:
     # Core 按原始 origin 精确匹配，显式 :443 与省略端口是两条不同的规则。
     path = parsed.path or "/"
     if url.partition("://")[0] != pat.scheme or parsed.netloc != pat.authority:
+        return False
+    if pat.query is not None and ("?" not in url or parsed.query != pat.query):
         return False
     if pat.is_regex:
         assert pat.compiled_regex is not None
@@ -1355,6 +1370,18 @@ def _validate_rewrite_fields(rule: dict[str, Any], ctx: str, errors: list[str]) 
     fields(rule, ctx, {"url", "phase", "name", "description", "type", "enable", "when", "action"} | extra.get(action, set()))
     if "type" in rule and rule["type"] != "button":
         errors.append(f"{ctx}.type: 不支持的复写类型 {rule['type']!r}（仅允许 'button'）")
+    if rule.get("type") == "button":
+        if rule.get("phase") != "request" or action not in ("script", "respond"):
+            errors.append(f"{ctx}: 网页按钮需由本机请求阶段返回页面")
+        try:
+            page = local_button_url(rule.get("url"), ctx)
+            when = rule.get("when") or {}
+            if (not isinstance(when, dict) or when.get("method", "GET") != "GET"
+                    or "request-headers" in when or "content-type" in when
+                    or not match_when(when, {"url": page.raw, "method": "GET"}, "request")):
+                errors.append(f"{ctx}: 网页按钮地址不满足 GET 条件")
+        except (ValueError, TypeError, AttributeError) as exc:
+            errors.append(f"{ctx}: {exc}")
     if "description" in rule and not isinstance(rule["description"], str):
         errors.append(f"{ctx}.description: 必须为字符串")
     if "when" in rule:
@@ -1527,9 +1554,10 @@ def validate_plugin_dir(
             else:
                 for u in url_list:
                     try:
-                        pu = parse_url_pattern(u, rctx)
+                        button = rule.get("type") == "button"
+                        pu = local_button_url(u, rctx) if button else parse_url_pattern(u, rctx)
                         parsed_urls.append(pu)
-                        if pu.scheme == "https" and not mitm_host_matches(mitm_hosts, pu.host):
+                        if not button and pu.scheme == "https" and not mitm_host_matches(mitm_hosts, pu.host):
                             errors.append(f"{rctx}: HTTPS 规则域名 {pu.host!r} 未包含在 mitm.hosts 中")
                     except ValueError as exc:
                         errors.append(str(exc))

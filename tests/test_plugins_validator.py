@@ -381,7 +381,8 @@ class ValidatePluginsTests(unittest.TestCase):
 
     def test_rewrite_button_type_and_description(self) -> None:
         for rule, valid in [
-            ({"action": "script", "js": "https://example.com/a.js", "type": "button", "description": "按钮"}, True),
+            ({"action": "script", "js": "https://example.com/a.js", "type": "button", "description": "按钮",
+              "phase": "request", "url": "http://127.0.0.1/fluxa/tabs"}, True),
             ({"action": "script", "js": "https://example.com/a.js", "type": "invalid"}, False),
             ({"action": "script", "js": "https://example.com/a.js", "description": 123}, False),
         ]:
@@ -389,6 +390,23 @@ class ValidatePluginsTests(unittest.TestCase):
                 errors: list[str] = []
                 vp._validate_rewrite_fields(rule, "rule", errors)
                 self.assertEqual(not errors, valid, errors)
+
+    def test_button_requires_one_local_url(self) -> None:
+        button = {"action": "script", "js": "https://example.com/a.js", "type": "button", "phase": "request"}
+        for address in ["http://127.0.0.1/fluxa/tabs", "https://localhost:8080/", "http://[::1]/ui"]:
+            errors: list[str] = []
+            vp._validate_rewrite_fields(dict(button, url=address), "button", errors)
+            self.assertEqual(errors, [])
+        for address in [None, [], ["http://localhost/"], ["http://127.0.0.1/", "https://localhost/"],
+                        "https://app.bilibili.com/fluxa/tabs", "http://localhost.example.org/",
+                        "http://192.168.1.2/", "http://127.0.0.1@external.test/", "http://localhost/*"]:
+            errors = []
+            vp._validate_rewrite_fields(dict(button, url=address), "button", errors)
+            self.assertTrue(errors, address)
+        for when in [{"method": "POST"}, {"method": "get"}, {"query": {"exists": ["mode"]}}]:
+            errors = []
+            vp._validate_rewrite_fields(dict(button, url="http://localhost/ui", when=when), "button", errors)
+            self.assertTrue(errors, when)
 
     def test_fluxa_replace_media_api_and_script_cases_validation(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
