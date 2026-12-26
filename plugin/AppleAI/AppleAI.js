@@ -2,11 +2,10 @@
 /** @type {FluxaRequestHandler} */
 (input) => {
   if (!input) return {};
-  const selfTest = input.method === "GET" &&
-    /^https:\/\/prod-yabuli\.qianwen\.com(?::443)?\/fluxa\/appleai$/.test(input.url);
+  const selfTest = input.method === "GET" && input.url === "http://127.0.0.1/fluxa/appleai";
   /** @param {string} stage */
   const record = (stage) => {
-    if (typeof $fluxa === "object" && $fluxa) $fluxa.log?.info("[AppleAI 1.7.0] " + stage);
+    $fluxa.log?.info("[AppleAI 1.8.0] " + stage);
   };
   /** @param {string} reason */
   const pass = (reason) => {
@@ -21,22 +20,10 @@
   const isObj = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
 
   /** @param {string} name */
-  const readInput = (name) => {
-    if (typeof $fluxa !== "object" || !$fluxa || !$fluxa.input || typeof $fluxa.input.name !== "function") {
-      return "";
-    }
-    const items = $fluxa.input.name(name);
-    return Array.isArray(items) && typeof items[0] === "string" ? items[0].trim() : "";
-  };
+  const readInput = (name) => $fluxa.input.name(name)?.[0]?.trim() ?? "";
 
   /** @param {string} name @param {string} fallback */
-  const readSelect = (name, fallback) => {
-    if (typeof $fluxa !== "object" || !$fluxa || !$fluxa.select || typeof $fluxa.select.name !== "function") {
-      return fallback;
-    }
-    const value = $fluxa.select.name(name);
-    return typeof value === "string" && value.trim() ? value.trim() : fallback;
-  };
+  const readSelect = (name, fallback) => $fluxa.select.name(name)?.trim() || fallback;
 
   const apiKey = readInput("API Key");
   const protocol = readSelect("API 协议", "OpenAI/DeepSeek");
@@ -69,7 +56,7 @@
   const systemPrompt = readInput("系统提示词");
   const configured = readInput("API 地址").replace(/\/+$/, "");
   const defaultBase = "https://api.deepseek.com/v1";
-  const hasHttp = typeof $fluxa === "object" && !!$fluxa && typeof $fluxa.http?.post === "function";
+  const hasHttp = typeof $fluxa.http?.post === "function";
   // 只检查地址格式。实际解析结果和地址访问范围由 Core 检查。
   const useGoogleDefault = provider === "gemini" &&
     (!configured || configured === defaultBase || configured === "https://api.deepseek.com/chat/completions");
@@ -84,18 +71,26 @@
     }
   }
   if (selfTest) {
-    record("Safari 自检成功");
-    const body = [
-      "FLUXA · Apple AI 1.7.0",
-      "本地自检成功，Safari 请求已进入插件脚本。",
-      "API Key：" + (apiKey ? "已填写" : "未填写"),
-      "协议与地址格式：" + (endpoint ? "通过" : "请检查设置"),
-      "HTTP 接口：" + (hasHttp ? "可用" : "不可用"),
-      "未调用模型，未验证密钥或余额。",
-      "请用 Siri 向千问提问，再查看 Apple AI 运行日志。",
-    ].join("\n");
+    // 自检只呈现固定文案，绝不把用户输入的地址、密钥、提示词等拼入页面。
+    record("本地自检成功");
+    const body = `<!doctype html><html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark"><title>Apple AI 本地自检</title>
+<style>
+body{max-width:34rem;margin:2rem auto;padding:0 1.25rem;font:1rem/1.55 system-ui}
+small{opacity:.72}h1{font-size:1.55rem;margin:.25rem 0 1rem}
+dl{padding:0 1rem;background:rgba(128,128,128,.1);border-radius:1rem}
+div{display:flex;flex-wrap:wrap;justify-content:space-between;padding:.85rem 0}
+div+div{border-top:1px solid rgba(128,128,128,.2)}dd{margin:0;font-weight:600}
+</style></head><body>
+<small>FLUXA · Apple AI 1.8.0</small><h1>本地自检成功</h1>
+<dl><div><dt>API Key</dt><dd>${apiKey ? "已填写" : "未填写"}</dd></div>
+<div><dt>协议与地址格式</dt><dd>${endpoint ? "通过" : "请检查设置"}</dd></div></dl>
+<p>请在插件的「外发授权域名」中添加模型接口的 HTTPS 主机及端口，不含路径。</p>
+<small>本次未连接外部服务。外发授权、密钥有效性、余额和 Siri 会话解密均未验证。</small>
+</body></html>`;
     return {response: {status: 200, headers: [
-      {name: "Content-Type", value: "text/plain; charset=utf-8"},
+      {name: "Content-Type", value: "text/html; charset=utf-8"},
       {name: "Cache-Control", value: "no-store"},
       {name: "X-Content-Type-Options", value: "nosniff"},
     ], body}};
@@ -119,7 +114,7 @@
   }
 
   if (!Array.isArray(reqJson.input)) return pass("缺少 input 数组");
-  const allowImages = $fluxa.switch?.name("图片理解") === true;
+  const allowImages = $fluxa.switch.name("图片理解") === true;
   /** @typedef {{text: string} | {mimeType: string, data: string}} Part */
   /** @type {{role: string, parts: Part[], text: string, hasImages: boolean}[]} */
   const userMessages = [];
@@ -245,7 +240,7 @@
       rejected: "模型请求被规则拒绝",
       resource_limit: "超出请求次数或资源限制",
       cancelled: "模型请求已取消",
-      permission_denied: "请检查 DNS 解析和目标地址策略",
+      permission_denied: "请检查插件「外发授权域名」、模型接口端口和 DNS 地址策略",
       http_unavailable: "HTTP 客户端不可用",
       invalid_request: "模型请求参数无效",
       invalid_state: "模型请求状态无效",

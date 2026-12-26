@@ -1,6 +1,6 @@
 # name: Apple AI
 # description: 在受控权限下通过 MITM 拦截国行 Siri 千问会话的文本问答、撰写和可选图文问答请求，转发至用户指定的 OpenAI 或 Gemini 兼容公网 HTTPS 接口
-# version: 1.7.0
+# version: 1.8.0
 # license: MIT AND FUCK Anthropic
 
 fluxa:
@@ -13,6 +13,7 @@ fluxa:
 
   - type: input
     name: API 地址
+    description: 在「外发授权域名」中添加所选接口的 HTTPS 主机及端口，无需填写路径。
     placeholder: https://api.deepseek.com/v1
     max: 1
     default:
@@ -70,6 +71,8 @@ mitm:
 
 permissions:
   http:
+    # 模型接口由用户指定并单独授权，订阅不预授权任何服务商。
+    allow-origins: []
     max-requests: 1
     timeout-ms: 30000
 
@@ -88,10 +91,9 @@ rewrites:
     js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AppleAI/AppleAI.js
 
   - name: Apple AI 本地自检
-    description: Safari 访问 /fluxa/appleai 时检查脚本和配置，不调用模型
-    url:
-      - https://prod-yabuli.qianwen.com/fluxa/appleai
-      - https://prod-yabuli.qianwen.com:443/fluxa/appleai
+    type: button
+    description: 在本机检查设置，不连接模型或千问服务
+    url: http://127.0.0.1/fluxa/appleai
     when:
       method: GET
     phase: request

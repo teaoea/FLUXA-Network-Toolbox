@@ -107,7 +107,8 @@ const handler = require("node:vm").runInNewContext(source, {$fluxa: {
   }}
 }});
 const base = "https://prod-yabuli.qianwen.com";
-const test = () => handler({method:"GET",url:base+"/fluxa/appleai"}).response;
+const test = () => handler({method:"GET",url:"http://127.0.0.1/fluxa/appleai"}).response;
+for (const old of [base,base+":443"]) assert.equal(handler({method:"GET",url:old+"/fluxa/appleai"}).response,undefined);
 const post = input => handler({method:"POST",url:base+"/v1/sessions/private-id/responses",
   headers:[{name:"Authorization",value:"private-token"}],body:JSON.stringify({input})});
 const question = [{type:"metadata",data:"private-meta"},
@@ -118,7 +119,11 @@ assert.match(logs.at(-1),/未填写 API Key/);
 key = "private-key";
 const page = test();
 assert.match(page.body,/已填写/);
-assert.doesNotMatch(page.body,/private-/);
+assert.doesNotMatch(page.body,/private-|https?:\/\/|<script|<iframe|<form|<img/i);
+assert.match(page.body,/外发授权域名/);
+assert.match(page.body,/均未验证/);
+assert.ok(page.headers.some(h=>h.value.startsWith("text/html")));
+assert.equal(calls.length,0);
 assert.ok(page.headers.some(h=>h.value==="no-store"));
 assert.equal(post([...question,{type:"file"}]).response,undefined);
 assert.equal(calls.length,0);
@@ -134,6 +139,7 @@ for (const [code, pattern] of [
   ["tls_failed", /TLS 握手失败/],
   ["connect_failed", /连接模型服务失败/],
   ["rejected", /规则拒绝/],
+  ["permission_denied", /外发授权域名/],
   ["resource_limit", /资源限制/],
   ["invalid_request", /参数无效/],
 ]) {

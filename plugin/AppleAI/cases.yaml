@@ -3,7 +3,7 @@ should_match:
   - name: Safari 本地自检
     phase: request
     method: GET
-    url: https://prod-yabuli.qianwen.com/fluxa/appleai
+    url: http://127.0.0.1/fluxa/appleai
     action: script
     rule: Apple AI 本地自检
   - name: 首次提问
@@ -19,10 +19,18 @@ should_match:
     action: script
     rule: 国行 Apple AI 文本问答与撰写模型替换
 should_not_match:
+  - name: 不再接管原公网自检路径
+    phase: request
+    method: GET
+    url: https://prod-yabuli.qianwen.com/fluxa/appleai
+  - name: 不再接管原带端口的公网自检路径
+    phase: request
+    method: GET
+    url: https://prod-yabuli.qianwen.com:443/fluxa/appleai
   - name: 自检不接受 POST
     phase: request
     method: POST
-    url: https://prod-yabuli.qianwen.com/fluxa/appleai
+    url: http://127.0.0.1/fluxa/appleai
   - name: 查询会话
     phase: request
     method: GET
@@ -39,7 +47,7 @@ script_cases:
   - name: 无正文无密钥也能自检
     phase: request
     method: GET
-    url: https://prod-yabuli.qianwen.com:443/fluxa/appleai
+    url: http://127.0.0.1/fluxa/appleai
     input_body: ""
     expect_response_status: 200
   - name: 兼容直接消息和独立元数据
