@@ -1,7 +1,7 @@
 # name: 京东去广告
 # description: 移除京东客户端开屏广告、独立广告与推广追踪请求、首页推荐流广告及搜索推广商品，支持搜索推广开关与关键词屏蔽
 # version: 1.1.0
-# license: MIT
+# license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: switch

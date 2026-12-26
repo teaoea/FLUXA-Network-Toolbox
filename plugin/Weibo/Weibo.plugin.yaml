@@ -1,7 +1,7 @@
 # name: 微博去广告
 # description: 移除微博客户端开屏广告、首页关注/推荐信息流推广、发现页广告卡片及评论区推广，支持分项开关与关键词屏蔽
 # version: 1.1.0
-# license: MIT
+# license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: switch

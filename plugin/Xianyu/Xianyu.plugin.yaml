@@ -1,7 +1,7 @@
 # name: 闲鱼去广告
 # description: 移除闲鱼客户端开屏广告、首页弹窗推广、信息流广告卡片及搜索结果推广商品，支持搜索推广开关与关键词屏蔽
 # version: 1.1.0
-# license: MIT
+# license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: switch

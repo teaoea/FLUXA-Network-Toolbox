@@ -1,7 +1,7 @@
 # name: 网易云音乐去广告
 # description: 移除网易云音乐开屏广告、广告曝光上报及首页发现页广告横幅，广告图片/视频素材替换为合法空壳媒体，支持横幅开关与关键词屏蔽
 # version: 1.2.0
-# license: MIT
+# license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: switch

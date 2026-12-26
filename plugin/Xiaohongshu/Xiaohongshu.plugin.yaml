@@ -1,7 +1,7 @@
 # name: 小红书去广告
 # description: 移除小红书开屏广告、首页发现流推广笔记与搜索结果广告，独立广告图片/视频素材替换为合法空壳媒体，支持搜索广告开关与关键词屏蔽
 # version: 1.2.0
-# license: MIT
+# license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: switch

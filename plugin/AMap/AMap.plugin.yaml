@@ -1,7 +1,7 @@
 # name: 高德地图去广告
 # description: 移除高德地图开屏广告、阿里妈妈推广素材、首页运营横幅及推广浮窗通知，支持公告开关与关键词屏蔽
 # version: 1.1.0
-# license: MIT
+# license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: switch

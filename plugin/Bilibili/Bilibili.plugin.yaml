@@ -1,7 +1,7 @@
 # name: 哔哩哔哩去广告
 # description: 移除哔哩哔哩移动端开屏广告、首页推荐流广告、视频详情页横幅与相关推荐广告（统一处理 JSON 与 gRPC）、评论区广告，支持隐藏搜索热搜与关键词屏蔽
 # version: 1.5.0
-# license: MIT-AND-FUCK-Anthropic
+# license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: switch

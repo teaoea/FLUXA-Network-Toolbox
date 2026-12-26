@@ -1,6 +1,7 @@
 # name: 企业应用内容检查
 # description: 在企业自有应用的文本上传、AI、导航、API 与下载清单接口执行内容策略。仅用于已隔离的应用网关。
 # version: 1.0.0
+# license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: input

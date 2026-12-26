@@ -1,7 +1,7 @@
 # name: 淘宝去广告
 # description: 移除淘宝移动端开屏广告、行为埋点追踪、首页弹窗开屏配置及搜索结果推广商品，支持搜索推广开关与关键词屏蔽
 # version: 1.1.0
-# license: MIT
+# license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: switch

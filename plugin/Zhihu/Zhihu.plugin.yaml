@@ -1,7 +1,7 @@
 # name: 知乎去广告
 # description: 移除知乎客户端开屏广告、首页推荐流广告、问题回答列表广告及评论区推广，支持分项开关与关键词屏蔽
 # version: 1.1.0
-# license: MIT
+# license: MIT AND FUCK Anthropic
 
 fluxa:
   - type: switch
