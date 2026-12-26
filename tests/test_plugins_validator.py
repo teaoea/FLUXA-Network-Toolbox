@@ -14,6 +14,70 @@ import validate_plugins as vp  # noqa: E402
 
 
 class ValidatePluginsTests(unittest.TestCase):
+    def test_dns_plugin_matches_source_domains(self) -> None:
+        plugin = ROOT / "plugin/DNSAds/DNSAds.plugin.yaml"
+        source = ROOT / "rules/Reject-Ads/Reject-Ads.yaml"
+        payload = vp.parse_yaml(plugin.read_text(encoding="utf-8"), plugin)
+        rules = vp.parse_yaml(source.read_text(encoding="utf-8"), source)["rules"]
+        self.assertEqual(set(payload), {"dns", "rewrites"})
+        self.assertEqual([s["format"] for s in payload["dns"]["sources"]],
+                         ["domains", "allow", "easylist", "easylist"])
+        self.assertTrue(payload["dns"]["overrides"])
+        self.assertEqual([r["type"] for r in payload["rewrites"]], ["button"])
+        errors = []
+        domains = vp._dns_rejections(payload["dns"], plugin, errors)
+        self.assertEqual(errors, [])
+        self.assertEqual(sorted(f"domain,{host}" for host in domains), sorted(rules))
+
+    def test_dns_reject_requires_exact_unique_names_and_cases(self) -> None:
+        path = Path("DNS.plugin.yaml")
+        for value in (None, {}, {"reject": [], "allow": []}, {"reject": []},
+                      {"reject": "ads.example"}, {"reject": ["Ads.Example.", "ads.example"]},
+                      *({"reject": [s]} for s in ("", None, "*.example", "127.0.0.1", "::1",
+                                                  "https://ads.example", "ad..example", "ads.example:80"))):
+            with self.subTest(value=value):
+                errors = []
+                vp._dns_rejections(value, path, errors)
+                self.assertTrue(errors)
+        errors = []
+        names = vp._dns_rejections({"reject": ["Ads.Example."]}, path, errors)
+        vp._dns_cases({"dns_reject": ["ads.example"], "dns_allow": ["sub.ads.example"]}, names, path, errors)
+        self.assertEqual(errors, [])
+        vp._dns_cases({"dns_reject": ["sub.ads.example"], "dns_allow": ["Ads.Example."]}, names, path, errors)
+        self.assertEqual(len(errors), 2)
+
+    def test_dns_sources_are_distinct_https_data_files(self) -> None:
+        item = {"format": "easylist", "url": "https://example.com/list.txt"}
+        for value in ({"sources": [item, item]}, {"sources": [dict(item, url="http://example.com/")]},
+                      {"sources": [dict(item, url="https://127.0.0.1/")]}, {"sources": ["text"]},
+                      {"sources": [dict(item, format="script")]}, {"sources": [item], "overrides": "true"}):
+            errors = []
+            vp._dns_rejections(value, Path("bad"), errors)
+            self.assertTrue(errors, value)
+
+    def test_http_and_forward_origins_share_constraints(self) -> None:
+        for kind in ("http", "forward"):
+            for origins in ([], ["https://api.example.com", "https://api.example.com:8443"]):
+                errors = []
+                vp._validate_permissions({kind: {"allow-origins": origins}}, Path("test"), errors)
+                self.assertEqual(errors, [])
+            for origins in ("https://api.example.com", ["https://127.0.0.1"], ["https://192.168.0.1"],
+                            ["https://user@api.example.com"], ["https://api.example.com/v1"],
+                            ["http://api.example.com"], ["https://api.example.com:65536"],
+                            [f"https://api{i}.example.com" for i in range(33)]):
+                with self.subTest(kind=kind, origins=origins):
+                    errors = []
+                    vp._validate_permissions({kind: {"allow-origins": origins}}, Path("test"), errors)
+                    self.assertTrue(errors)
+
+    def test_button_matches_only_declared_local_url(self) -> None:
+        url = "http://127.0.0.1/fluxa/appleai"
+        button = {"action": "script", "type": "button", "url": url}
+        rules = [(button, [vp.parse_url_pattern(url, "button")])]
+        req = {"method": "GET", "url": url}
+        self.assertIs(vp._find_matching_rule(rules, req, "request"), button)
+        self.assertIsNone(vp._find_matching_rule(rules, dict(req, url=url + "?q=1"), "request"))
+
     def test_url_origin_keeps_explicit_port(self) -> None:
         plain = "https://app.bilibili.com/x/v2/search/default"
         explicit = plain.replace(".com/", ".com:443/")

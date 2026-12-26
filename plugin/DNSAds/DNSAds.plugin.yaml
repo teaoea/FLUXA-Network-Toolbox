@@ -1,0 +1,67 @@
+# name: DNS 去广告
+# description: 合并 anti-AD、EasyList 及 EasyList China 的 DNS 规则，支持本机查规则、放行和自定义拦截，无需 HTTPS 解密。
+# version: 1.0.0
+# license: MIT AND FUCK Anthropic
+
+dns:
+  overrides: true
+  sources:
+    - format: domains
+      url: https://raw.githubusercontent.com/privacy-protection-tools/anti-AD/master/anti-ad-domains.txt
+    - format: allow
+      url: https://raw.githubusercontent.com/privacy-protection-tools/dead-horse/master/anti-ad-white-list.txt
+    - format: easylist
+      url: https://easylist.to/easylist/easylist.txt
+    - format: easylist
+      url: https://easylist-downloads.adblockplus.org/easylistchina.txt
+  reject:
+    - pagead2.googlesyndication.com
+    - googleads.g.doubleclick.net
+    - adservice.google.com
+    - tpc.googlesyndication.com
+    - ad.doubleclick.net
+    - ads.pubmatic.com
+    - adx.ads.oppomobile.com
+    - adapi.izuiyou.com
+    - ads.api.vungle.com
+    - ad.zijieapi.com
+    - mon.zijieapi.com
+    - pangolin.snssdk.com
+    - pglstatp-toutiao.com
+    - mi.gdt.qq.com
+    - v.gdt.qq.com
+    - c.gdt.qq.com
+    - pgdt.gtimg.cn
+    - mobads.baidu.com
+    - mobads-logs.baidu.com
+    - cpro.baidustatic.com
+    - pos.baidu.com
+    - adashx.m.taobao.com
+    - adashxgc.ut.taobao.com
+    - alog.umeng.com
+    - alogs.umeng.com
+    - ulogs.umeng.com
+    - dsp-x.jd.com
+    - xlog.jd.com
+    - iadmat.nosdn.127.net
+    - iadmusicmat.music.126.net
+    - iadmusicmatvideo.music.126.net
+    - sdkapp.uve.weibo.com
+    - wbapp.uve.weibo.com
+    - ads-img-qc.xhscdn.com
+    - ads-video-qc.xhscdn.com
+    - metrics.icloud.com
+    - iadsdk.apple.com
+    - app-measurement.com
+    - analytics.s3.amazonaws.com
+    - ads.tiktok.com
+    - analytics.tiktok.com
+
+rewrites:
+  - name: 管理 DNS 去广告
+    type: button
+    description: 本机查看生效规则、查询命中原因，管理放行与拦截名单
+    url: http://127.0.0.1/fluxa/dns
+    phase: request
+    action: script
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/DNSAds/dns.js

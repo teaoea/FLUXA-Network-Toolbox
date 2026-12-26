@@ -1,0 +1,52 @@
+description: 离线核对内置域名与本地页面，在线列表由 Core 在资源更新时解析
+dns_reject:
+  - GoogleAds.G.DoubleClick.NET.
+  - mi.gdt.qq.com
+  - mobads.baidu.com
+  - dsp-x.jd.com
+  - ads-img-qc.xhscdn.com
+  - iadsdk.apple.com
+  - analytics.tiktok.com
+dns_allow:
+  - bce.baidu.com
+  - www.google.com
+  - www.qq.com
+  - www.baidu.com
+  - www.jd.com
+  - www.xiaohongshu.com
+  - www.apple.com
+  - sub.mobads.baidu.com
+  - notmobads.baidu.com
+  - mobads.baidu.com.example.org
+should_match:
+  - url: http://127.0.0.1/fluxa/dns
+    method: GET
+    phase: request
+    action: script
+    rule: 管理 DNS 去广告
+  - url: http://127.0.0.1/fluxa/dns
+    method: POST
+    phase: request
+    action: script
+    rule: 管理 DNS 去广告
+should_not_match:
+  - url: https://example.org/fluxa/dns
+    phase: request
+    method: GET
+  - url: http://127.0.0.1/fluxa/dns?remote=1
+    phase: request
+    method: GET
+script_cases:
+  - name: 打开 DNS 设置
+    url: http://127.0.0.1/fluxa/dns
+    method: GET
+    phase: request
+    expect_response_status: 200
+  - name: 刷新权限不用于本机设置
+    url: http://127.0.0.1/fluxa/dns
+    method: POST
+    phase: request
+    request-headers:
+      X-Fluxa-Page: refresh
+    input_json: '{"op":"check","domain":"example.org"}'
+    expect_response_status: 403
