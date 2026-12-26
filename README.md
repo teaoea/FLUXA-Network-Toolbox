@@ -2,7 +2,7 @@
 
 为 FLUXA 提供独立维护的网络分流规则集和内容处理插件。想决定连接走直连还是代理，选[规则集](#规则集)。想调整特定应用的请求或响应，选[插件](#插件)。
 
-**28 个规则集** · 1316 条分流规则　｜　**13 个插件** · 49 条复写规则
+**28 个规则集** · 1316 条分流规则　｜　**13 个插件** · 48 条复写规则
 
 按各 YAML 文件中的条目累加，跨集合重复项分别计数，复写规则包含默认关闭的可选项。
 
@@ -65,7 +65,7 @@ rule-providers:
 | 名称与说明 | 处理内容 | 条数 | YAML 订阅地址 |
 | --- | --- | --- | --- |
 | [高德地图去广告](plugin/AMap/README.md) | 开屏广告、推广素材、首页横幅和浮窗通知 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AMap/AMap.plugin.yaml` |
-| [哔哩哔哩去广告](plugin/Bilibili/README.md) | 集中去广告、首页标签排序与预览、标题和 UID 屏蔽、直播过滤、导航和搜索设置 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/Bilibili.plugin.yaml` |
+| [哔哩哔哩去广告](plugin/Bilibili/README.md) | 集中去广告、首页标签排序与预览、标题和 UID 屏蔽、直播过滤、导航和搜索设置 | 3 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/Bilibili.plugin.yaml` |
 | [京东去广告](plugin/JD/README.md) | 开屏、推广追踪、首页推荐和搜索广告 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/JD/JD.plugin.yaml` |
 | [网易云音乐去广告](plugin/NetEaseCloudMusic/README.md) | 开屏、广告素材、曝光上报和发现页横幅 | 4 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/NetEaseCloudMusic/NetEaseCloudMusic.plugin.yaml` |
 | [Apple AI 模型替换](plugin/AppleAI/README.md) | 将国行 Siri 千问会话中的文本问答、撰写及可选图文问答转发至指定模型，支持 Safari 本地自检 | 2 | `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AppleAI/AppleAI.plugin.yaml` |

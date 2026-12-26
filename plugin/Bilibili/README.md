@@ -2,7 +2,7 @@
 
 一个开关处理开屏、首页横幅和广告卡、视频详情与相关推荐、评论区及「我的」页会员推广。可单独设置首页标签、标题与 UP 主屏蔽、直播过滤、搜索和播放引导。需要 HTTPS 解密。插件保留登录、播放权限、普通弹幕、字幕和用户主动发起的操作。
 
-[插件配置](Bilibili.plugin.yaml) · [请求处理](bilibili_request.js) · [内容过滤与标签设置](bilibili_response.js) · [首页标签管理页](bilibili_tabs.js) · [全部插件](../../README.md#插件)
+[插件配置](Bilibili.plugin.yaml) · [请求处理](bilibili_request.js) · [内容过滤与首页标签管理](bilibili_response.js) · [全部插件](../../README.md#插件)
 
 **订阅文件**
 
@@ -26,15 +26,13 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilib
 https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js
 ```
 
-```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_tabs.js
-```
+旧版 2.0.0 使用的 [静态页面脚本](bilibili_tabs.js) 仍保留在原路径，方便使用旧订阅的客户端读取。2.0.1 只加载上面两份脚本。
 
 ## 使用方式
 
 1. 在 FLUXA 的「策略 → 插件」添加上方订阅链接，下载后启用「哔哩哔哩去广告」及其复写。需要允许浏览器和哔哩哔哩的流量通过 FLUXA。
 2. 启用 HTTPS 解密、信任本机 CA 并打开 HTTP/2。重新连接后，在哔哩哔哩刷新首页，再打开视频详情检查广告和相关推荐。
-3. 在插件详情的设置中调整下表选项。所有选项均为选填。修改原生控件后重新发布配置或重新连接，再刷新对应页面。
+3. 在插件详情的设置中调整下表选项。所有选项均为选填。支持即时应用的 FLUXA 版本会在保存后更新当前插件。旧版请重新发布配置。底栏在哔哩哔哩下次请求首页导航时更新，已打开的页面可能仍显示旧缓存。
 
 | 控件 | 默认 | 用法 |
 | --- | --- | --- |
@@ -54,7 +52,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilib
 
 ### 首页标签
 
-在已启用插件与 HTTPS 解密的设备上，用浏览器访问 [首页标签管理页](https://app.bilibili.com/fluxa/tabs)。下方地址由 FLUXA 本地响应，需保持插件、管理页和标签设置两条请求规则启用。若没有显示「首页标签」页面，请先检查代理与解密范围。
+在已启用插件与 HTTPS 解密的设备上，点击插件详情中的「管理首页标签」。旧版 FLUXA 可在 Safari 打开[相同页面](https://app.bilibili.com/fluxa/tabs)。页面和保存操作共用同一条本地规则。预览下方显示当前运行的脚本实际收到的发布与会员购设置，便于核对开关。若页面未打开，请检查代理和解密范围。
 
 ```text
 https://app.bilibili.com/fluxa/tabs
@@ -81,9 +79,9 @@ https://app.bilibili.com/fluxa/tabs
 
 ## 处理范围与隐私说明
 
-- 1.5.0 的四个解密域名保持不变。2.0.0 保留原响应脚本，新增两个本地管理请求规则和一条开屏与编码协商请求规则。新增脚本分别处理开屏与视频编码协商、返回静态管理页。页面不加载第三方资源。
+- 2.0.1 将显示页面和保存设置合并为「管理首页标签」。复写由四条减为三条，保持原有四个解密域名。请求脚本处理开屏与视频编码协商，响应脚本处理内容过滤及本地管理页的读取和保存。页面不加载第三方资源。
 - 去广告开启时，开屏请求由本地返回空投放列表。JSON 响应只处理成功返回的已识别数据。gRPC 推荐优先协商未压缩帧，保持客户端请求正文及其编码，按已登记字段检查卡片。未修改时返回原消息。
-- 选择、顺序和自定义项保存在 FLUXA 插件存储。普通推荐过滤不写存储。导航目录相同不会再次写入，不保存从客户端收到的原始跳转链接、请求头、账号或正文。预览不会访问自定义链接，点击该标签时由哔哩哔哩处理。
+- 选择、顺序和自定义项继续保存在 FLUXA 插件存储的 `bilibili.tabs.v1`。普通推荐过滤不写存储。导航目录相同不会再次写入，不保存从客户端收到的原始跳转链接、请求头、账号或正文。预览不会访问自定义链接，点击该标签时由哔哩哔哩处理。
 - 仅「获取全部标签」使用新增的脚本 HTTP 权限。依次请求 `app.bilibili.com` 的 `/bilibili.app.show.v1.Mixture/RegionList` 和 `/x/resource/show/tab/v2`，每次操作最多两次请求，每次限时 3 秒。固定匿名参数，不附带用户请求头、登录凭据、关键词和自定义项。只保存已知公开路由和允许的展示参数。
 - 管理页读写使用同源 POST。仅在 FLUXA 正常接管该地址时操作，关闭或切换 VPN 前请关闭页面。请勿输入含凭据或私人数据的链接。排查问题使用 FLUXA 自带的插件日志。
 

@@ -9,7 +9,6 @@ const url = origin + "/fluxa/tabs";
 const read = name => readFileSync(new URL("../plugin/Bilibili/" + name, import.meta.url), "utf8");
 const load = name => new Script("(" + read("bilibili_" + name + ".js") + ")");
 const endpoint = load("response");
-const page = load("tabs");
 const request = load("request");
 const current = [
   { tab_id: "live", name: "直播", pos: 1, default_selected: 1, uri: "bilibili://live/home?access_key=PRIVATE" },
@@ -189,8 +188,39 @@ test("分区数据损坏、服务失败均不覆盖原设置", () => {
   }
 });
 
+test("同一条首页标签规则读写旧数据，底栏显示实际生效的开关且不重复写入", () => {
+  const rules = read("Bilibili.plugin.yaml").split("\nrewrites:\n")[1].split("\n  - name: ")
+    .filter(rule => rule.includes("/fluxa/tabs"));
+  assert.equal(rules.length, 1);
+  assert.match(rules[0], /type: button/);
+  assert.match(rules[0], /bilibili_response\.js/);
+  const previous = {catalog:[{key:"tab:rec", name:"推荐"}], current:["tab:rec"], selected:["tab:rec"]};
+  let reads = 0;
+  const storage = {
+    read(key) {
+      assert.equal(key.value, "bilibili.tabs.v1");
+      reads++;
+      return JSON.stringify(previous);
+    },
+    write() { throw Error("只读操作不应写入"); },
+  };
+  for (const publish of [true, false]) for (const shop of [true, false]) {
+    const flags = {"隐藏发布入口":publish,"隐藏会员购入口":shop};
+    const invoke = endpoint.runInNewContext({$fluxa:{storage, switch:{name:key => flags[key]}}});
+    const start = reads;
+    const page = invoke({url, method:"GET", headers:[]});
+    assert.equal(page.response.status, 200);
+    assert.equal(reads, start);
+    const {response} = invoke({url, method:"POST", body:JSON.stringify({action:"read"}), headers:[
+      {name:"Origin", value:origin}, {name:"Content-Type", value:"application/json"}, {name:"X-Fluxa-Tabs", value:"1"},
+    ]});
+    assert.deepEqual(JSON.parse(response.body), {message:"", state:previous, bottom:{publish,shop}});
+    assert.equal(reads, start + 1);
+  }
+});
+
 test("管理页的脚本和样式与 CSP 哈希一致，渲染文本不执行标签内容", () => {
-  const {response} = page.runInNewContext({})({});
+  const {response} = endpoint.runInNewContext({$fluxa: {switch: {name() {}}}})({url, method:"GET", headers:[]});
   const policy = response.headers.find(h=>h.name==="Content-Security-Policy").value;
   for (const type of ["script","style"]) {
     const text = response.body.split("<"+type+">")[1].split("</"+type+">")[0];

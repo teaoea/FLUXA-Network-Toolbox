@@ -66,12 +66,12 @@ should_match:
   - url: https://app.bilibili.com:443/fluxa/tabs
     method: GET
     phase: request
-    rule: 首页标签管理页
+    rule: 管理首页标签
     action: script
   - url: https://app.bilibili.com/fluxa/tabs
     method: POST
     phase: request
-    rule: 首页标签设置
+    rule: 管理首页标签
     action: script
   - url: https://app.bilibili.com/x/v2/splash/brand/list
     method: GET
@@ -308,6 +308,16 @@ script_cases:
         屏蔽 UP 主 UID: ["555"]
     input_json: '{"code":0,"data":{"title":"测评","owner":{"mid":555},"relates":[{"goto":"live"},{"owner":{"mid":555}},{"title":"新品测评"},{"title":"保留"}]}}'
     expected_json: '{"code":0,"data":{"title":"测评","owner":{"mid":555},"relates":[{"title":"保留"}]}}'
+  - name: 通过导航标识和商城首页链接识别更名的入口，保留关注和相似链接
+    url: https://app.bilibili.com/x/resource/show/tab/v2?mobi_app=iphone
+    method: GET
+    controls:
+      switch:
+        去广告: false
+        隐藏发布入口: true
+        隐藏会员购入口: true
+    input_json: '{"code":0,"data":{"bottom":[{"tab_id":"home","pos":1},{"tab_id":"dynamic","pos":2},{"tab_id":"publish","name":"＋","type":3,"pos":3},{"uri":"bilibili://mall/home?from=bottom","name":"商城","pos":4},{"tab_id":"mine","pos":5},{"uri":"bilibili://mall/homepage","pos":6}]}}'
+    expected_json: '{"code":0,"data":{"bottom":[{"tab_id":"home","pos":1},{"tab_id":"dynamic","pos":2},{"tab_id":"mine","pos":3},{"uri":"bilibili://mall/homepage","pos":4}]}}'
   - name: 导航按开关精简并重排位置
     url: https://app.bilibili.com:443/x/resource/show/tab
     method: GET
@@ -348,6 +358,11 @@ script_cases:
         清空搜索框默认词: false
     input_json: '{"code":0,"data":{"show_name":"预填词","value":"原值"}}'
     expect_output_empty: true
+  - name: 管理页不处理其他请求方法
+    url: https://app.bilibili.com/fluxa/tabs
+    method: PUT
+    phase: request
+    expect_output_empty: true
   - name: 首页标签管理页在本地响应
     url: https://app.bilibili.com/fluxa/tabs
     method: GET
@@ -368,7 +383,7 @@ script_cases:
       X-Fluxa-Tabs: "1"
     input_body: '{"action":"read"}'
     expect_response_status: 200
-    expect_response_json: '{"message":"","state":{"catalog":[],"current":[],"selected":null}}'
+    expect_response_json: '{"message":"","state":{"catalog":[],"current":[],"selected":null},"bottom":{"publish":false,"shop":false}}'
   - name: 旧版详情在大整数临界值附近精确识别标题作者直播和广告
     url: https://app.bilibili.com/bilibili.app.view.v1.View/View
     method: POST
