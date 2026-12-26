@@ -60,3 +60,14 @@ script_cases:
     method: GET
     expect_response_status: 200
     expect_response_media: video/mp4
+  - name: 多关键词命中普通内容并保留大整数和未知字段
+    phase: response
+    url: https://edith.xiaohongshu.com/api/sns/v6/homefeed
+    method: GET
+    status: 200
+    content-type: application/json
+    controls:
+      input:
+        屏蔽关键词: ["无关词， demo , 其他词"]
+    input_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":0,"data":[{"id":"n1","title":"普通笔记"},{"display_title":"DEmo 投放"}],"stable":true}'
+    expected_json: '{"retainedId":9007199254740993,"negativeId":-9007199254740993,"code":0,"data":[{"id":"n1","title":"普通笔记"}],"stable":true}'
