@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Bilibili/Bilibili.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Bilibili/Bilibili.yaml
 ```
 
 **测试样例**
@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Bilibi
 ```yaml
 rule-providers:
   - name: Bilibili
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Bilibili/Bilibili.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Bilibili/Bilibili.yaml
     policy: direct
 ```
 

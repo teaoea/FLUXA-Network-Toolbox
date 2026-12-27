@@ -5,7 +5,7 @@
 订阅地址：
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Reject-Ads/Reject-Ads.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Reject-Ads/Reject-Ads.yaml
 ```
 
 测试样例：
@@ -33,7 +33,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Reject
 ```yaml
 rule-providers:
   - name: Reject-Ads
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Reject-Ads/Reject-Ads.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Reject-Ads/Reject-Ads.yaml
     policy: reject
 ```
 

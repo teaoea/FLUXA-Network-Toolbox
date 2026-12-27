@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Tencent/Tencent.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Tencent/Tencent.yaml
 ```
 
 **测试样例**
@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Tencen
 ```yaml
 rule-providers:
   - name: Tencent
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Tencent/Tencent.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Tencent/Tencent.yaml
     policy: direct
 ```
 

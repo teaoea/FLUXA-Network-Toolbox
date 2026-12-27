@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/Xiaohongshu.plugin.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Xiaohongshu/Xiaohongshu.plugin.yaml
 ```
 
 **测试样例**
@@ -19,11 +19,11 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaoh
 **配套脚本**（由插件自动引用）
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/xiaohongshu_response.js
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Xiaohongshu/xiaohongshu_response.js
 ```
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Xiaohongshu/xiaohongshu_media.js
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Xiaohongshu/xiaohongshu_media.js
 ```
 
 [全部插件](../../README.md#插件)

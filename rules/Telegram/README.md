@@ -5,7 +5,7 @@
 订阅地址：
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Telegram/Telegram.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Telegram/Telegram.yaml
 ```
 
 测试样例：
@@ -33,7 +33,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Telegr
 ```yaml
 rule-providers:
   - name: Telegram
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Telegram/Telegram.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Telegram/Telegram.yaml
     policy: proxy
 ```
 

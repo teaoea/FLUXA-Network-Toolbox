@@ -5,7 +5,7 @@
 订阅地址：
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/LAN/LAN.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/LAN/LAN.yaml
 ```
 
 测试样例：
@@ -33,7 +33,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/LAN/ca
 ```yaml
 rule-providers:
   - name: LAN
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/LAN/LAN.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/LAN/LAN.yaml
     policy: direct
 ```
 

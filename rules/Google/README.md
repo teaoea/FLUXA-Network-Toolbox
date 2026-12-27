@@ -5,7 +5,7 @@
 订阅地址：
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Google/Google.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Google/Google.yaml
 ```
 
 测试样例：
@@ -33,7 +33,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Google
 ```yaml
 rule-providers:
   - name: Google
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Google/Google.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Google/Google.yaml
     policy: proxy
 ```
 

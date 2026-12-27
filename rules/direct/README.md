@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/direct/direct.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/direct/direct.yaml
 ```
 
 **测试样例**
@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/direct
 ```yaml
 rule-providers:
   - name: direct
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/direct/direct.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/direct/direct.yaml
     policy: direct
 ```
 

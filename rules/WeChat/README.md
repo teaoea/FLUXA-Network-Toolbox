@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/WeChat/WeChat.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/WeChat/WeChat.yaml
 ```
 
 **测试样例**
@@ -33,7 +33,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/WeChat
 ```yaml
 rule-providers:
   - name: WeChat
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/WeChat/WeChat.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/WeChat/WeChat.yaml
     policy: direct
 ```
 

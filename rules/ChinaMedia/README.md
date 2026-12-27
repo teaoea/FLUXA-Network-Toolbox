@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaMedia/ChinaMedia.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/ChinaMedia/ChinaMedia.yaml
 ```
 
 **测试样例**
@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaM
 ```yaml
 rule-providers:
   - name: ChinaMedia
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaMedia/ChinaMedia.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/ChinaMedia/ChinaMedia.yaml
     policy: direct
 ```
 

@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/NetEase/NetEase.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/NetEase/NetEase.yaml
 ```
 
 **测试样例**
@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/NetEas
 ```yaml
 rule-providers:
   - name: NetEase
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/NetEase/NetEase.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/NetEase/NetEase.yaml
     policy: direct
 ```
 

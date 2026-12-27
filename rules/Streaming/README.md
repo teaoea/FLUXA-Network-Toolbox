@@ -5,7 +5,7 @@
 订阅地址：
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Streaming/Streaming.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Streaming/Streaming.yaml
 ```
 
 测试样例：
@@ -33,7 +33,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Stream
 ```yaml
 rule-providers:
   - name: Streaming
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Streaming/Streaming.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Streaming/Streaming.yaml
     policy: proxy
 ```
 

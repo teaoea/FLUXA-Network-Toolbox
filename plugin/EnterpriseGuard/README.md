@@ -3,7 +3,7 @@
 [插件](EnterpriseGuard.plugin.yaml)适用于自有应用网关的专用 JSON 接口。它按正文决定是否继续处理请求。下列订阅是预定地址，本地示例使用保留域名，不会自动接管浏览器访问或其他应用。仅适合隔离测试，尚未发布或完成真实部署。
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/EnterpriseGuard/EnterpriseGuard.plugin.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/EnterpriseGuard/EnterpriseGuard.plugin.yaml
 ```
 
 ## 使用方式
@@ -23,13 +23,13 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Enter
 [提交检查](submit.js)识别 UTF-8 JSON 中的分类标记和部分手机号、邮箱格式，命中后在请求阶段返回本地拒绝响应。AI 使用阻断方式。每次拒绝生成事件编号，响应头 X-Policy-Event 与本地告警共用。告警包括时间、方法、路径、阶段、处置、原因和规则证据。异常 API 保留已知操作、整数 limit、额外字段数及允许范围。文本只记录分类、长度或标记序号，不记录原文、凭据、任意 URL 或身份。脚本无外部请求和独立存储。宿主需启用插件日志，容量不足会淘汰记录。宿主既有详细文件日志可能另外保存已缓冲报文。事件编号仅供关联，不能证明员工身份或保证防篡改。
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/EnterpriseGuard/submit.js
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/EnterpriseGuard/submit.js
 ```
 
 [下载检查](download.js)只接受企业扫描服务返回的 clean 清单和文件标识。恶意、未知或解析失败时拒绝发放清单。服务端必须独立验证下载权限和扫描结果。
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/EnterpriseGuard/download.js
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/EnterpriseGuard/download.js
 ```
 
 ## 已知限制

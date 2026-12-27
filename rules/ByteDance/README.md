@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ByteDance/ByteDance.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/ByteDance/ByteDance.yaml
 ```
 
 **测试样例**
@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ByteDa
 ```yaml
 rule-providers:
   - name: ByteDance
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ByteDance/ByteDance.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/ByteDance/ByteDance.yaml
     policy: direct
 ```
 

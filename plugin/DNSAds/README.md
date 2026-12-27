@@ -3,7 +3,7 @@
 在 FLUXA 解析域名时拦截广告和跟踪主机。合并 anti-AD、EasyList 和 EasyList China，提供本机查询、自定义放行与拦截。**需要支持 `dns.sources` 的 App 和 Core，无需 HTTPS 解密。** 更新插件时，App 会下载下列四份公开列表。
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/DNSAds/DNSAds.plugin.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/DNSAds/DNSAds.plugin.yaml
 ```
 
 ## 使用方式
@@ -36,7 +36,7 @@ Core 在配置加载阶段建立索引。匹配时在本机返回 `NXDOMAIN`，�
 [管理脚本](dns.js) 仅在打开页面或操作名单时执行。查询按钮只检查输入的域名，不读取 DNS 历史，不发起外部请求。名单写到本插件 `$fluxa.storage` 的 `dns.overrides.v1` 键。清空此插件的持久化数据会移除自定义名单。
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/DNSAds/dns.js
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/DNSAds/dns.js
 ```
 
 ## 已知限制

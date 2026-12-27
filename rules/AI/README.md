@@ -5,7 +5,7 @@
 订阅地址：
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/AI/AI.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/AI/AI.yaml
 ```
 
 测试样例：
@@ -33,7 +33,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/AI/cas
 ```yaml
 rule-providers:
   - name: AI
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/AI/AI.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/AI/AI.yaml
     policy: proxy
 ```
 

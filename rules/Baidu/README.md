@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Baidu/Baidu.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Baidu/Baidu.yaml
 ```
 
 **测试样例**
@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Baidu/
 ```yaml
 rule-providers:
   - name: Baidu
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Baidu/Baidu.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Baidu/Baidu.yaml
     policy: direct
 ```
 

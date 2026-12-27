@@ -8,7 +8,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AppleAI/AppleAI.plugin.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/AppleAI/AppleAI.plugin.yaml
 ```
 
 **测试样例**
@@ -20,7 +20,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Apple
 **配套脚本**（由插件自动引用）
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/AppleAI/AppleAI.js
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/AppleAI/AppleAI.js
 ```
 
 [全部插件](../../README.md#插件)

@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Alibaba/Alibaba.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Alibaba/Alibaba.yaml
 ```
 
 **测试样例**
@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Alibab
 ```yaml
 rule-providers:
   - name: Alibaba
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Alibaba/Alibaba.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Alibaba/Alibaba.yaml
     policy: direct
 ```
 

@@ -5,7 +5,7 @@
 订阅地址：
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple/Apple.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Apple/Apple.yaml
 ```
 
 测试样例：
@@ -35,7 +35,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple/
 ```yaml
 rule-providers:
   - name: Apple
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple/Apple.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Apple/Apple.yaml
     policy: direct
 ```
 
@@ -44,7 +44,7 @@ rule-providers:
 ```yaml
 rule-providers:
   - name: Apple
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple/Apple.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Apple/Apple.yaml
     policy: proxy
 ```
 

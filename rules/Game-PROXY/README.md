@@ -5,7 +5,7 @@
 订阅地址：
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Game-PROXY/Game-PROXY.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Game-PROXY/Game-PROXY.yaml
 ```
 
 测试样例：
@@ -33,10 +33,10 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Game-P
 ```yaml
 rule-providers:
   - name: Game-PROXY
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Game-PROXY/Game-PROXY.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Game-PROXY/Game-PROXY.yaml
     policy: proxy
   - name: Game-DIRECT
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Game-DIRECT/Game-DIRECT.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Game-DIRECT/Game-DIRECT.yaml
     policy: direct
 ```
 

@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaEcommerce/ChinaEcommerce.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/ChinaEcommerce/ChinaEcommerce.yaml
 ```
 
 **测试样例**
@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaE
 ```yaml
 rule-providers:
   - name: ChinaEcommerce
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaEcommerce/ChinaEcommerce.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/ChinaEcommerce/ChinaEcommerce.yaml
     policy: direct
 ```
 

@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple-PROXY/Apple-PROXY.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Apple-PROXY/Apple-PROXY.yaml
 ```
 
 **测试样例**
@@ -29,10 +29,10 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple-
 ```yaml
 rule-providers:
   - name: Apple-PROXY
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple-PROXY/Apple-PROXY.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Apple-PROXY/Apple-PROXY.yaml
     policy: proxy
   - name: Apple-DIRECT
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Apple-DIRECT/Apple-DIRECT.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Apple-DIRECT/Apple-DIRECT.yaml
     policy: direct
 ```
 

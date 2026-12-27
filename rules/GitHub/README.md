@@ -5,7 +5,7 @@
 订阅地址：
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/GitHub/GitHub.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/GitHub/GitHub.yaml
 ```
 
 测试样例：
@@ -33,7 +33,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/GitHub
 ```yaml
 rule-providers:
   - name: GitHub
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/GitHub/GitHub.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/GitHub/GitHub.yaml
     policy: proxy
 ```
 

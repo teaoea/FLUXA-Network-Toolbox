@@ -5,7 +5,7 @@
 订阅地址：
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Microsoft-PROXY/Microsoft-PROXY.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Microsoft-PROXY/Microsoft-PROXY.yaml
 ```
 
 测试样例：
@@ -33,10 +33,10 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Micros
 ```yaml
 rule-providers:
   - name: Microsoft-PROXY
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Microsoft-PROXY/Microsoft-PROXY.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Microsoft-PROXY/Microsoft-PROXY.yaml
     policy: proxy
   - name: Microsoft-DIRECT
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/Microsoft-DIRECT/Microsoft-DIRECT.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/Microsoft-DIRECT/Microsoft-DIRECT.yaml
     policy: direct
 ```
 

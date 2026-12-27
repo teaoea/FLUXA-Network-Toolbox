@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaBank/ChinaBank.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/ChinaBank/ChinaBank.yaml
 ```
 
 **测试样例**
@@ -29,7 +29,7 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaB
 ```yaml
 rule-providers:
   - name: ChinaBank
-    url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/rules/ChinaBank/ChinaBank.yaml
+    url: https://fluxa-network-toolbox.kkxtggrx.workers.dev/rules/ChinaBank/ChinaBank.yaml
     policy: direct
 ```
 

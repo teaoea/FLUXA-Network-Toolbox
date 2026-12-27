@@ -7,7 +7,7 @@
 **订阅文件**
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/Bilibili.plugin.yaml
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/Bilibili.plugin.yaml
 ```
 
 **测试样例**
@@ -19,11 +19,11 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilib
 **配套脚本**（由插件自动引用）
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_request.js?v=2.2.0
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_request.js?v=2.2.0
 ```
 
 ```text
-https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.2.0
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_response.js?v=2.2.0
 ```
 
 2.2.0 的两个脚本地址带有插件版本号。在「策略 → 插件」更新原订阅即可保留原有选项和标签。遇到 HTTP 503 时，等资源恢复后重新更新。只有插件格式不兼容时才需要删除并重新导入。
