@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from scripts import release
+from scripts.subscriptions import CDN_PREFIX
 
 
 class ReleaseTests(unittest.TestCase):
@@ -42,6 +43,24 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(self.base + "/plugin/A/main.js?v=2.0", (self.output / self.plugin).read_text())
         self.assertEqual((self.root / self.plugin).read_text(), self.files[self.plugin])
         self.assertEqual(hashes[str(self.js)], hashlib.sha256(b"demo").hexdigest())
+
+    def test_cdn_source_and_third_party_url(self):
+        config = self.root / self.plugin
+        external = "https://raw.githubusercontent.com/example/lists/main/a.txt"
+        content = self.files[self.plugin].replace(release.REPO_RAW_PREFIX, CDN_PREFIX)
+        config.write_text(content + f"source: {external}\n")
+        release.assemble(self.root, self.output, self.files, self.base)
+        rendered = (self.output / self.plugin).read_text()
+        self.assertIn(self.base + "/plugin/A/main.js?v=2.0", rendered)
+        self.assertIn(external, rendered)
+        self.assertNotIn(CDN_PREFIX, rendered)
+
+    def test_stale_raw_reference_is_not_published(self):
+        config = self.root / self.plugin
+        config.write_text(self.files[self.plugin] + f"extra: {release.REPO_RAW_PREFIX}plugin/A/old.js\n")
+        with self.assertRaisesRegex(ValueError, "残留"):
+            release.assemble(self.root, self.output, self.files, self.base)
+        self.assertFalse(self.output.exists())
 
     def test_untracked_script(self):
         del self.files[self.js]

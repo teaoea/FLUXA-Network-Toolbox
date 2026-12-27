@@ -10,6 +10,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
+from subscriptions import CDN_PREFIX, REPO_RAW_PREFIX
 import validate_rules as vr  # noqa: E402
 
 
@@ -71,6 +72,7 @@ class ValidateRulesTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             rules_root = root / "rules"
+            rows = []
             for name, policy, rule, sample in (
                 ("Apple", "flexible", "domain-keyword,apple", "apple.news"),
                 ("Apple-PROXY", "proxy", "domain-suffix,apple.news", "apple.news"),
@@ -79,11 +81,16 @@ class ValidateRulesTests(unittest.TestCase):
                 d = rules_root / name
                 d.mkdir(parents=True)
                 (d / f"{name}.yaml").write_text(f'rules:\n  - "{rule}"\n', encoding="utf-8")
-                (d / "README.md").write_text(f"# {name}\n", encoding="utf-8")
+                url = f"{CDN_PREFIX}rules/{name}/{name}.yaml"
+                rows.append(f"| [{name}](rules/{name}/README.md) | `{url}` |")
+                (d / "README.md").write_text(
+                    f"# {name}\n{url}\n{REPO_RAW_PREFIX}rules/{name}/cases.yaml\n", encoding="utf-8"
+                )
                 (d / "cases.yaml").write_text(
                     f"policy: {policy}\nrules_file: {name}.yaml\nshould_match:\n  - \"{sample}\"\nshould_not_match:\n  - \"example.invalid\"\n",
                     encoding="utf-8",
                 )
+            (root / "README.md").write_text("\n".join(rows))
             self.assertEqual(vr.main(["--root", str(root)]), 0)
 
     def test_repository_rulesets_pass(self) -> None:

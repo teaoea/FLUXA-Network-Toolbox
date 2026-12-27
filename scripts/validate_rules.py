@@ -17,6 +17,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+if __package__:
+    from .subscriptions import validate_documents
+else:
+    from subscriptions import validate_documents
+
 # 与 FLUXA Core `Core/src/routing/matching/router.rs` 中 SUPPORTED_SUFFIXES（304 项，绑定 psl = "=2.1.238"）同步。
 SUPPORTED_SUFFIXES: frozenset[str] = frozenset(
     {
@@ -476,7 +481,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"未在 {rules_root} 下发现任何规则集", file=sys.stderr)
         return 1
 
-    all_errors: list[str] = []
+    all_errors = validate_documents(repo_root, "rules", ruleset_dirs)
     loaded: dict[str, tuple[list[ParsedRule], dict[str, object]]] = {}
 
     for ruleset_dir in ruleset_dirs:

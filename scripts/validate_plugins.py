@@ -23,11 +23,12 @@ from typing import Any
 from urllib.parse import parse_qs, urlsplit
 
 if __package__:
+    from .subscriptions import CDN_PREFIX, REPO_RAW_PREFIX, script_reference, validate_documents
     from .validate_rules import is_valid_normalized_domain
 else:
+    from subscriptions import CDN_PREFIX, REPO_RAW_PREFIX, script_reference, validate_documents
     from validate_rules import is_valid_normalized_domain
 
-REPO_RAW_PREFIX = "https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/"
 SCRIPT_DIR = Path(__file__).resolve().parent
 FLUXA_DTS_PATH = SCRIPT_DIR / "fluxa-plugin.d.ts"
 TSC_DIAG_RE = re.compile(r"^(.+?)\((\d+),(\d+)\):\s+(error|warning)\s+(TS\d+):\s+(.*)$")
@@ -148,13 +149,10 @@ def check_js_scripts_with_tsc(
 
 
 def _resolve_local_js(js_ref: str, plugin_dir: Path) -> Path | None:
-    if js_ref.startswith(REPO_RAW_PREFIX):
-        # 版本参数用于客户端区分脚本，校验仍读取同一路径下的仓库文件。
-        rel = urlsplit(js_ref).path.removeprefix(urlsplit(REPO_RAW_PREFIX).path)
-        return (plugin_dir.parent.parent / rel).resolve()
-    if not js_ref.startswith(("http://", "https://")):
-        return (plugin_dir / js_ref).resolve()
-    return None
+    ref = script_reference(js_ref, Path("plugin") / plugin_dir.name)
+    if ref is None:
+        return None
+    return plugin_dir.parent.parent / ref.partition("?")[0]
 
 
 def _run_js_script(
@@ -1503,9 +1501,11 @@ def validate_plugin_dir(
     plugin_dir: Path,
     js_targets: list[tuple[Path, str]] | None = None,
     *, static_only: bool = False,
+    documented_scripts: set[str] | None = None,
 ) -> tuple[list[str], str]:
     errors: list[str] = []
     local_js_targets: list[tuple[Path, str]] = []
+    script_names = {p.name for p in plugin_dir.glob("*.js") if not p.is_symlink()}
     name = plugin_dir.name
     plugin_file = plugin_dir / f"{name}.plugin.yaml"
     readme_file = plugin_dir / "README.md"
@@ -1706,8 +1706,13 @@ def validate_plugin_dir(
                     if not js_ref.startswith("https://"):
                         errors.append(f"{rctx}: 插件脚本 js 必须使用 HTTPS 订阅地址以便 App 下载绑定: {js_ref!r}")
                     js_path = _resolve_local_js(js_ref, plugin_dir)
-                    if js_path is not None:
-                        if not js_path.is_file():
+                    if js_path is None:
+                        errors.append(f"{rctx}: 脚本必须使用本插件的 GitHub Raw 或 Cloudflare 地址 {js_ref}")
+                    else:
+                        if documented_scripts is not None:
+                            ref = js_ref.removeprefix(REPO_RAW_PREFIX).removeprefix(CDN_PREFIX)
+                            documented_scripts.add(CDN_PREFIX + ref)
+                        if not js_path.is_file() or js_path.name not in script_names:
                             errors.append(f"{rctx}: 引用的仓库内脚本文件不存在: {js_path}")
                         elif js_path.stat().st_size > 256 * 1024:
                             errors.append(f"{rctx}: 脚本超过 256 KiB 限制: {js_path}")
@@ -2108,12 +2113,16 @@ def main(argv: list[str] | None = None) -> int:
 
     all_errors: list[str] = []
     js_targets: list[tuple[Path, str]] = []
+    scripts = {pdir: set() for pdir in plugin_dirs}
     for pdir in plugin_dirs:
-        errs, summary = validate_plugin_dir(pdir, js_targets=js_targets, static_only=args.static_only)
+        errs, summary = validate_plugin_dir(
+            pdir, js_targets=js_targets, static_only=args.static_only, documented_scripts=scripts[pdir]
+        )
         if summary:
             print(summary)
         all_errors.extend(errs)
 
+    all_errors.extend(validate_documents(args.root, "plugin", plugin_dirs, scripts))
     check_js_scripts_with_tsc(js_targets, all_errors, repo_root=args.root)
 
     if all_errors:

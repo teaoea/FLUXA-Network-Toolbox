@@ -14,13 +14,14 @@ from contextlib import closing
 from http.client import HTTPSConnection, HTTPException
 
 if __package__:
-    from .validate_plugins import REPO_RAW_PREFIX, parse_yaml
+    from .subscriptions import REPO_RAW_PREFIX, WORKER, script_reference
+    from .validate_plugins import parse_yaml
 else:
-    from validate_plugins import REPO_RAW_PREFIX, parse_yaml
+    from subscriptions import REPO_RAW_PREFIX, WORKER, script_reference
+    from validate_plugins import parse_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 CF = str(ROOT / "node_modules/.bin/cf")
-WORKER = "fluxa-network-toolbox"
 
 
 def git(*args):
@@ -48,19 +49,25 @@ def assemble(source, output, tracked, base):
         data = (source / path).read_bytes()
         if plugin:
             text = data.decode()
+            replacements = {}
+            expected = []
             for rule in parse_yaml(text, path).get("rewrites", []):
                 if rule.get("action") != "script":
                     continue
-                ref = rule["js"]
-                js = Path(urlsplit(ref.removeprefix(REPO_RAW_PREFIX)).path)
-                if (not ref.startswith(REPO_RAW_PREFIX) or js.parent != path.parent
-                        or js.suffix != ".js" or js not in tracked):
-                    raise ValueError(f"{path} 的脚本未收录或路径大小写不匹配 {js}")
-                scripts.add(js)
-            rendered = text.replace(REPO_RAW_PREFIX, base + "/")
-            for rule in parse_yaml(rendered, path).get("rewrites", []):
-                if rule.get("action") == "script" and not rule["js"].startswith(base + "/plugin/"):
-                    raise ValueError(f"{path} 的脚本地址未切换到发布域名")
+                url = rule["js"]
+                ref = script_reference(url, path.parent)
+                if not ref or Path(ref.partition("?")[0]) not in tracked:
+                    raise ValueError(f"{path} 的脚本未收录或路径大小写不匹配 {url}")
+                scripts.add(Path(ref.partition("?")[0]))
+                replacements[url] = base + "/" + ref
+                expected.append(replacements[url])
+            rendered = text
+            for url in sorted(replacements, key=len, reverse=True):
+                rendered = rendered.replace(url, replacements[url])
+            actual = [r["js"] for r in parse_yaml(rendered, path).get("rewrites", [])
+                      if r.get("action") == "script"]
+            if actual != expected or REPO_RAW_PREFIX + "plugin/" in rendered:
+                raise ValueError(f"{path} 的发布脚本地址不完整或残留 GitHub Raw 引用")
             data = rendered.encode()
         files[path] = data
     for folder in ("rules", "plugin"):
