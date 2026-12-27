@@ -53,13 +53,20 @@ class ReleaseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 release.origin(value)
 
-    @patch("scripts.release.urlopen")
-    def test_readback(self, request):
-        res = request.return_value.__enter__.return_value
-        res.url, res.status = self.base + "/a", 200
+    @patch("scripts.release.HTTPSConnection")
+    def test_readback(self, connection):
+        client = connection.return_value
+        res = client.getresponse.return_value.__enter__.return_value
+        res.status = 200
         res.read.return_value = b"a"
         hashes = {"a": hashlib.sha256(b"a").hexdigest()}
         release.verify(self.base, hashes)
+        self.assertEqual(client.request.call_args.kwargs["headers"]["User-Agent"], "FLUXA-Network-Toolbox/1.0")
+        client.close.assert_called_once()
+        res.status = 403
+        with self.assertRaisesRegex(ValueError, "403"):
+            release.verify(self.base, hashes)
+        res.status = 200
         res.read.return_value = b"b"
         with self.assertRaises(ValueError):
             release.verify(self.base, hashes)

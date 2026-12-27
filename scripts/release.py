@@ -10,7 +10,8 @@ import subprocess
 import sys
 import tempfile
 from urllib.parse import quote, urlsplit
-from urllib.request import Request, urlopen
+from contextlib import closing
+from http.client import HTTPSConnection, HTTPException
 
 if __package__:
     from .validate_plugins import REPO_RAW_PREFIX, parse_yaml
@@ -76,11 +77,18 @@ def assemble(source, output, tracked, base):
 
 
 def verify(base, hashes):
-    for name, digest in hashes.items():
-        url = base + "/" + quote(name)
-        with urlopen(Request(url, headers={"Cache-Control": "no-cache"}), timeout=20) as res:
-            if res.status != 200 or res.url != url or hashlib.sha256(res.read()).hexdigest() != digest:
-                raise ValueError(f"线上内容不匹配 {url}")
+    # workers.dev 会拒绝默认的 urllib 标识。标明真实客户端并复用已验证的 HTTPS 连接。
+    headers = {"Cache-Control": "no-cache", "User-Agent": "FLUXA-Network-Toolbox/1.0"}
+    with closing(HTTPSConnection(urlsplit(base).hostname, timeout=20)) as client:
+        for name, digest in hashes.items():
+            path = "/" + quote(name, safe="/?=&")
+            client.request("GET", path, headers=headers)
+            with client.getresponse() as res:
+                if res.status != 200:
+                    raise ValueError(f"HTTP {res.status} {base}{path}")
+                if hashlib.sha256(res.read()).hexdigest() != digest:
+                    raise ValueError(f"线上内容不匹配 {base}{path}")
+
 
 
 def deploy(directory, revision, dry_run=False):
@@ -123,6 +131,11 @@ def publish(directory, base, revision, hashes, history):
             raise ValueError("已回读确认恢复上一版，GitHub main 仍为新提交") from error
         raise ValueError("未恢复，线上状态未确认，请检查 Cloudflare 部署记录") from error
 
+    save_verified(directory, base, revision, hashes, history)
+
+
+def save_verified(directory, base, revision, hashes, history):
+    last = history / "verified.json"
     record = {"revision": revision, "base": base, "hashes": hashes}
     backup = history / revision
     if not backup.exists():
@@ -176,5 +189,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
+    except (OSError, HTTPException, ValueError, subprocess.CalledProcessError) as exc:
         sys.exit(f"发布未完成，原因为 {exc}")
