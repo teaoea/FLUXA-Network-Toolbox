@@ -96,6 +96,30 @@ npm run typecheck
 
 离线检查用于核对文件结构、规则和本地样例。订阅地址能否访问、App 能否导入及目标应用的实际效果需要分别验证。
 
+### 本地发布到 Cloudflare
+
+维护者使用 Node.js 22.19 或更高版本和 Python 3。首次检出后执行 `npm ci`，项目已固定官方 Cloudflare CLI。无需 GitHub Actions、GitHub Secrets 或 Cloudflare Git 集成。登录前在隔离环境完成上面的离线回归，发布命令只做静态检查，避免在有部署凭据的进程里执行插件 JS。
+
+在 [Cloudflare 控制台](https://dash.cloudflare.com/) 的 Workers & Pages 查看 Your subdomain。若显示 `example.workers.dev`，将下面的 `example` 换成你的账户子域。确认所选账户中的 `fluxa-network-toolbox` 名称可用或已专用于本项目，部署会更新同名 Worker。首次用浏览器授权本机，并将公开下载地址记录到本地 Git 配置。
+
+```sh
+npm run release:login
+git config --local toolbox.baseUrl https://fluxa-network-toolbox.example.workers.dev
+npm run release -- --dry-run
+```
+
+试构建无需授权，未配置地址时使用 `https://preview.invalid`，也可用 `--base https://cdn.example.org` 临时指定。CLI 的授权保存在本机，不要将令牌写入仓库。若使用自定义域名，先在 Worker 绑定并确认可访问，再更新本地地址重新发布。仅改地址不会创建 DNS 记录。
+
+审查并提交改动后，在干净的 `main` 上运行以下命令即授权推送当前提交、部署及失败时恢复上次验证过的静态资源。
+
+```sh
+npm run release
+```
+
+命令先校验并试构建，再检查本机登录、推送到 `origin/main`、部署静态文件，最后逐个下载比对 SHA-256。只发布规则集、插件 YAML、引用的 JS 和许可材料。脚本链接仅在发布副本中换域，保留版本参数。DNSAds 的第三方列表仍使用原地址。旧 GitHub 订阅不会自动切换，需将本文地址中的 `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/` 替换为已验证的下载站点根地址加 `/`，保留路径大小写。
+
+发布记录和已验证副本保存在本机 Git 目录的 `toolbox-releases/<域名>/`。部署后回读失败且有不同的本地已验证版本时，会尝试重新部署该副本并回读。请固定在同一台机器发布，避免其他机器的更新被旧副本覆盖。首发没有备份，部署中断或恢复未确认时请查 Cloudflare 部署历史。GitHub 推送成功后不会自动回退，源码纠正通过新提交完成。
+
 ## 许可与署名
 
 自有规则、插件配置及脚本采用 [MIT AND FUCK Anthropic](LICENSE) 协议。商标与第三方权利说明见[第三方声明](licence/THIRD_PARTY_NOTICES.md)。品牌与商标归各自权利人所有。FLUXA 官方安装包遵循发行方的许可。

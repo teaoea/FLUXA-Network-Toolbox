@@ -1502,6 +1502,7 @@ def _validate_rewrite_fields(rule: dict[str, Any], ctx: str, errors: list[str]) 
 def validate_plugin_dir(
     plugin_dir: Path,
     js_targets: list[tuple[Path, str]] | None = None,
+    *, static_only: bool = False,
 ) -> tuple[list[str], str]:
     errors: list[str] = []
     local_js_targets: list[tuple[Path, str]] = []
@@ -1737,6 +1738,9 @@ def validate_plugin_dir(
 
         if isinstance(cases, dict):
             _dns_cases(cases, domains, cases_file, errors)
+            # 发布进程能访问本机授权，只做静态检查，不执行插件脚本。
+            if static_only:
+                cases.pop("script_cases", None)
             _run_cases(cases, cases_file, plugin_dir, compiled_rules, errors, plugin_args, plugin_controls)
         elif not errors:
             errors.append(f"{cases_file}: 样例必须是映射")
@@ -2094,6 +2098,7 @@ def main(argv: list[str] | None = None) -> int:
         default=Path(__file__).resolve().parent.parent,
         help="仓库根目录（默认自动定位）",
     )
+    parser.add_argument("--static-only", action="store_true", help="跳过 JS 运行，仅供发布前静态检查")
     args = parser.parse_args(argv)
 
     plugin_dirs = discover_plugin_dirs(args.root)
@@ -2104,7 +2109,7 @@ def main(argv: list[str] | None = None) -> int:
     all_errors: list[str] = []
     js_targets: list[tuple[Path, str]] = []
     for pdir in plugin_dirs:
-        errs, summary = validate_plugin_dir(pdir, js_targets=js_targets)
+        errs, summary = validate_plugin_dir(pdir, js_targets=js_targets, static_only=args.static_only)
         if summary:
             print(summary)
         all_errors.extend(errs)
@@ -2117,7 +2122,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
-    print("\n全部插件校验与离线回归测试通过。")
+    print("插件静态检查通过（未执行 JS）。" if args.static_only else "\n全部插件校验与离线回归测试通过。")
     return 0
 
 
