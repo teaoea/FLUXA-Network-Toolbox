@@ -1089,10 +1089,15 @@ def _dns_domain(raw: object) -> str:
     return name if is_valid_normalized_domain(name) else ""
 
 
-def _dns_rejections(value: object, path: Path, errors: list[str]) -> set[str]:
-    if not isinstance(value, dict) or set(value) - {"reject", "sources", "overrides"}:
+def _dns_rejections(value: object, path: Path, errors: list[str],
+                    controls: dict[str, dict[str, Any]] | None = None) -> set[str]:
+    if not isinstance(value, dict) or set(value) - {"reject", "sources", "overrides", "switch"}:
         errors.append(f"{path}: 非法 dns 声明")
         return set()
+    switch = value.get("switch")
+    if switch is not None and (not isinstance(switch, str)
+                               or switch not in (controls or {}).get("switch", {})):
+        errors.append(f"{path}: dns.switch 必须引用本插件的 switch 控件")
     if not isinstance(value.get("overrides", False), bool):
         errors.append(f"{path}: dns.overrides 必须为布尔值")
     sources = value.get("sources", [])
@@ -1596,7 +1601,7 @@ def validate_plugin_dir(
     if "fluxa" in doc:
         plugin_controls = _validate_fluxa_controls(doc["fluxa"], plugin_file, errors)
 
-    domains = _dns_rejections(doc["dns"], plugin_file, errors) if "dns" in doc else set()
+    domains = _dns_rejections(doc["dns"], plugin_file, errors, plugin_controls) if "dns" in doc else set()
     rewrites = doc.get("rewrites", [])
     compiled_rules: list[tuple[dict[str, Any], list[ParsedUrlPattern]]] = []
     if not isinstance(rewrites, list) or (not rewrites and "dns" not in doc):

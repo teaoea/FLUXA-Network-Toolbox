@@ -236,6 +236,7 @@ script_cases:
     controls:
       switch:
         隐藏搜索热搜与推荐: true
+        屏蔽 PCDN: false
     input_json: '{"code":0,"data":[{"type":"history","title":"历史"},{"type":"trending","title":"热搜"},{"type":"recommend","title":"猜你想搜"},{"type":"hot_search","title":"热榜"}]}'
     expected_json: '{"code":0,"data":[{"type":"history","title":"历史"}]}'
   - name: 开启隐藏搜索热搜与推荐开关后清空热搜榜单接口
@@ -276,6 +277,7 @@ script_cases:
     controls:
       switch:
         去广告: false
+        屏蔽 PCDN: true
     input_json: '{"code":0,"data":{"top":{"ad":{"id":9},"upper":{"rpid":1}},"replies":[{"rpid":10}]}}'
     expect_output_empty: true
   - name: 视频详情页 ViewUnite gRPC（application/grpc+proto）移除字段 7 横幅并过滤简介 Tab 推荐广告卡且保留评论 Tab

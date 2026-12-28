@@ -25,7 +25,18 @@ class ValidatePluginsTests(unittest.TestCase):
         plugin = folder / "Bilibili.plugin.yaml"
         text = plugin.read_text()
         version = text.split("# version: ")[1].splitlines()[0]
-        dns = vp.parse_yaml(text, plugin)["dns"]
+        config = vp.parse_yaml(text, plugin)
+        dns = config["dns"]
+        errors = []
+        controls = vp._validate_fluxa_controls(config["fluxa"], plugin, errors)
+        self.assertEqual(dns["switch"], "屏蔽 PCDN")
+        self.assertIs(controls["switch"][dns["switch"]], True)
+        vp._dns_rejections(dns, plugin, errors, controls)
+        self.assertEqual(errors, [])
+        for invalid in ("", "不存在", "标题关键词屏蔽", False):
+            errors = []
+            vp._dns_rejections(dict(dns, switch=invalid), plugin, errors, controls)
+            self.assertTrue(any("dns.switch" in e for e in errors))
         self.assertEqual(dns["reject"], ["pcdn.biliapi.net"])
         self.assertEqual(dns["sources"], [{"format": "easylist", "url":
             vp.REPO_RAW_PREFIX + "plugin/Bilibili/pcdn.txt?v=" + version}])

@@ -1,6 +1,6 @@
 # 哔哩哔哩去广告
 
-一个开关处理开屏、首页横幅和广告卡、视频详情与相关推荐、评论区及「我的」页会员推广。可单独设置首页标签、标题与 UP 主屏蔽、直播过滤、搜索和播放引导。内容处理需要 HTTPS 解密。启用插件还会通过 DNS 屏蔽部分 PCDN 节点，若没有备用线路，视频或直播可能加载失败。插件保留登录、播放权限、普通弹幕、字幕和用户主动发起的操作。
+一个开关处理开屏、首页横幅和广告卡、视频详情与相关推荐、评论区及「我的」页会员推广。可单独设置首页标签、标题与 UP 主屏蔽、直播过滤、搜索和播放引导。内容处理需要 HTTPS 解密。「屏蔽 PCDN」默认开启，可独立关闭。2.4.0 需要支持 `dns.switch` 的 Core，旧版无法导入。开启后通过 DNS 屏蔽部分 PCDN 节点，若没有备用线路，视频或直播可能加载失败。插件保留登录、播放权限、普通弹幕、字幕和用户主动发起的操作。
 
 [插件配置](Bilibili.plugin.yaml) · [请求处理](bilibili_request.js) · [内容过滤与首页标签管理](bilibili_response.js) · [全部插件](../../README.md#插件)
 
@@ -19,14 +19,14 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilib
 **配套脚本**（由插件自动引用）
 
 ```text
-https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_request.js?v=2.3.0
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_request.js?v=2.4.0
 ```
 
 ```text
-https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_response.js?v=2.3.0
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_response.js?v=2.4.0
 ```
 
-2.3.0 的两个脚本和 [PCDN 列表](pcdn.txt) 随插件同步更新。在「策略 → 插件」更新原订阅即可保留原有选项和标签。遇到 HTTP 503 时，等资源恢复后重新更新。只有插件格式不兼容时才需要删除并重新导入。
+2.4.0 的两个脚本和 [PCDN 列表](pcdn.txt) 随插件同步更新。在「策略 → 插件」更新原订阅即可保留原有选项和标签。遇到 HTTP 503 时，等资源恢复后重新更新。旧内核请保留现有插件，更新客户端后再更新订阅。
 
 ## 使用方式
 
@@ -37,6 +37,7 @@ https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_resp
 | 控件 | 默认 | 用法 |
 | --- | --- | --- |
 | 去广告 | 开启 | 统一控制开屏、首页广告及横幅、详情与相关推荐广告、评论区顶部和会员推广 |
+| 屏蔽 PCDN | 开启 | 只控制本插件的 DNS 拦截。关闭后保留去广告与首页设置 |
 | 标题关键词屏蔽 | 空 | 只匹配首页与相关推荐标题。示例 `带货，开箱`，按字面包含匹配，忽略大小写 |
 | 屏蔽 UP 主 UID | 空 | 过滤首页与相关推荐中的指定作者。示例 `12345 67890`，按数字精确匹配 |
 | 屏蔽关键词 | 空 | 沿用已有名单，匹配标题和 JSON 卡片里的 UP 主名称。例如 `推广` |
@@ -52,9 +53,9 @@ https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_resp
 
 ### PCDN 屏蔽
 
-启用插件并让 DNS 查询经过 FLUXA 后自动生效，无需另加订阅或解密视频流。更新插件后重新打开哔哩哔哩，检查视频播放、拖动进度和直播。通过 FLUXA 查询 `xy192x0x2x1xy.mcdn.bilivideo.cn` 应在本机返回 NXDOMAIN，普通 CDN 仍按原策略解析。
+在插件设置打开「屏蔽 PCDN」并让 DNS 查询经过 FLUXA 后生效，无需另加订阅或解密视频流。更新插件后重新打开哔哩哔哩，检查视频播放、拖动进度和直播。通过 FLUXA 查询 `xy192x0x2x1xy.mcdn.bilivideo.cn` 应在本机返回 NXDOMAIN，普通 CDN 仍按原策略解析。
 
-此功能跟随整个插件启停，关闭「去广告」或「屏蔽直播内容」不会关闭 DNS 过滤。过滤影响所有使用该解析器的应用。直接连接 IP、已有连接和绕过 FLUXA 的 DNS 查询不受影响。客户端是否改用普通 CDN 取决于其备用线路。
+关闭「屏蔽 PCDN」并应用设置后，新查询恢复常规 DNS 处理，其他插件的规则仍然有效。关闭「去广告」或「屏蔽直播内容」不会关闭 DNS 过滤。过滤影响所有使用该解析器的应用。直接连接 IP、已有连接和绕过 FLUXA 的 DNS 查询不受影响。客户端是否改用普通 CDN 取决于其备用线路。
 
 ### 首页标签
 
@@ -103,7 +104,7 @@ DNS 过滤需要支持插件 DNS 列表的 FLUXA。内容过滤需要在主配�
 
 ## 停用方式
 
-如播放或直播异常，可停用本插件并重连，待 DNS 缓存刷新后重试。只想恢复广告时关闭「去广告」。只想恢复导航时在管理页点「恢复默认」。完全停用时在 FLUXA 关闭该插件并重新连接，重启哔哩哔哩或等待缓存刷新，确认首页恢复原顺序。
+如播放或直播异常，可只关闭「屏蔽 PCDN」并应用设置，待 DNS 缓存刷新后重试。只想恢复广告时关闭「去广告」。只想恢复导航时在管理页点「恢复默认」。完全停用时在 FLUXA 关闭该插件并重新连接，重启哔哩哔哩或等待缓存刷新，确认首页恢复原顺序。
 
 ## 回归样例
 
