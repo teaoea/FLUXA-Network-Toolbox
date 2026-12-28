@@ -1,6 +1,6 @@
 # 哔哩哔哩去广告
 
-一个开关处理开屏、首页横幅和广告卡、视频详情与相关推荐、评论区及「我的」页会员推广。可单独设置首页标签、标题与 UP 主屏蔽、直播过滤、搜索和播放引导。需要 HTTPS 解密。插件保留登录、播放权限、普通弹幕、字幕和用户主动发起的操作。
+一个开关处理开屏、首页横幅和广告卡、视频详情与相关推荐、评论区及「我的」页会员推广。可单独设置首页标签、标题与 UP 主屏蔽、直播过滤、搜索和播放引导。内容处理需要 HTTPS 解密。启用插件还会通过 DNS 屏蔽部分 PCDN 节点，若没有备用线路，视频或直播可能加载失败。插件保留登录、播放权限、普通弹幕、字幕和用户主动发起的操作。
 
 [插件配置](Bilibili.plugin.yaml) · [请求处理](bilibili_request.js) · [内容过滤与首页标签管理](bilibili_response.js) · [全部插件](../../README.md#插件)
 
@@ -19,14 +19,14 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilib
 **配套脚本**（由插件自动引用）
 
 ```text
-https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_request.js?v=2.2.0
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_request.js?v=2.3.0
 ```
 
 ```text
-https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_response.js?v=2.2.0
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_response.js?v=2.3.0
 ```
 
-2.2.0 的两个脚本地址带有插件版本号。在「策略 → 插件」更新原订阅即可保留原有选项和标签。遇到 HTTP 503 时，等资源恢复后重新更新。只有插件格式不兼容时才需要删除并重新导入。
+2.3.0 的两个脚本和 [PCDN 列表](pcdn.txt) 随插件同步更新。在「策略 → 插件」更新原订阅即可保留原有选项和标签。遇到 HTTP 503 时，等资源恢复后重新更新。只有插件格式不兼容时才需要删除并重新导入。
 
 ## 使用方式
 
@@ -50,6 +50,12 @@ https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_resp
 
 从 1.5.0 升级时，原「移除首页横幅广告」「移除评论区顶部广告」合并为「去广告」。新开关默认开启，旧版两项的单独关闭状态不自动迁移。关闭总开关后，标题、直播、导航、搜索和播放引导设置仍各自生效。
 
+### PCDN 屏蔽
+
+启用插件并让 DNS 查询经过 FLUXA 后自动生效，无需另加订阅或解密视频流。更新插件后重新打开哔哩哔哩，检查视频播放、拖动进度和直播。通过 FLUXA 查询 `xy192x0x2x1xy.mcdn.bilivideo.cn` 应在本机返回 NXDOMAIN，普通 CDN 仍按原策略解析。
+
+此功能跟随整个插件启停，关闭「去广告」或「屏蔽直播内容」不会关闭 DNS 过滤。过滤影响所有使用该解析器的应用。直接连接 IP、已有连接和绕过 FLUXA 的 DNS 查询不受影响。客户端是否改用普通 CDN 取决于其备用线路。
+
 ### 首页标签
 
 启动 FLUXA 的 VPN 或本地代理，启用插件，在插件详情点击「管理首页标签」。iOS 在当前页面弹出 Safari，macOS 使用 Safari 打开。预览下方显示脚本实际收到的发布与会员购设置。
@@ -66,6 +72,8 @@ https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_resp
 
 | 主机 | 处理范围 |
 | --- | --- |
+| `pcdn.biliapi.net` | 仅拦截该完整域名的 DNS 查询 |
+| `mcdn.bilivideo.cn`、`mcdn.bilivideo.com` | 仅做 DNS 过滤，覆盖域名本身及全部子域，保留其他视频域名、`data.bilibili.com` 和普通端口流量 |
 | `app.bilibili.com` | 公开分区请求、开屏、首页、导航、视频、我的页面、搜索及 gRPC |
 | `app.biliapi.net` | 开屏、首页、导航、视频、我的页面、搜索及 gRPC |
 | `grpc.biliapi.net` | 视频详情及翻页推荐、播放进度、弹幕元数据、搜索框默认词 |
@@ -73,7 +81,7 @@ https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_resp
 
 ## 启用条件与 HTTPS 解密需求
 
-主配置开启 `mitm.enabled: true` 和 `mitm.http2: true`，设备信任自己生成的 FLUXA 本地 CA。确保目标域名没有被 `exclude_hosts` 或 `bypass` 排除。使用 QUIC 时请检查 `mitm.quic-fallback`。具体路径见 [YAML](Bilibili.plugin.yaml)，同时列出省略端口和显式 `:443` 的地址。
+DNS 过滤需要支持插件 DNS 列表的 FLUXA。内容过滤需要在主配置开启 `mitm.enabled: true` 和 `mitm.http2: true`，设备信任自己生成的 FLUXA 本地 CA。确保目标域名没有被 `exclude_hosts` 或 `bypass` 排除。使用 QUIC 时请检查 `mitm.quic-fallback`。具体路径见 [YAML](Bilibili.plugin.yaml)，同时列出省略端口和显式 `:443` 的地址。
 
 ## 处理范围与隐私说明
 
@@ -95,9 +103,11 @@ https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_resp
 
 ## 停用方式
 
-只想恢复广告时关闭「去广告」。只想恢复导航时在管理页点「恢复默认」。完全停用时在 FLUXA 关闭该插件并重新连接，重启哔哩哔哩或等待缓存刷新，确认首页恢复原顺序。
+如播放或直播异常，可停用本插件并重连，待 DNS 缓存刷新后重试。只想恢复广告时关闭「去广告」。只想恢复导航时在管理页点「恢复默认」。完全停用时在 FLUXA 关闭该插件并重新连接，重启哔哩哔哩或等待缓存刷新，确认首页恢复原顺序。
 
 ## 回归样例
+
+DNS 样例检查两个 MCDN 后缀、精确调度域名、普通视频域名和相似名称。
 
 [接口与响应样例](cases.yaml) 覆盖开屏、推荐、搜索、导航、会员推广、评论、视频详情与翻页、播放引导等。浮层样例同时覆盖多组指令、相似指令、压缩帧和关闭开关。普通视频和带大整数 UID 的相邻作者应保留。登录、搜索联想、手动点赞和分段弹幕接口不应命中。[标签状态测试](../../tests/bilibili.mjs) 还检查排序、恢复、手动添加与删除、部分失败和无凭据请求。
 

@@ -20,6 +20,29 @@ class ValidatePluginsTests(unittest.TestCase):
         self.assertEqual(vp._resolve_local_js(url, plugin), plugin / "bilibili_response.js")
         self.assertIsNone(vp._resolve_local_js("https://example.com/test.js?v=2.2.0", plugin))
 
+    def test_bilibili_pcdn_boundaries(self) -> None:
+        folder = ROOT / "plugin/Bilibili"
+        plugin = folder / "Bilibili.plugin.yaml"
+        text = plugin.read_text()
+        version = text.split("# version: ")[1].splitlines()[0]
+        dns = vp.parse_yaml(text, plugin)["dns"]
+        self.assertEqual(dns["reject"], ["pcdn.biliapi.net"])
+        self.assertEqual(dns["sources"], [{"format": "easylist", "url":
+            vp.REPO_RAW_PREFIX + "plugin/Bilibili/pcdn.txt?v=" + version}])
+        lines = (folder / "pcdn.txt").read_text().splitlines()
+        self.assertEqual(lines[0], "[Adblock Plus 2.0]")
+        rules = [line for line in lines[1:] if not line.startswith("!")]
+        self.assertEqual(rules, ["||mcdn.bilivideo.cn^", "||mcdn.bilivideo.com^"])
+        suffixes = [line[2:-1] for line in rules]
+        path = folder / "cases.yaml"
+        cases = vp.parse_yaml(path.read_text(), path)
+        for field in ("dns_reject", "dns_suffix_reject", "dns_allow"):
+            self.assertTrue(cases[field])
+            for host in cases[field]:
+                blocked = host in dns["reject"] or any(
+                    host == suffix or host.endswith("." + suffix) for suffix in suffixes)
+                self.assertEqual(blocked, field != "dns_allow", host)
+
     def test_dns_plugin_matches_source_domains(self) -> None:
         plugin = ROOT / "plugin/DNSAds/DNSAds.plugin.yaml"
         source = ROOT / "rules/Reject-Ads/Reject-Ads.yaml"

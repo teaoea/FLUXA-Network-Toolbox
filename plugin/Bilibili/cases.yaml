@@ -1,3 +1,21 @@
+dns_reject:
+  - pcdn.biliapi.net
+dns_allow:
+  - data.bilibili.com
+  - app.biliapi.net
+  - api.bilibili.com
+  - live.bilibili.com
+  - video.bilivideo.cn
+  - video.bilivideo.com
+  - other.pcdn.biliapi.net
+  - notmcdn.bilivideo.cn
+  - mcdn.bilivideo.com.example.org
+dns_suffix_reject:
+  - mcdn.bilivideo.cn
+  - xy192x0x2x1xy.mcdn.bilivideo.cn
+  - mcdn.bilivideo.com
+  - video.edge.mcdn.bilivideo.com
+
 should_match:
   - url: https://app.bilibili.com/x/v2/splash/list?mobi_app=iphone
     method: GET

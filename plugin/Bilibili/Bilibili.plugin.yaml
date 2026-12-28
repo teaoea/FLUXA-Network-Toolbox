@@ -1,7 +1,14 @@
 # name: 哔哩哔哩去广告
-# description: 集中去广告，按标题、UP 主和内容类型过滤推荐。可自选、排序、预览和手动添加首页标签。
-# version: 2.2.0
+# description: 随插件启用 DNS 屏蔽已知 PCDN 节点，可能影响部分直播。集中去广告，按标题、UP 主和内容类型过滤推荐。可自选、排序、预览和手动添加首页标签。
+# version: 2.3.0
 # license: MIT AND FUCK Anthropic
+
+dns:
+  reject:
+    - pcdn.biliapi.net
+  sources:
+    - format: easylist
+      url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/pcdn.txt?v=2.3.0
 
 fluxa:
   - type: switch
@@ -84,7 +91,7 @@ rewrites:
     url: http://127.0.0.1/fluxa/tabs
     phase: request
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.2.0
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.3.0
 
   - name: 哔哩哔哩请求处理
     description: 去广告开启时本地返回空开屏，按推荐和播放浮层开关协商未压缩的 gRPC 响应
@@ -161,7 +168,7 @@ rewrites:
       - https://grpc.biliapi.net:443/bilibili.community.service.dm.v1.DM/DmView
     phase: request
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_request.js?v=2.2.0
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_request.js?v=2.3.0
 
   - name: 哔哩哔哩去广告
     description: 按设置处理广告、推荐、导航、搜索和播放引导
@@ -300,4 +307,4 @@ rewrites:
     when:
       status: 200
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.2.0
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.3.0

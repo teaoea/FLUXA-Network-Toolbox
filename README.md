@@ -68,7 +68,7 @@ rule-providers:
 | --- | --- | --- | --- |
 | [DNS 去广告](plugin/DNSAds/README.md) | anti-AD、EasyList 和 EasyList China 的域名过滤与本机名单管理 | 1 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/DNSAds/DNSAds.plugin.yaml` |
 | [高德地图去广告](plugin/AMap/README.md) | 开屏广告、推广素材、首页横幅和浮窗通知 | 4 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/AMap/AMap.plugin.yaml` |
-| [哔哩哔哩去广告](plugin/Bilibili/README.md) | 集中去广告、首页标签排序与预览、标题和 UID 屏蔽、直播过滤、导航和搜索设置 | 3 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/Bilibili.plugin.yaml` |
+| [哔哩哔哩去广告](plugin/Bilibili/README.md) | PCDN 域名屏蔽、集中去广告、首页标签排序与预览、标题和 UID 屏蔽、直播过滤、导航和搜索设置 | 3 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/Bilibili.plugin.yaml` |
 | [京东去广告](plugin/JD/README.md) | 开屏、推广追踪、首页推荐和搜索广告 | 4 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/JD/JD.plugin.yaml` |
 | [网易云音乐去广告](plugin/NetEaseCloudMusic/README.md) | 开屏、广告素材、曝光上报和发现页横幅 | 4 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/NetEaseCloudMusic/NetEaseCloudMusic.plugin.yaml` |
 | [Apple AI](plugin/AppleAI/README.md) | 将国行 Siri 千问会话中的文本问答、撰写及可选图文问答转发至指定模型，外发需单独授权，支持本机自检 | 2 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/AppleAI/AppleAI.plugin.yaml` |
