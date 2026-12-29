@@ -55,6 +55,26 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(external, rendered)
         self.assertNotIn(CDN_PREFIX, rendered)
 
+    def test_plugin_dns_assets(self):
+        asset = Path("plugin/A/pcdn.txt")
+        (self.root / asset).write_text("[Adblock Plus 2.0]\n||example.org^\n")
+        self.files[asset] = "list"
+        config = self.root / self.plugin
+        for prefix in (release.REPO_RAW_PREFIX, CDN_PREFIX):
+            config.write_text(self.files[self.plugin] + "dns:\n  sources:\n"
+                              f"    - format: easylist\n      url: {prefix}{asset}?v=1\n"
+                              "    - format: domains\n      url: https://example.org/third.txt\n")
+            hashes = release.assemble(self.root, self.output, self.files, self.base)
+            self.assertIn(str(asset), hashes)
+            rendered = (self.output / self.plugin).read_text()
+            self.assertIn(self.base + "/plugin/A/pcdn.txt?v=1", rendered)
+            self.assertIn("https://example.org/third.txt", rendered)
+        with self.assertRaises(ValueError):
+            release.assemble(self.root, self.output, set(self.files) - {asset}, self.base)
+        config.write_text(config.read_text().replace("plugin/A/pcdn.txt", "plugin/B/pcdn.txt"))
+        with self.assertRaises(ValueError):
+            release.assemble(self.root, self.output, set(self.files) | {Path("plugin/B/pcdn.txt")}, self.base)
+
     def test_stale_raw_reference_is_not_published(self):
         config = self.root / self.plugin
         config.write_text(self.files[self.plugin] + f"extra: {release.REPO_RAW_PREFIX}plugin/A/old.js\n")

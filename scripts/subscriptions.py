@@ -10,13 +10,17 @@ CDN_PREFIX = f"https://{WORKER}.kkxtggrx.workers.dev/"
 
 
 def script_reference(url: str, directory: Path) -> str | None:
-    """只接受本插件目录的脚本。保留查询串用于发布，定位文件时才去掉。"""
+    return plugin_asset_reference(url, directory, ".js")
+
+
+def plugin_asset_reference(url: str, directory: Path, suffix: str) -> str | None:
+    """只接受本插件目录的指定类型资源。发布保留查询串，定位文件时才去掉。"""
     for prefix in (REPO_RAW_PREFIX, CDN_PREFIX):
         if url.startswith(prefix):
             ref = url[len(prefix):]
             name = ref.partition("?")[0]
             if ("#" not in ref and name == (directory / Path(name).name).as_posix()
-                    and Path(name).suffix == ".js" and "\\" not in name):
+                    and Path(name).suffix == suffix and "\\" not in name):
                 return ref
     return None
 

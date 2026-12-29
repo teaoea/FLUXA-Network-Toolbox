@@ -14,10 +14,10 @@ from contextlib import closing
 from http.client import HTTPSConnection, HTTPException
 
 if __package__:
-    from .subscriptions import REPO_RAW_PREFIX, WORKER, script_reference
+    from .subscriptions import CDN_PREFIX, REPO_RAW_PREFIX, WORKER, plugin_asset_reference
     from .validate_plugins import parse_yaml
 else:
-    from subscriptions import REPO_RAW_PREFIX, WORKER, script_reference
+    from subscriptions import CDN_PREFIX, REPO_RAW_PREFIX, WORKER, plugin_asset_reference
     from validate_plugins import parse_yaml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +39,7 @@ def origin(value):
 
 def assemble(source, output, tracked, base):
     files = {}
-    scripts = set()
+    assets = set()
     for path in sorted(tracked):
         if not path.parts or path.parts[0] not in ("rules", "plugin"):
             continue
@@ -51,16 +51,20 @@ def assemble(source, output, tracked, base):
             text = data.decode()
             replacements = {}
             expected = []
-            for rule in parse_yaml(text, path).get("rewrites", []):
-                if rule.get("action") != "script":
-                    continue
-                url = rule["js"]
-                ref = script_reference(url, path.parent)
+            doc = parse_yaml(text, path)
+            refs = [(rule["js"], ".js") for rule in doc.get("rewrites", [])
+                    if rule.get("action") == "script"]
+            # 第三方 DNS 订阅沿用原地址，仅收录插件显式引用的同目录文本列表。
+            refs.extend((item["url"], ".txt") for item in doc.get("dns", {}).get("sources", [])
+                        if item["url"].startswith((REPO_RAW_PREFIX, CDN_PREFIX)))
+            for url, suffix in refs:
+                ref = plugin_asset_reference(url, path.parent, suffix)
                 if not ref or Path(ref.partition("?")[0]) not in tracked:
-                    raise ValueError(f"{path} 的脚本未收录或路径大小写不匹配 {url}")
-                scripts.add(Path(ref.partition("?")[0]))
+                    raise ValueError(f"{path} 的资源未收录或路径大小写不匹配 {url}")
+                assets.add(Path(ref.partition("?")[0]))
                 replacements[url] = base + "/" + ref
-                expected.append(replacements[url])
+                if suffix == ".js":
+                    expected.append(replacements[url])
             rendered = text
             for url in sorted(replacements, key=len, reverse=True):
                 rendered = rendered.replace(url, replacements[url])
@@ -73,7 +77,7 @@ def assemble(source, output, tracked, base):
     for folder in ("rules", "plugin"):
         if not any(p.parts[0] == folder for p in files):
             raise ValueError(f"缺少 {folder} 订阅")
-    for path in scripts | {Path("LICENSE"), Path("licence/THIRD_PARTY_NOTICES.md")}:
+    for path in assets | {Path("LICENSE"), Path("licence/THIRD_PARTY_NOTICES.md")}:
         files[path] = (source / path).read_bytes()
     for path, data in files.items():
         target = output / path
