@@ -2,10 +2,19 @@
 (input) => {
   const ads = $fluxa.switch.name("去广告") ?? true;
   const path = input.url.split(/[?#]/, 1)[0];
+  // YAML 只把带开屏标记的明文视频路径交给这里，分段下载也不返回素材。
+  if (/^http:\/\/upos-sz-static\.bilivideo\.com(?::80)?\/ssaxcode\//.test(path) && /-1-SPLASH(?:\.mp4)?$/.test(path)) {
+    if (!ads || input.method !== "GET") return {};
+    return { response: { status: 204, headers: [{ name: "Cache-Control", value: "no-store" }] } };
+  }
   if (path.includes("/x/v2/splash/")) {
     if (!ads || input.method !== "GET") return {};
     const data = { list: [], show: [], event_list: [] };
     if (!path.endsWith("/brand/list")) Object.assign(data, { keep_ids: [], max_time: 0 });
+    // 只延长预加载列表的展示间隔。保留常规拉取周期，方便关闭去广告后重新获取投放配置。
+    if (path.endsWith("/x/v2/splash/list")) {
+      Object.assign(data, { min_interval: 31536000, pull_interval: 900 });
+    }
     return {
       response: {
         status: 200,

@@ -1,4 +1,32 @@
+dns_reject:
+  - pcdn.biliapi.net
+dns_allow:
+  - data.bilibili.com
+  - app.biliapi.net
+  - api.bilibili.com
+  - live.bilibili.com
+  - video.bilivideo.cn
+  - video.bilivideo.com
+  - other.pcdn.biliapi.net
+  - notmcdn.bilivideo.cn
+  - mcdn.bilivideo.com.example.org
+dns_suffix_reject:
+  - mcdn.bilivideo.cn
+  - xy192x0x2x1xy.mcdn.bilivideo.cn
+  - mcdn.bilivideo.com
+  - video.edge.mcdn.bilivideo.com
+
 should_match:
+  - url: http://upos-sz-static.bilivideo.com/ssaxcode/ab/c9/0123456789abcdef0123456789abcdef-1-SPLASH.mp4?source=preload
+    method: GET
+    phase: request
+    rule: 哔哩哔哩请求处理
+    action: script
+  - url: http://upos-sz-static.bilivideo.com:80/ssaxcode/ab/c9/0123456789abcdef0123456789abcdef-1-SPLASH
+    method: GET
+    phase: request
+    rule: 哔哩哔哩请求处理
+    action: script
   - url: https://app.bilibili.com/x/v2/splash/list?mobi_app=iphone
     method: GET
     phase: response
@@ -106,6 +134,24 @@ should_match:
     action: script
 
 should_not_match:
+  - url: http://upos-sz-static.bilivideo.com/ssaxcode/ab/c9/0123456789abcdef0123456789abcdef-1.mp4?tag=-1-SPLASH.mp4
+    method: GET
+    phase: request
+  - url: http://upos-sz-static.bilivideo.com/ssaxcode/ab/c9/0123456789abcdef0123456789abcdef-1-SPLASHBACK.mp4
+    method: GET
+    phase: request
+  - url: http://upos-sz-static.bilivideo.com/live/ab/c9/0123456789abcdef0123456789abcdef-1-SPLASH.mp4
+    method: GET
+    phase: request
+  - url: http://upos-sz-static.bilivideo.com.example.org/ssaxcode/ab/c9/0123456789abcdef0123456789abcdef-1-SPLASH.mp4
+    method: GET
+    phase: request
+  - url: http://upos-sz-static.bilivideo.com/ssaxcode/ab/c9/abcabc-1-SPLASH.mp4
+    method: GET
+    phase: request
+  - url: http://upos-sz-static.bilivideo.com:8080/ssaxcode/ab/c9/0123456789abcdef0123456789abcdef-1-SPLASH.mp4
+    method: GET
+    phase: request
   - url: https://api.bilibili.com/x/web-interface/archive/like/triple
     method: POST
     phase: request
@@ -166,8 +212,8 @@ script_cases:
     method: GET
     status: 200
     content-type: application/json
-    input_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[{"id":1,"thumb":"x"}],"show":[{"id":2}],"event_list":[{"id":3}],"keep_ids":[1,2],"max_time":120,"startup":true}}'
-    expected_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[],"keep_ids":[],"max_time":0,"startup":true}}'
+    input_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[{"id":1,"thumb":"x"}],"show":[{"id":2}],"event_list":[{"id":3}],"keep_ids":[1,2],"max_time":120,"min_interval":30,"pull_interval":1800,"startup":true}}'
+    expected_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[],"keep_ids":[],"max_time":0,"min_interval":31536000,"pull_interval":1800,"startup":true}}'
   - name: 推荐流过滤明确广告卡片与横幅广告子项并保留大整数精度
     url: https://app.bilibili.com/x/v2/feed/index
     method: GET
@@ -218,6 +264,7 @@ script_cases:
     controls:
       switch:
         隐藏搜索热搜与推荐: true
+        屏蔽 PCDN: false
     input_json: '{"code":0,"data":[{"type":"history","title":"历史"},{"type":"trending","title":"热搜"},{"type":"recommend","title":"猜你想搜"},{"type":"hot_search","title":"热榜"}]}'
     expected_json: '{"code":0,"data":[{"type":"history","title":"历史"}]}'
   - name: 开启隐藏搜索热搜与推荐开关后清空热搜榜单接口
@@ -258,6 +305,7 @@ script_cases:
     controls:
       switch:
         去广告: false
+        屏蔽 PCDN: true
     input_json: '{"code":0,"data":{"top":{"ad":{"id":9},"upper":{"rpid":1}},"replies":[{"rpid":10}]}}'
     expect_output_empty: true
   - name: 视频详情页 ViewUnite gRPC（application/grpc+proto）移除字段 7 横幅并过滤简介 Tab 推荐广告卡且保留评论 Tab
@@ -282,6 +330,30 @@ script_cases:
     input_body_base64: AAAAAAgKAggBCgIIBQ==
     expect_body_base64: AAAAAAQKAggB
 
+  - name: 预加载列表返回空投放及展示间隔，保留正常刷新机会
+    url: https://app.biliapi.net:443/x/v2/splash/list?mobi_app=iphone
+    method: GET
+    phase: request
+    expect_response_status: 200
+    expect_response_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[],"keep_ids":[],"max_time":0,"min_interval":31536000,"pull_interval":900}}'
+  - name: 开屏视频预加载在本机结束
+    url: http://upos-sz-static.bilivideo.com/ssaxcode/ab/c9/0123456789abcdef0123456789abcdef-1-SPLASH.mp4?source=preload
+    method: GET
+    phase: request
+    expect_response_status: 204
+  - name: 去广告关闭时允许开屏视频下载
+    url: http://upos-sz-static.bilivideo.com/ssaxcode/ab/c9/0123456789abcdef0123456789abcdef-1-SPLASH.mp4
+    method: GET
+    phase: request
+    controls:
+      switch:
+        去广告: false
+    expect_output_empty: true
+  - name: 开屏素材路径不处理非下载操作
+    url: http://upos-sz-static.bilivideo.com/ssaxcode/ab/c9/0123456789abcdef0123456789abcdef-1-SPLASH.mp4
+    method: POST
+    phase: request
+    expect_output_empty: true
   - name: 去广告开关开启时本地返回空开屏
     url: https://app.bilibili.com/x/v2/splash/event/list2
     method: GET

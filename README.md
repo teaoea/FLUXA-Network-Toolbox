@@ -68,7 +68,7 @@ rule-providers:
 | --- | --- | --- | --- |
 | [DNS 去广告](plugin/DNSAds/README.md) | anti-AD、EasyList 和 EasyList China 的域名过滤与本机名单管理 | 1 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/DNSAds/DNSAds.plugin.yaml` |
 | [高德地图去广告](plugin/AMap/README.md) | 开屏广告、推广素材、首页横幅和浮窗通知 | 4 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/AMap/AMap.plugin.yaml` |
-| [哔哩哔哩去广告](plugin/Bilibili/README.md) | 集中去广告、首页标签排序与预览、标题和 UID 屏蔽、直播过滤、导航和搜索设置 | 3 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/Bilibili.plugin.yaml` |
+| [哔哩哔哩去广告](plugin/Bilibili/README.md) | PCDN 域名屏蔽、集中去广告、首页标签排序与预览、标题和 UID 屏蔽、直播过滤、导航和搜索设置 | 3 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/Bilibili.plugin.yaml` |
 | [京东去广告](plugin/JD/README.md) | 开屏、推广追踪、首页推荐和搜索广告 | 4 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/JD/JD.plugin.yaml` |
 | [网易云音乐去广告](plugin/NetEaseCloudMusic/README.md) | 开屏、广告素材、曝光上报和发现页横幅 | 4 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/NetEaseCloudMusic/NetEaseCloudMusic.plugin.yaml` |
 | [Apple AI](plugin/AppleAI/README.md) | 将国行 Siri 千问会话中的文本问答、撰写及可选图文问答转发至指定模型，外发需单独授权，支持本机自检 | 2 | `https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/AppleAI/AppleAI.plugin.yaml` |
@@ -118,7 +118,7 @@ npm run release -- --dry-run
 npm run release
 ```
 
-命令先校验并试构建，再检查本机登录、推送到 `origin/main`、部署静态文件，最后逐个下载比对 SHA-256。只发布规则集、插件 YAML、引用的 JS 和许可材料。脚本链接仅在发布副本中换域，保留版本参数。DNSAds 的第三方列表仍使用原地址。如需使用 GitHub 备用源，将订阅地址的 `https://fluxa-network-toolbox.kkxtggrx.workers.dev/` 替换为 `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/`，保留路径大小写。
+命令先校验并试构建，再检查本机登录、推送到 `origin/main`、部署静态文件，最后逐个下载比对 SHA-256。只发布规则集、插件 YAML、引用的 JS、同目录 DNS 文本列表和许可材料。脚本和本仓库 DNS 列表的链接仅在发布副本中换域，保留版本参数。DNSAds 的第三方列表仍使用原地址。如需使用 GitHub 备用源，将订阅地址的 `https://fluxa-network-toolbox.kkxtggrx.workers.dev/` 替换为 `https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/`，保留路径大小写。
 
 发布记录和已验证副本保存在本机 Git 目录的 `toolbox-releases/<域名>/`。部署后回读失败且有不同的本地已验证版本时，会尝试重新部署该副本并回读。请固定在同一台机器发布，避免其他机器的更新被旧副本覆盖。首发没有备份，部署中断或恢复未确认时请查 Cloudflare 部署历史。GitHub 推送成功后不会自动回退，源码纠正通过新提交完成。
 

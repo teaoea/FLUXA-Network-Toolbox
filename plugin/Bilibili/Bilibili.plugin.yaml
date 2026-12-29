@@ -1,12 +1,25 @@
 # name: 哔哩哔哩去广告
-# description: 集中去广告，按标题、UP 主和内容类型过滤推荐。可自选、排序、预览和手动添加首页标签。
-# version: 2.2.0
+# description: 可独立开关 PCDN 屏蔽，需支持 dns.switch 的新版内核。集中去广告，按标题、UP 主和内容类型过滤推荐。可自选、排序、预览和手动添加首页标签。
+# version: 2.4.1
 # license: MIT AND FUCK Anthropic
+
+dns:
+  switch: 屏蔽 PCDN
+  reject:
+    - pcdn.biliapi.net
+  sources:
+    - format: easylist
+      url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/pcdn.txt?v=2.4.1
 
 fluxa:
   - type: switch
     name: 去广告
     description: 统一处理开屏、首页卡片与横幅、视频详情与相关推荐、评论区和我的页面推广
+    default: true
+
+  - type: switch
+    name: 屏蔽 PCDN
+    description: 通过 DNS 屏蔽已知 PCDN 节点。视频或直播加载异常时可单独关闭
     default: true
 
   - type: input
@@ -84,11 +97,13 @@ rewrites:
     url: http://127.0.0.1/fluxa/tabs
     phase: request
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.2.0
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.4.1
 
   - name: 哔哩哔哩请求处理
-    description: 去广告开启时本地返回空开屏，按推荐和播放浮层开关协商未压缩的 gRPC 响应
+    description: 去广告开启时返回空开屏并拦截开屏视频预加载，按推荐和播放浮层开关协商未压缩的 gRPC 响应
     url:
+      - '^http://upos-sz-static.bilivideo.com/ssaxcode/[A-Za-z0-9_]{2}/[A-Za-z0-9_]{2}/[A-Za-z0-9_]{32}-1-SPLASH(?:\.mp4)?$'
+      - '^http://upos-sz-static.bilivideo.com:80/ssaxcode/[A-Za-z0-9_]{2}/[A-Za-z0-9_]{2}/[A-Za-z0-9_]{32}-1-SPLASH(?:\.mp4)?$'
       - https://app.bilibili.com/x/v2/splash/list
       - https://app.bilibili.com:443/x/v2/splash/list
       - https://app.biliapi.net/x/v2/splash/list
@@ -161,7 +176,7 @@ rewrites:
       - https://grpc.biliapi.net:443/bilibili.community.service.dm.v1.DM/DmView
     phase: request
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_request.js?v=2.2.0
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_request.js?v=2.4.1
 
   - name: 哔哩哔哩去广告
     description: 按设置处理广告、推荐、导航、搜索和播放引导
@@ -300,4 +315,4 @@ rewrites:
     when:
       status: 200
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.2.0
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.4.1

@@ -332,3 +332,25 @@ test("协商推荐响应编码时只调整 grpc-accept-encoding", () => {
     assert.deepEqual(Object.keys(call(false)), []);
   }
 });
+
+test("开屏视频分段预加载随去广告开关生效，普通视频与查询参数不触发", () => {
+  const base = "http://upos-sz-static.bilivideo.com";
+  const asset = "/ssaxcode/89/jl/0123456789abcdefghijklmnopqrstuv-1-SPLASH.mp4";
+  const headers = [{name: "Range", value: "bytes=0-1"}];
+  for (const enabled of [false, true]) {
+    const run = request.runInNewContext({
+      $fluxa: {switch: {name: key => key === "去广告" ? enabled : !enabled}},
+    });
+    for (const port of ["", ":80"]) {
+      const download = base + port + asset;
+      const result = run({url: download + "?source=preload", method: "GET", headers});
+      assert.deepEqual(JSON.parse(JSON.stringify(result)), enabled ? {
+        response: {status: 204, headers: [{name: "Cache-Control", value: "no-store"}]},
+      } : {});
+      for (const url of [download.replace("-1-SPLASH", "") + "?hint=-1-SPLASH.mp4",
+                         download.replace(".com", ".com.example.org")]) {
+        assert.deepEqual(Object.keys(run({url, method: "GET", headers})), []);
+      }
+    }
+  }
+});

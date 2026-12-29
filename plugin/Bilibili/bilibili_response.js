@@ -164,6 +164,11 @@
     empty(data, ["list", "show", "event_list"]);
     if (!path.endsWith("/brand/list")) {
       empty(data, ["keep_ids"]);
+      // 上游已有拉取周期时保留，只调整开屏列表中的短展示间隔。
+      if (path === "/x/v2/splash/list" && typeof data.min_interval === "number" && data.min_interval < 31536000) {
+        data.min_interval = 31536000;
+        changed = true;
+      }
       if (typeof data.max_time === "number" && data.max_time !== 0) {
         data.max_time = 0;
         changed = true;
