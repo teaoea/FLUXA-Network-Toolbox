@@ -27,6 +27,21 @@ should_match:
     phase: request
     rule: 哔哩哔哩请求处理
     action: script
+  - url: https://i1.hdslb.com/bfs/splash/0123456789abcdef.jpg?from=preload
+    method: GET
+    phase: request
+    rule: 哔哩哔哩请求处理
+    action: script
+  - url: https://i0.hdslb.com:443/bfs/splash/hot_2026.webp
+    method: GET
+    phase: request
+    rule: 哔哩哔哩请求处理
+    action: script
+  - url: https://api.bilibili.com/x/v2/splash/show
+    method: POST
+    phase: request
+    rule: 哔哩哔哩请求处理
+    action: script
   - url: https://app.bilibili.com/x/v2/splash/list?mobi_app=iphone
     method: GET
     phase: response
@@ -150,6 +165,15 @@ should_not_match:
     method: GET
     phase: request
   - url: http://upos-sz-static.bilivideo.com:8080/ssaxcode/ab/c9/0123456789abcdef0123456789abcdef-1-SPLASH.mp4
+    method: GET
+    phase: request
+  - url: https://i1.hdslb.com/bfs/archive/0123456789abcdef.jpg
+    method: GET
+    phase: request
+  - url: https://i0.hdslb.com/bfs/face/0123456789abcdef.jpg
+    method: GET
+    phase: request
+  - url: https://i1.hdslb.com/bfs/splash2/0123456789abcdef.jpg
     method: GET
     phase: request
   - url: https://api.bilibili.com/x/web-interface/archive/like/triple
@@ -341,6 +365,25 @@ script_cases:
     method: GET
     phase: request
     expect_response_status: 204
+  - name: 开屏图片后台预加载在本机结束
+    url: https://i1.hdslb.com/bfs/splash/0123456789abcdef.jpg?from=preload
+    method: GET
+    phase: request
+    expect_response_status: 204
+  - name: 去广告关闭时允许开屏图片预加载
+    url: https://i1.hdslb.com/bfs/splash/0123456789abcdef.jpg
+    method: GET
+    phase: request
+    controls:
+      switch:
+        去广告: false
+    expect_output_empty: true
+  - name: 热启动开屏 POST 展示接口返回空投放及长展示间隔
+    url: https://app.bilibili.com/x/v2/splash/show
+    method: POST
+    phase: request
+    expect_response_status: 200
+    expect_response_json: '{"code":0,"message":"0","ttl":1,"data":{"list":[],"show":[],"event_list":[],"keep_ids":[],"max_time":0,"min_interval":31536000,"pull_interval":900}}'
   - name: 去广告关闭时允许开屏视频下载
     url: http://upos-sz-static.bilivideo.com/ssaxcode/ab/c9/0123456789abcdef0123456789abcdef-1-SPLASH.mp4
     method: GET

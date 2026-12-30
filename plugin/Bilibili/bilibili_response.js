@@ -57,7 +57,8 @@
   if (input.status !== 200) return {};
   if (recommendations && !ads && !live && !game && !shop && !titles.length && !uids.size) return {};
   if (path.startsWith("/bilibili.") || path === "/x/v2/dm/web/view") return binary(input);
-  if (req.method !== "GET" || !input.body || (media && !media.includes("json"))) return {};
+  const isSplash = path.includes("/splash/");
+  if ((isSplash ? req.method !== "GET" && req.method !== "POST" : req.method !== "GET") || !input.body || (media && !media.includes("json"))) return {};
   const discovery = on("隐藏搜索热搜与推荐");
   const defaults = on("清空搜索框默认词", true);
   if (path.includes("/search/") && !(path.includes("/search/default") ? defaults : discovery)) return {};
@@ -164,8 +165,8 @@
     empty(data, ["list", "show", "event_list"]);
     if (!path.endsWith("/brand/list")) {
       empty(data, ["keep_ids"]);
-      // 上游已有拉取周期时保留，只调整开屏列表中的短展示间隔。
-      if (path === "/x/v2/splash/list" && typeof data.min_interval === "number" && data.min_interval < 31536000) {
+      // 上游已有拉取周期时保留，调整冷/热启动开屏接口中的短展示间隔。
+      if ((path === "/x/v2/splash/list" || path === "/x/v2/splash/show") && typeof data.min_interval === "number" && data.min_interval < 31536000) {
         data.min_interval = 31536000;
         changed = true;
       }

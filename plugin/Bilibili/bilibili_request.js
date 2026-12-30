@@ -2,17 +2,20 @@
 (input) => {
   const ads = $fluxa.switch.name("去广告") ?? true;
   const path = input.url.split(/[?#]/, 1)[0];
-  // YAML 只把带开屏标记的明文视频路径交给这里，分段下载也不返回素材。
-  if (/^http:\/\/upos-sz-static\.bilivideo\.com(?::80)?\/ssaxcode\//.test(path) && /-1-SPLASH(?:\.mp4)?$/.test(path)) {
+  // 拦截开屏视频与开屏图片/动图后台预加载，分段下载也不返回素材。
+  if (
+    (/^http:\/\/upos-[a-z0-9-]+\.bilivideo\.com(?::80)?\/ssaxcode\//.test(path) && /-1-SPLASH(?:\.mp4)?$/.test(path)) ||
+    /^https?:\/\/i[0-2]\.hdslb\.com(?::(?:80|443))?\/bfs\/splash\/.+$/.test(path)
+  ) {
     if (!ads || input.method !== "GET") return {};
     return { response: { status: 204, headers: [{ name: "Cache-Control", value: "no-store" }] } };
   }
   if (path.includes("/x/v2/splash/")) {
-    if (!ads || input.method !== "GET") return {};
+    if (!ads || (input.method !== "GET" && input.method !== "POST")) return {};
     const data = { list: [], show: [], event_list: [] };
     if (!path.endsWith("/brand/list")) Object.assign(data, { keep_ids: [], max_time: 0 });
-    // 只延长预加载列表的展示间隔。保留常规拉取周期，方便关闭去广告后重新获取投放配置。
-    if (path.endsWith("/x/v2/splash/list")) {
+    // 延长冷/热启动开屏列表与展示接口的展示间隔，保留常规拉取周期方便关闭去广告后恢复。
+    if (path.endsWith("/x/v2/splash/list") || path.endsWith("/x/v2/splash/show")) {
       Object.assign(data, { min_interval: 31536000, pull_interval: 900 });
     }
     return {

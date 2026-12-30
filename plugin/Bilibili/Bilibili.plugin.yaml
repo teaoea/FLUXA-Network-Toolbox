@@ -1,6 +1,6 @@
 # name: 哔哩哔哩去广告
-# description: 可独立开关 PCDN 屏蔽，需支持 dns.switch 的新版内核。集中去广告，按标题、UP 主和内容类型过滤推荐。可自选、排序、预览和手动添加首页标签。
-# version: 2.4.1
+# description: 可独立开关 PCDN 屏蔽，需支持 dns.switch 的新版内核。集中去广告，拦截冷/热启动开屏配置及后台素材缓存，按标题、UP 主和内容类型过滤推荐。可自选、排序、预览和手动添加首页标签。
+# version: 2.4.2
 # license: MIT AND FUCK Anthropic
 
 dns:
@@ -9,7 +9,7 @@ dns:
     - pcdn.biliapi.net
   sources:
     - format: easylist
-      url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/pcdn.txt?v=2.4.1
+      url: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/pcdn.txt?v=2.4.2
 
 fluxa:
   - type: switch
@@ -82,6 +82,9 @@ mitm:
     - app.biliapi.net
     - grpc.biliapi.net
     - api.bilibili.com
+    - i0.hdslb.com
+    - i1.hdslb.com
+    - i2.hdslb.com
 
 permissions:
   http:
@@ -97,29 +100,31 @@ rewrites:
     url: http://127.0.0.1/fluxa/tabs
     phase: request
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.4.1
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.4.2
 
   - name: 哔哩哔哩请求处理
-    description: 去广告开启时返回空开屏并拦截开屏视频预加载，按推荐和播放浮层开关协商未压缩的 gRPC 响应
+    description: 去广告开启时返回空开屏并拦截开屏视频与图片后台预加载，按推荐和播放浮层开关协商未压缩的 gRPC 响应
     url:
       - '^http://upos-sz-static.bilivideo.com/ssaxcode/[A-Za-z0-9_]{2}/[A-Za-z0-9_]{2}/[A-Za-z0-9_]{32}-1-SPLASH(?:\.mp4)?$'
       - '^http://upos-sz-static.bilivideo.com:80/ssaxcode/[A-Za-z0-9_]{2}/[A-Za-z0-9_]{2}/[A-Za-z0-9_]{32}-1-SPLASH(?:\.mp4)?$'
-      - https://app.bilibili.com/x/v2/splash/list
-      - https://app.bilibili.com:443/x/v2/splash/list
-      - https://app.biliapi.net/x/v2/splash/list
-      - https://app.biliapi.net:443/x/v2/splash/list
-      - https://app.bilibili.com/x/v2/splash/show
-      - https://app.bilibili.com:443/x/v2/splash/show
-      - https://app.biliapi.net/x/v2/splash/show
-      - https://app.biliapi.net:443/x/v2/splash/show
-      - https://app.bilibili.com/x/v2/splash/event/list2
-      - https://app.bilibili.com:443/x/v2/splash/event/list2
-      - https://app.biliapi.net/x/v2/splash/event/list2
-      - https://app.biliapi.net:443/x/v2/splash/event/list2
-      - https://app.bilibili.com/x/v2/splash/brand/list
-      - https://app.bilibili.com:443/x/v2/splash/brand/list
-      - https://app.biliapi.net/x/v2/splash/brand/list
-      - https://app.biliapi.net:443/x/v2/splash/brand/list
+      - '^https://i0.hdslb.com/bfs/splash/.+$'
+      - '^https://i0.hdslb.com:443/bfs/splash/.+$'
+      - '^https://i1.hdslb.com/bfs/splash/.+$'
+      - '^https://i1.hdslb.com:443/bfs/splash/.+$'
+      - '^https://i2.hdslb.com/bfs/splash/.+$'
+      - '^https://i2.hdslb.com:443/bfs/splash/.+$'
+      - '^http://i0.hdslb.com/bfs/splash/.+$'
+      - '^http://i0.hdslb.com:80/bfs/splash/.+$'
+      - '^http://i1.hdslb.com/bfs/splash/.+$'
+      - '^http://i1.hdslb.com:80/bfs/splash/.+$'
+      - '^http://i2.hdslb.com/bfs/splash/.+$'
+      - '^http://i2.hdslb.com:80/bfs/splash/.+$'
+      - '^https://app.bilibili.com/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
+      - '^https://app.bilibili.com:443/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
+      - '^https://app.biliapi.net/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
+      - '^https://app.biliapi.net:443/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
+      - '^https://api.bilibili.com/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
+      - '^https://api.bilibili.com:443/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
       - https://app.bilibili.com/bilibili.app.view.v1.View/View
       - https://app.bilibili.com:443/bilibili.app.view.v1.View/View
       - https://app.biliapi.net/bilibili.app.view.v1.View/View
@@ -176,7 +181,7 @@ rewrites:
       - https://grpc.biliapi.net:443/bilibili.community.service.dm.v1.DM/DmView
     phase: request
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_request.js?v=2.4.1
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_request.js?v=2.4.2
 
   - name: 哔哩哔哩去广告
     description: 按设置处理广告、推荐、导航、搜索和播放引导
@@ -295,24 +300,14 @@ rewrites:
       - https://api.bilibili.com:443/x/v2/reply/wbi/main
       - https://api.bilibili.com/x/v2/dm/web/view
       - https://api.bilibili.com:443/x/v2/dm/web/view
-      - https://app.bilibili.com/x/v2/splash/list
-      - https://app.bilibili.com:443/x/v2/splash/list
-      - https://app.biliapi.net/x/v2/splash/list
-      - https://app.biliapi.net:443/x/v2/splash/list
-      - https://app.bilibili.com/x/v2/splash/show
-      - https://app.bilibili.com:443/x/v2/splash/show
-      - https://app.biliapi.net/x/v2/splash/show
-      - https://app.biliapi.net:443/x/v2/splash/show
-      - https://app.bilibili.com/x/v2/splash/event/list2
-      - https://app.bilibili.com:443/x/v2/splash/event/list2
-      - https://app.biliapi.net/x/v2/splash/event/list2
-      - https://app.biliapi.net:443/x/v2/splash/event/list2
-      - https://app.bilibili.com/x/v2/splash/brand/list
-      - https://app.bilibili.com:443/x/v2/splash/brand/list
-      - https://app.biliapi.net/x/v2/splash/brand/list
-      - https://app.biliapi.net:443/x/v2/splash/brand/list
+      - '^https://app.bilibili.com/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
+      - '^https://app.bilibili.com:443/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
+      - '^https://app.biliapi.net/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
+      - '^https://app.biliapi.net:443/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
+      - '^https://api.bilibili.com/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
+      - '^https://api.bilibili.com:443/x/v2/splash/(?:list|show|event/list2|brand/list|pull|hot|topview)(?:/.*)?$'
     phase: response
     when:
       status: 200
     action: script
-    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.4.1
+    js: https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilibili/bilibili_response.js?v=2.4.2

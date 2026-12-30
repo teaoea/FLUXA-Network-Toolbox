@@ -19,16 +19,16 @@ https://raw.githubusercontent.com/teaoea/FLUXA-Network-Toolbox/main/plugin/Bilib
 **配套脚本**（由插件自动引用）
 
 ```text
-https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_request.js?v=2.4.1
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_request.js?v=2.4.2
 ```
 
 ```text
-https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_response.js?v=2.4.1
+https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_response.js?v=2.4.2
 ```
 
-2.4.1 的两个脚本和 [PCDN 列表](pcdn.txt) 随插件同步更新。在「策略 → 插件」更新原订阅即可保留原有选项和标签。遇到 HTTP 503 时，等资源恢复后重新更新。旧内核请保留现有插件，更新客户端后再更新订阅。
+2.4.2 的两个脚本和 [PCDN 列表](pcdn.txt) 随插件同步更新。在「策略 → 插件」更新原订阅即可保留原有选项和标签。遇到 HTTP 503 时，等资源恢复后重新更新。旧内核请保留现有插件，更新客户端后再更新订阅。
 
-2.4.1 补充了开屏视频预加载过滤。更新后保持「去广告」开启，打开哔哩哔哩，切到其他 App 等待平时容易出现广告的时长，再从后台切回。对照重新启动和普通视频播放，检查开屏是否消失、播放和拖动进度是否正常。
+2.4.2 补充了 `i0`–`i2.hdslb.com/bfs/splash/` 开屏图片后台预加载拦截，并扩展了热启动开屏接口（含 `POST` 与 `/x/v2/splash/show` 展示间隔）。更新后建议先清理一次哔哩哔哩本地缓存，保持「去广告」开启，切到其他 App 等待平时容易出现热启动广告的时长，再从后台切回验证。
 
 ## 使用方式
 
@@ -78,10 +78,11 @@ https://fluxa-network-toolbox.kkxtggrx.workers.dev/plugin/Bilibili/bilibili_resp
 | `pcdn.biliapi.net` | 仅拦截该完整域名的 DNS 查询 |
 | `mcdn.bilivideo.cn`、`mcdn.bilivideo.com` | 仅做 DNS 过滤，覆盖域名本身及全部子域，保留其他视频域名、`data.bilibili.com` 和普通端口流量 |
 | `upos-sz-static.bilivideo.com` | 仅处理 HTTP 默认端口下 `/ssaxcode/` 中符合开屏命名的 GET 视频下载，普通视频、直播和其他路径保持原样。未增加 HTTPS 解密域名 |
+| `i0.hdslb.com`、`i1.hdslb.com`、`i2.hdslb.com` | 仅拦截 `/bfs/splash/` 下的开屏图片/动图后台预加载（返回 HTTP 204），普通视频封面（`/bfs/archive/`）、头像（`/bfs/face/`）及其他静态资源原样通过 |
 | `app.bilibili.com` | 公开分区请求、开屏、首页、导航、视频、我的页面、搜索及 gRPC |
 | `app.biliapi.net` | 开屏、首页、导航、视频、我的页面、搜索及 gRPC |
 | `grpc.biliapi.net` | 视频详情及翻页推荐、播放进度、弹幕元数据、搜索框默认词 |
-| `api.bilibili.com` | 评论区顶部推广、网页弹幕元数据 |
+| `api.bilibili.com` | 开屏接口、评论区顶部推广、网页弹幕元数据 |
 
 ## 启用条件与 HTTPS 解密需求
 
